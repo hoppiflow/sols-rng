@@ -1,6 +1,8 @@
 // IDs 0–25 are already present in player saves. Append new items only.
 const bottles=goods.slice()
 function potion(id,name,odds,color,seconds,luck=0,speed=0,group=name,extra={}){
+  // Keep the displayed denominator and the drop table in sync.
+  odds=Math.round(odds/1.2)
   const info=[]
   if(luck)info.push((luck>0?'+':'')+luck+'% luck')
   if(speed)info.push((speed>0?'+':'')+speed+'% speed')

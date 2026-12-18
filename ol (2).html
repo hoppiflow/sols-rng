@@ -378,7 +378,7 @@
       for (let a of sorted) { if (Math.random() * Math.max(1, a.chance / (luck*nativeBoost(a))) < 1) return a; }
       return AURAS[0];
     }
-    function startRoll(){
+    function startRoll(started=performance.now(),background=false){
       if(state.isCoolingDown||cutscene)return
       if(inventoryData.pending){
         showPending()
@@ -388,12 +388,13 @@
       const cd=warpActive()?0:1500/(1+speedBonus()/100)
       state.isCoolingDown=true
       state.cooldownDuration=cd
-      state.cooldownEnd=performance.now()+cd
+      // Warp advances once per frame in the foreground.
+      state.cooldownEnd=started+(background&&!cd?1000/60:cd)
       rollBtn.disabled=true
       if(cd<160)completeRollResult()
       else{
         const delay=Math.min(330,cd*.65)
-        state.pendingRoll=performance.now()+delay
+        state.pendingRoll=started+delay
         state.previewTick=0
       }
     }
@@ -435,7 +436,7 @@
     }
     function equipAura(aura) {
       state.currentAura = aura; saveGame(); renderWorkshop(); refreshBar();
-      state.shockwaves.push({ x: player.x, y: player.y + 20, r: 10, color: aura.color, alpha: 1 });
+      if(!document.hidden)state.shockwaves.push({ x: player.x, y: player.y + 20, r: 10, color: aura.color, alpha: 1 });
       if (invModal.classList.contains('open')) renderInventory();
     }
 
@@ -455,7 +456,7 @@
       if (state.rolls >= 100 && autoBtn.disabled) { autoBtn.disabled = false; autoBtn.textContent = state.autoRoll ? 'Auto roll : ON' : 'Auto roll : OFF'; }
     }
 
-    rollBtn.onclick = startRoll;
+    rollBtn.onclick = ()=>startRoll();
     autoBtn.onclick = () => { state.autoRoll = !state.autoRoll; autoBtn.textContent = state.autoRoll ? 'Auto roll : ON' : 'Auto roll : OFF'; autoBtn.classList.toggle('active', state.autoRoll); if (state.autoRoll && !state.isCoolingDown) startRoll(); };
     const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
     let time = 0;
@@ -850,24 +851,55 @@
       }
       ctx.restore();
     }
-    function updateCooldown() {
+    function updateCooldown(now=performance.now(),background=false) {
       if (!state.isCoolingDown) return;
-      const now=performance.now()
       if(state.pendingRoll){
         if(now>=state.pendingRoll){
           state.pendingRoll=0
           completeRollResult()
           if(cutscene)return
-        }else if(now>=state.previewTick){
+        }else if(!background&&now>=state.previewTick){
           const pool=rollPool()
           revealAura(pool[Math.floor(Math.random()*pool.length)],true)
           state.previewTick=now+55
         }
       }
       const left = state.cooldownEnd - now;
-      if (left <= 0) { state.isCoolingDown = false; rollBtn.disabled = false; rollFill.style.width = '100%'; updateRollLabel(); if (state.autoRoll) startRoll(); }
+      if (left <= 0) {
+        state.isCoolingDown=false
+        rollBtn.disabled=false
+        rollFill.style.width='100%'
+        updateRollLabel()
+        if(state.autoRoll)startRoll(background?state.cooldownEnd:now,background)
+      }
       else { rollFill.style.width = ((1 - left / state.cooldownDuration) * 100) + '%'; rollLabel.textContent = (left / 1000).toFixed(1) + 's'; }
     }
+
+    // Hidden tabs lose animation frames and may get only one timer per minute.
+    // Reuse the same pending result and deadline on both sides of a tab switch.
+    let catchingUp=false
+    function backgroundRolls(){
+      if(catchingUp)return
+      const now=performance.now()
+      if(cutscene){
+        if(now<cutscene.end)return
+        state.cooldownEnd=Math.max(state.cooldownEnd,cutscene.end)
+        endCutscene()
+      }
+      for(let i=0;i<24&&state.isCoolingDown;i++){
+        updateCooldown(now,true)
+        if(cutscene||!state.autoRoll||Math.min(state.pendingRoll||Infinity,state.cooldownEnd)>now)return
+      }
+      // Yield between batches if the browser delayed several timer ticks.
+      if(state.autoRoll&&state.isCoolingDown){
+        catchingUp=true
+        setTimeout(()=>{catchingUp=false; backgroundRolls()},0)
+      }
+    }
+    setInterval(()=>{if(document.hidden)backgroundRolls()},250)
+    document.addEventListener('visibilitychange',()=>{
+      if(!document.hidden)backgroundRolls()
+    })
 
     let previousFrame=0
     function animationStep(now) {
@@ -878,6 +910,7 @@
     }
     function loop(now=performance.now()) {
       requestAnimationFrame(loop)
+      if(document.hidden)return
       ctx.resetTransform()
       ctx.globalAlpha=1
       ctx.globalCompositeOperation='source-over'
@@ -887,7 +920,7 @@
         if(now<cutscene.end){drawCutscene(now);return}
         endCutscene()
       }
-      updateCooldown()
+      if(!catchingUp)updateCooldown()
       if(cutscene){drawCutscene(now);return}
       drawWorld()
       ctx.save()

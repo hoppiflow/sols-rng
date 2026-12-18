@@ -104,7 +104,7 @@ async function test(){
    if(drawPotion(probability+.5/bottles[i].odds)!==i)throw Error('unreachable '+i)
    probability+=1/bottles[i].odds
  }
- if(probability<1/16||probability>1/12||drawPotion(.99)!==-1)throw Error('drop frequency')
+ if(probability<.088||probability>.091||drawPotion(.99)!==-1)throw Error('drop frequency')
  const rare=auraIndex.get('overture')
  prefs.sceneLimit=rare.chance+1
  if(shouldPlayScene(rare,true)||shouldPlayScene(rare,false))throw Error('threshold')
@@ -344,6 +344,24 @@ async function test(){
      return [rollBtn,autoBtn,byId('rail'),byId('system')].every(within)
    })()`))
  }
+ const initial=await offline(`(()=>{
+   closeModals();endCutscene()
+   Object.defineProperty(document,'hidden',{value:true,configurable:true})
+   state.autoRoll=true;state.isCoolingDown=false;state.pendingRoll=0
+   pickAura=()=>auraIndex.get('common')
+   startRoll()
+   return state.rolls
+ })()`)
+ await wait(2400)
+ assert(await offline(`(()=>{
+   const count=state.rolls
+   if(count<${initial}+2)throw Error('background roll stalled')
+   state.autoRoll=false
+   delete document.hidden
+   document.dispatchEvent(new Event('visibilitychange'))
+   updateCooldown()
+   return state.rolls===count
+ })()`))
  assert(!errors.length)
  console.log('PASS')
 }
