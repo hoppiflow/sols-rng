@@ -70,11 +70,13 @@ async function test(){
  }
  for(let i=0;i<biomes.length;i++){
    forcedBiome=i;refreshWorld();drawWorld()
+   for(const id of ['glitch_aura','oppression'])if(rollPool().includes(auraIndex.get(id))!==(i===glitchIndex))throw Error('exclusive '+id)
    if(world.index!==i||biomes[i].ids.some(id=>nativeBoost(auraIndex.get(id))!==biomes[i].mult))throw Error('biome')
  }
- forcedMerchant=1;refreshWorld();wallet.gold=790
+ forcedMerchant=1;refreshWorld();wallet.gold=54000
+ if(goods.map(g=>g.price).join()!=='4000,3000,6000,10000,5,1,1')throw Error('prices')
  for(let i=0;i<6;i++)purchase(3)
- if(wallet.voids!==5||wallet.gold!==40)throw Error('limit')
+ if(wallet.voids!==5||wallet.gold!==4000)throw Error('limit')
  purchase(0)
  forcedMerchant=2;refreshWorld();purchase(4)
  if(wallet.voids!==0||luckFactor()!==2000)throw Error('trade')
@@ -238,11 +240,17 @@ async function test(){
    wallet.gold=80;byId('rollBtn').click();byId('upgrade').click()
    return wallet.gold===0&&usedSlots()===9&&!inventoryData.pending&&inventoryData.limit===16
  })()`))
- await offline("localStorage.setItem('otherApp','safe');localStorage.removeItem('orbit.freshStart')")
+ await offline("localStorage.removeItem('orbit.freshStart');localStorage.setItem('testSave',localStorage.getItem('orbit.v1'))")
  await offline.callCDP('Page.reload')
  await wait(900)
  assert(await offline(`(()=>{
-   if(state.rolls||usedSlots()||!prefs.buffs||wallet.gold||localStorage.getItem('otherApp')!=='safe')throw Error('reset')
+   if(localStorage.getItem('testSave')!==localStorage.getItem('orbit.v1')||usedSlots()!==9||prefs.buffs)throw Error('save changed')
+   state.inventory={};state.currentAura=null;state.rolls=0
+   gear.owned={};inventoryData.potions.fill(0);wallet.gold=wallet.voids=gear.base=0
+   openBag('gears');if(byId('bagList').querySelector('.tile'))throw Error('empty gears')
+   inventoryData.potions[0]=1;openBag('items','p0');if(byId('bagList').querySelectorAll('.tile').length!==1)throw Error('items')
+   byId('use').click();if(byId('bagList').querySelector('.tile'))throw Error('used item')
+   closeModals()
    byId('shopBtn').click()
    byId('item-luck').lastChild.children[3].click()
    prefs.filter.rare='Skip'

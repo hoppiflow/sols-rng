@@ -1,14 +1,5 @@
 const byId = id => document.getElementById(id)
 const auraIndex = new Map(AURAS.map(a=>[a.id,a]))
-// Only reset the owner's local game. Other players using a LAN URL keep their saves.
-function resetLegacyProfile(){
-  if(location.protocol!=='file:'&&typeof localGameHost==='undefined'&&!['localhost','127.0.0.1','[::1]'].includes(location.hostname))return
-  try{
-    if(localStorage.getItem('orbit.freshStart'))return
-    for(const key of ['orbit.v1','orbit.settings','orbit.cutscene.minimum','orbit.chimes'])localStorage.removeItem(key)
-    localStorage.setItem('orbit.freshStart','1')
-  }catch{byId('saveInfo').textContent='Browser storage is unavailable.'}
-}
 const autoCraft={id:'',deposits:{}}
 function restoreAutoCraft(saved){
   if(!saved)return

@@ -363,7 +363,7 @@
     function getCurrentLuck() { return luckFactor()*(1+bonus('luck')/100)*rollMultiplier(); }
     function pickAura() {
       const luck = getCurrentLuck();
-      const sorted = [...AURAS].sort((a, b) => b.chance - a.chance);
+      const sorted = rollPool();
       for (let a of sorted) { if (Math.random() * Math.max(1, a.chance / (luck*nativeBoost(a))) < 1) return a; }
       return AURAS[0];
     }
@@ -848,7 +848,8 @@
           completeRollResult()
           if(cutscene)return
         }else if(now>=state.previewTick){
-          revealAura(AURAS[Math.floor(Math.random()*AURAS.length)],true)
+          const pool=rollPool()
+          revealAura(pool[Math.floor(Math.random()*pool.length)],true)
           state.previewTick=now+55
         }
       }
@@ -928,7 +929,6 @@
       if(Math.abs(e.clientX-canvas.width*.245)<82 && Math.abs(e.clientY-canvas.height*.35+10)<65) togglePanel('shop')
       else closeModals()
     }
-    resetLegacyProfile()
     initSettings()
     initCutscenes()
     restoreGame()

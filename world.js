@@ -6,17 +6,17 @@ const biomes=[
   ['Starfall','#281857','#c1adff',10,'star1 star2 star3 starlight star_rider comet galaxy starscourge starscourge_radiant gargantua centurion'],
   ['Hell','#521822','#ff8353',6,'rage ash hellfire diaboli undead_devil hades bloodlust'],
   ['Corruption','#361248','#ed86ff',5,'corrosive hazard parasite impeached nightshade'],
-  ['Null','#202433','#c5c6e2',8,'undefined nihility oppression lostsoul'],
+  ['Null','#202433','#c5c6e2',8,'undefined nihility lostsoul'],
   ['Heaven','#463728','#ffe38a',5,'divinus divinus_angel celestial archangel luminosity icarus prophecy'],
-  ['Glitched','#15203c','#66ffda',12,'fault content_deleted buggify glitch_aura matrix_overdrive'],
+  ['Glitched','#15203c','#66ffda',12,'fault content_deleted buggify glitch_aura oppression matrix_overdrive'],
   ['Dreamspace','#bd65a2','#ffc9ff',1,'']
 ].map(([name,sky,color,mult,ids])=>({name,sky,color,mult,ids:ids.split(' ').filter(id=>auraIndex.has(id))}))
 const wallet={gold:0,voids:0,lucky:0,fast:0,oblivion:0,large:0,tiny:0,visit:'',bought:{}}
 const goods=[
-  {name:'Lucky Potion',desc:'×2 luck for 30 rolls',price:40,limit:3,key:'lucky',amount:30},
-  {name:'Speed Potion',desc:'+50% speed for 40 rolls',price:30,limit:3,key:'fast',amount:40},
-  {name:'Gear Basing',desc:'Crafting material',price:60,limit:3,key:'base',amount:1},
-  {name:'Void Coin',desc:'Currency for Jester',price:150,limit:5,key:'voids',amount:1},
+  {name:'Lucky Potion',desc:'×2 luck for 30 rolls',price:4000,limit:3,key:'lucky',amount:30},
+  {name:'Speed Potion',desc:'+50% speed for 40 rolls',price:3000,limit:3,key:'fast',amount:40},
+  {name:'Gear Basing',desc:'Crafting material',price:6000,limit:3,key:'base',amount:1},
+  {name:'Void Coin',desc:'Currency for Jester',price:10000,limit:5,key:'voids',amount:1},
   {name:'Oblivion Potion',desc:'×1000 luck for the next roll',price:5,limit:1,key:'oblivion',amount:1},
   {name:'Stardust',desc:'×2 luck for 180 rolls',price:1,limit:2,key:'lucky',amount:180},
   {name:'Sands of Time',desc:'+50% speed for 240 rolls',price:1,limit:2,key:'fast',amount:240}
@@ -36,6 +36,10 @@ function merchantChance(visit,seed,salt){
   return ((x^(x>>>16))>>>0)/4294967296
 }
 const glitchIndex=biomes.findIndex(b=>b.name==='Glitched')
+const glitchExclusive=new Set(['oppression','glitch_aura'])
+const allRolls=[...AURAS].sort((a,b)=>b.chance-a.chance)
+const regularRolls=allRolls.filter(a=>!glitchExclusive.has(a.id))
+function rollPool(){return world.index===glitchIndex?allRolls:regularRolls}
 const dreamIndex=biomes.findIndex(b=>b.name==='Dreamspace')
 const regularBiomes=biomes.map((_,i)=>i).filter(i=>i!==glitchIndex&&i!==dreamIndex)
 const dreamDuration=192
@@ -162,7 +166,7 @@ function initWorld(){
     const row=document.createElement('div')
     row.id='goods'+i
     row.className='inv-row'
-    row.innerHTML='<div><b>'+g.name+'</b><small></small></div><button class="btn-mini">'+g.price+(i<4?' ●':' ◆')+'</button>'
+    row.innerHTML='<div><b>'+g.name+'</b><small></small></div><button class="btn-mini">'+format(g.price)+(i<4?' ●':' ◆')+'</button>'
     row.lastChild.onclick=()=>purchase(i)
     byId('merchant'+merchantFor(i)).append(row)
   })
@@ -174,6 +178,7 @@ function drawWorld(){
   drawLandscape(w,h,b)
   ctx.save()
   const t=performance.now()/1000
+  drawWeather(b.name,w,h,t)
   if(k===dreamIndex)drawDreamspace(w,h,t)
   for(let i=0;i<(k===0?18:82);i++){
     const f=(t*(.09+i%5*.03)+i*.618)%1

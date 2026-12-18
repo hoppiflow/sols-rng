@@ -125,6 +125,7 @@ function renderInventory(){
     name.append(word)
     const fav=favorites.includes(a.id)
     info.innerHTML='<p>1 in '+format(a.chance)+'<br>Owned ×'+format(state.inventory[a.id])+(nativeBoost(a)>1?'<br>Biome boost ×'+nativeBoost(a):'')+'</p>'
+    if(glitchExclusive.has(a.id))info.firstChild.append(' · Glitched only')
     const mark=document.createElement('button')
     mark.textContent=fav?'★ Unstar':'☆ Favorite'
     mark.onclick=()=>toggleMark('favorites')
@@ -219,8 +220,8 @@ function renderBag(){
       {id:'voids',type:'Currency',name:'Void Coin',color:tones[3],count:wallet.voids,info:'Trade with Jester.',symbol:'coin'},
       {id:'gold',type:'Currency',name:'Gold',color:tones[2],count:wallet.gold,info:'Trade with Mari or upgrade Regular Storage.',symbol:'coin'})
   }
-  const visible=entries.filter(e=>(!category||category===e.type)&&matchesGear(recipes[e.id]||e,q))
-  if(!visible.length)list.innerHTML='<p class="empty">No matches found.</p>'
+  const visible=entries.filter(e=>e.count>0&&(!category||category===e.type)&&matchesGear(recipes[e.id]||e,q))
+  if(!visible.length)list.innerHTML='<p class="empty">'+(q?'No matches found.':category?'No items in this category.':bagTab==='gears'?'Craft gear at Jake’s Workshop.':'No items yet.')+'</p>'
   for(const type of new Set(visible.map(e=>e.type))){
     const heading=document.createElement('h3'),grid=document.createElement('div')
     heading.textContent=type
@@ -246,14 +247,13 @@ function renderBag(){
   label.replaceChildren()
   use.textContent='Use';use.disabled=qty.disabled=true
   info.textContent='Empty.'
-  if(!item)return
+  if(!item){qty.value=1;use.onclick=null;return}
   label.style.color=item.color
   label.innerHTML=icon(item.symbol)+'<span>'+item.name+'</span>'
   info.innerHTML='<b>'+item.type+'</b><p>'+item.info+'</p><p>Owned ×'+format(item.count)+'</p>'
   if(item.type==='Potion'){
     use.disabled=qty.disabled=!item.count
     qty.max=item.count
-    if(!item.count)info.innerHTML+='<p>Earn a potion every 10 rolls.</p>'
     use.onclick=()=>{
       if(!qty.value||!qty.checkValidity()){
         info.lastChild.textContent='Enter a whole number from 1 to '+item.count+'.'
@@ -315,6 +315,8 @@ function refreshBar(){
   const bar=byId('hotbar')
   bar.replaceChildren()
   for(const id of ['left','right',0,1,4,'more']){
+    if(typeof id==='number'&&!inventoryData.potions[id])continue
+    if((id==='left'||id==='right')&&!gear[id])continue
     const b=document.createElement('button')
     b.className='frame'
     if(id==='more'){

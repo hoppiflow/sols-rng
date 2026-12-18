@@ -137,7 +137,6 @@ body:has(.open) #hud{visibility:hidden}
   .grid{grid-template-columns:repeat(6,1fr)}#bagList .grid{grid-template-columns:repeat(4,1fr)}
   .controls{bottom:1vh}#bottomRight{bottom:14vh}
   #hotbar button{width:30px;height:30px;font-size:18px}
-  #hotbar button:nth-child(2),#hotbar button:nth-child(4){display:none}
   #board{width:190px}
 }
 @media(max-width:620px){

@@ -24,9 +24,6 @@ http.createServer(async (req,res)=>{
   if(req.method==='GET' && url.pathname==='/healthz')return finish(200)
   if(req.method==='GET' && files.has(url.pathname)){
     res.setHeader('Content-Type',url.pathname==='/'?'text/html; charset=utf-8':url.pathname.endsWith('.css')?'text/css':url.pathname.endsWith('.ttf')?'font/ttf':'text/javascript; charset=utf-8')
-    if(!process.env.RENDER&&url.pathname==='/workshop.js'&&req.socket.remoteAddress===req.socket.localAddress){
-      res.write('const localGameHost=true;\n')
-    }
     fs.createReadStream(require('node:path').join(__dirname,files.get(url.pathname))).on('error',()=>res.destroy()).pipe(res)
     return
   }
