@@ -1,0 +1,277 @@
+const {spawn}=require('node:child_process'),fs=require('node:fs'),assert=require('node:assert')
+const wait=n=>new Promise(r=>setTimeout(r,n))
+const url='http://127.0.0.1:18122/'
+const server=spawn(process.execPath,['server.cjs'],{env:{...process.env,PORT:'18122'},windowsHide:true})
+server.stderr.pipe(process.stderr)
+const edge=spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',['--headless=new','--disable-gpu','--no-first-run','--disable-background-timer-throttling','--disable-renderer-backgrounding','--remote-debugging-port=19344','--user-data-dir='+fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'aura-edge-')),'about:blank'],{windowsHide:true})
+edge.stderr.on('data',d=>{if(/DevTools/.test(d))console.log(String(d))})
+let errors=[]
+async function tab(address=url){
+ const tab=await (await fetch('http://127.0.0.1:19344/json/new?about:blank',{method:'PUT'})).json()
+ const ws=new WebSocket(tab.webSocketDebuggerUrl)
+ let i=0,pending={}
+ ws.onmessage=e=>{
+   const m=JSON.parse(e.data)
+   if(m.method==='Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description)
+   if(m.id) pending[m.id](m.result)
+ }
+ await new Promise(r=>ws.onopen=r)
+ function call(method,params={}){return new Promise(r=>{pending[++i]=r;ws.send(JSON.stringify({id:i,method,params}))})}
+ await call('Runtime.enable')
+ await call('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false})
+ await call('Page.navigate',{url:address})
+ await wait(600)
+ const run=async expression=>{
+  const result=await call('Runtime.evaluate',{expression,returnByValue:true})
+  if(result.exceptionDetails) throw Error(result.exceptionDetails.exception.description)
+  return result.result.value
+ }
+ run.callCDP=call
+ return run
+}
+async function test(){
+ for(let n=0;n<40;n++){try{await fetch('http://127.0.0.1:19344/json/version');break}catch{await wait(250)}}
+ const a=await tab()
+ console.log(await a(`[time,AURAS.length,byId('rollCount').textContent]`))
+ console.log(await a(`(()=>{
+ const frameBefore=previousFrame
+ if(time<0||animationStep(frameBefore-650)!==0||previousFrame!==frameBefore)throw Error('animation clock moved backwards')
+ if(featuredIds.length!==17||featuredIds.some(id=>!auraScenes[id]||!auraIndex.has(id)))throw Error('missing scene')
+ if(byId('adminModal')||byId('toggleAdminBtn')||typeof renderAdmin!=='undefined')throw Error('admin panel')
+ if(state.rolls!==0||state.currentAura)throw Error('preview changed player')
+ if(regularBiomes.includes(glitchIndex)||regularBiomes.includes(dreamIndex))throw Error('rare biome in regular rotation')
+ let firstDream=1,firstGlitch=1
+ while(!dreamAt(firstDream,88)&&firstDream<20000000)firstDream++
+ while(!glitchAt(firstGlitch,88)&&firstGlitch<200000)firstGlitch++
+ if(worldAt(firstDream,88).index!==dreamIndex||worldAt(firstDream+191,88).remaining!==1||worldAt(firstDream+192,88).index===dreamIndex)throw Error('dream duration')
+ if(worldAt(firstGlitch*60,88).index!==glitchIndex||worldAt(firstGlitch*60+59,88).remaining!==1)throw Error('glitch duration')
+ for(const a of AURAS.filter(a=>a.chance>=1000)){
+   beginCutscene(a,true)
+   for(const f of [.1,.4,.75])drawCutscene(cutscene.start+cutscene.duration*f)
+   endCutscene()
+ }
+ if(state.rolls!==0||state.currentAura)throw Error('cutscene preview granted an aura')
+ const visits=[0,0,0,0]
+ for(let i=0;i<10000;i++){
+   const first=worldAt(900*i,345),last=worldAt(900*i+89,345)
+   if(first.merchant!==last.merchant||worldAt(900*i+90,345).merchant||worldAt(900*i+899,345).nextAttempt!==1)throw Error('merchant schedule')
+   visits[first.merchant]++
+ }
+ if(Math.abs(visits[1]+visits[3]-5000)>200||Math.abs(visits[2]+visits[3]-1000)>100||!visits[3])throw Error('merchant rates')
+ const actualWorld=worldAt;let forcedMerchant=3,forcedBiome=-1
+ worldAt=(...args)=>{const w=actualWorld(...args);w.merchant=forcedMerchant;if(forcedBiome>=0)w.index=forcedBiome;return w};refreshWorld()
+ for(const p of merchantPositions()){
+   if(!handleMerchantClick(p.x,p.y)||byId('goods').firstElementChild.id!=='merchant'+p.id)throw Error('merchant click')
+   closeModals()
+ }
+ for(const aura of AURAS){
+   equipAura(aura)
+   for(let j=0;j<12;j++){time=j*.37;drawActor(450,360,aura,player,gear)}
+ }
+ for(let i=0;i<biomes.length;i++){
+   forcedBiome=i;refreshWorld();drawWorld()
+   if(world.index!==i||biomes[i].ids.some(id=>nativeBoost(auraIndex.get(id))!==biomes[i].mult))throw Error('biome')
+ }
+ forcedMerchant=1;refreshWorld();wallet.gold=790
+ for(let i=0;i<6;i++)purchase(3)
+ if(wallet.voids!==5||wallet.gold!==40)throw Error('limit')
+ purchase(0)
+ forcedMerchant=2;refreshWorld();purchase(4)
+ if(wallet.voids!==0||luckFactor()!==2000)throw Error('trade')
+ rewardRoll(AURAS[0])
+ if(wallet.oblivion||wallet.lucky!==29)throw Error('duration')
+ wallet.lucky=0
+ worldAt=actualWorld;refreshWorld()
+ state.rolls=9
+ const luck=getCurrentLuck()
+ if(luck!==2)throw Error('bonus')
+ Object.assign(state.inventory,{common:4,uncommon:2,good:1})
+ useRecipe('base')
+ if(gear.base!==1||available('common'))throw Error('base')
+ togglePanel('shop')
+ if(Object.values(recipes).filter(g=>g.hand==='right').length!==21||Object.values(recipes).filter(g=>g.hand==='left'&&g.tier).length!==9)throw Error('gear catalogue')
+ for(const [id,g] of Object.entries(recipes)){
+   if(id==='base')continue
+   for(const [k,n] of Object.entries(g.needs)){
+     if(k==='base')gear.base=n
+     else if(k.startsWith('@')){
+       if(!recipes[k.slice(1)])throw Error('missing part '+k)
+       gear.owned[k.slice(1)]=n
+     }
+     else {if(!auraIndex.has(k))throw Error(k);state.inventory[k]=n}
+   }
+   renderWorkshop()
+   const [wear,make]=byId('item-'+id).lastChild.children
+   make.click()
+   if(g.hand)wear.click()
+   if(!gear.owned[id]||(g.hand&&gear[g.hand]!==id)||Object.keys(g.needs).some(k=>available(k))) throw Error(id)
+ }
+ gear.right='singularity';gear.left='thing'
+ if(getCurrentLuck()!==253||speedBonus()!==200)throw Error('singularity / thing')
+ gear.left='polar';state.rolls=30
+ if(speedBonus()!==2200)throw Error('polar')
+ gear.right='frost';gear.left='zenith';state.rolls=9
+ if(craft('singularity'))throw Error('craft with missing resources')
+ Object.assign(state.inventory,{solar:15,divinus:15,rare:15})
+ if(!craft('solar',15)||gear.owned.solar!==15)throw Error('batch')
+ equipAura(auraIndex.get('undead_devil'))
+ player.x=300
+ closeModals()
+ joinRoom()
+ return [luck,getCurrentLuck(),bonus('speed'),gear]
+ })()`))
+ const b=await tab()
+ await b("player.x=800;joinRoom()")
+ await wait(1100)
+ console.log(await b("[time,peers.size,Array.from(peers.values())[0]?.aura?.id]"))
+ assert(await b("peers.size===1&&player.x!==[...peers.values()][0].tx*canvas.width&&[...peers.values()][0].right==='frost'&&[...peers.values()][0].aura.id==='undead_devil'"))
+ assert.equal(await a("world.index+'-'+world.merchant"),await b("world.index+'-'+world.merchant"))
+ await a("openChat(true);byId('chatText').value='Hi <b>тест</b>';byId('chatSend').click()")
+ await wait(400)
+ assert(await b("byId('messages').textContent.includes('Hi <b>тест</b>')&&byId('messages').querySelectorAll('b').length===1"))
+ const coin=await a('roomCoins[0]')
+ assert(coin&&await b('roomCoins.some(c=>c.id==='+coin.id+')'))
+ const beforeGold=await a('wallet.gold')+await b('wallet.gold')
+ const compete='player.x='+coin.x+'*canvas.width;player.y='+coin.y+'*canvas.height'
+ await Promise.all([a(compete),b(compete)])
+ await wait(800)
+ assert.equal(await a('wallet.gold')+await b('wallet.gold'),beforeGold+1)
+ for(const tab of [a,b])assert(await tab('!roomCoins.some(c=>c.id==='+coin.id+')'))
+ await a("player.x=440;equipAura(auraIndex.get('luminosity'));togglePanel('shop')")
+ await wait(600)
+ assert(await b("[...peers.values()][0].tx===440/1280&&[...peers.values()][0].aura.id==='luminosity'"))
+ if(process.env.SHOT)await a("closeModals();player.x=635;equipAura(auraIndex.get('archangel'))")
+ await wait(600)
+ if(process.env.SHOT)fs.writeFileSync('shot.jpg',Buffer.from((await a.callCDP('Page.captureScreenshot',{format:'jpeg',quality:78})).data,'base64'))
+ await b("byId('room').value='other';joinRoom();prefs.sceneLimit=Number.MAX_SAFE_INTEGER;prefs.playNew=false;startRoll()")
+ await wait(1800)
+ assert(await a('peers.size===0'))
+ assert(await b('!state.isCoolingDown&&state.history.length===1'))
+ assert(await b(`(()=>{
+   prefs.sceneLimit=1000
+   const original=pickAura
+   pickAura=()=>auraIndex.get('overture')
+   state.autoRoll=true
+   const before=state.inventory.overture||0
+   startRoll()
+   state.pendingRoll=performance.now()-1;updateCooldown()
+   pickAura=()=>AURAS[0]
+   if(!cutscene||state.inventory.overture!==before+1||JSON.parse(localStorage.getItem('orbit.v1')).inventory.overture!==before+1)throw Error('rare reward')
+   state.cooldownEnd=0
+   startRoll()
+   if(state.history.length!==2)throw Error('duplicate cinematic roll')
+   byId('skipScene').click()
+   updateCooldown()
+   state.pendingRoll=performance.now()-1;updateCooldown()
+   state.autoRoll=false;pickAura=original
+   return !cutscene&&state.history.length===3&&state.inventory.overture===before+1
+ })()`))
+ await wait(500)
+ assert(await a("byId('messages').textContent.includes('[GLOBAL] Player rolled Overture')"))
+ const offline=await tab(require('node:url').pathToFileURL(require('node:path').resolve('ol (2).html')).href)
+ assert(await offline("!state.currentAura&&state.rolls===0&&document.fonts.check('16px Goldman')"))
+ console.log(await offline(`(()=>{
+   const click=id=>byId(id).click()
+   const ground=localField.coins[0],startGold=wallet.gold
+   player.x=canvas.width*ground.x;player.y=canvas.height*ground.y
+   drawCoins(performance.now());drawCoins(performance.now())
+   if(wallet.gold!==startGold+1||localField.coins.includes(ground))throw Error('gold pickup')
+   const spots=localField.coins.length
+   localField.tick(localField.next,[ground])
+   if(localField.coins.length!==spots+1)throw Error('respawn')
+   equipAura(auraIndex.get('aegis'));click('ability')
+   if(!byId('ability').disabled)throw Error('AEGIS skill')
+   for(const [id,n] of Object.entries({common:4,good:1,uncommon:2}))state.inventory[id]=n
+   equipAura(AURAS[0])
+   click('toggleInvBtn')
+   click('protect')
+   if(!byId('discard').disabled||canCraft(recipes.base))throw Error('lock')
+   byId('auraInfo').querySelector('button').click()
+   click('star')
+   if(byId('invList').children.length!==1||selected.id!=='common')throw Error('favorites')
+   click('protect')
+   click('discard');click('discard')
+   if(available('common')!==3)throw Error('remove')
+   click('protect')
+   click('wear')
+   if(state.currentAura)throw Error('unequip')
+   click('wear')
+   if(state.currentAura.id!=='common')throw Error('equip')
+   closeModals()
+   for(let id of potionIds){
+     inventoryData.potions[id]=3
+     openBag('items','p'+id)
+     byId('quantity').value=2
+     click('use')
+     if(inventoryData.potions[id]!==1||!Number.isFinite(wallet[bottles[id].key]))throw Error('use '+id)
+   }
+   return [inventoryData.locked,inventoryData.favorites,potionIds.length]
+ })()`))
+ await offline.callCDP('Page.reload')
+ await wait(800)
+ assert(await offline("state.currentAura.id==='common'&&inventoryData.potions[4]===1&&inventoryData.favorites[0]==='common'&&inventoryData.locked[0]==='common'"))
+ assert(await offline(`(()=>{
+   togglePanel('help')
+   byId('buffs').click()
+   const charges=wallet.lucky
+   rewardRoll(AURAS[0])
+   if(luckFactor()!==1||wallet.lucky!==charges)throw Error('paused buffs')
+   byId('equipLimit').value='1,000';byId('equipLimit').onchange()
+   openFilters()
+   const choice=byId('filterList').children[3].querySelector('select')
+   choice.value='Skip';choice.onchange()
+   closeModals()
+   pickAura=()=>AURAS[3];completeRollResult()
+   if(state.inventory[AURAS[3].id])throw Error('filter')
+   pickAura=()=>AURAS[4];completeRollResult()
+   if(state.currentAura.id!=='common')throw Error('auto equip threshold')
+   for(const a of AURAS.slice(0,8))grantAura(a,false,false)
+   grantAura(AURAS[0],false,false)
+   grantAura(AURAS[8],false,false)
+   return usedSlots()===8&&inventoryData.pending.id===AURAS[8].id
+ })()`))
+ await offline.callCDP('Page.reload')
+ await wait(900)
+ assert(await offline(`(()=>{
+   if(prefs.buffs||prefs.equipLimit!==1000||prefs.filter.natural!=='Skip'||!inventoryData.pending)return false
+   if(rollLabel.textContent!=='Storage full')return false
+   wallet.gold=80;byId('rollBtn').click();byId('upgrade').click()
+   return wallet.gold===0&&usedSlots()===9&&!inventoryData.pending&&inventoryData.limit===16
+ })()`))
+ await offline("localStorage.setItem('otherApp','safe');localStorage.removeItem('orbit.freshStart')")
+ await offline.callCDP('Page.reload')
+ await wait(900)
+ assert(await offline(`(()=>{
+   if(state.rolls||usedSlots()||!prefs.buffs||wallet.gold||localStorage.getItem('otherApp')!=='safe')throw Error('reset')
+   byId('shopBtn').click()
+   byId('item-luck').lastChild.children[3].click()
+   prefs.filter.rare='Skip'
+   pickAura=()=>auraIndex.get('rare')
+   completeRollResult()
+   selectAutoCraft('solar');selectAutoCraft('luck')
+   return !usedSlots()&&!state.currentAura&&autoCraft.deposits.luck.rare===1
+ })()`))
+ await offline.callCDP('Page.reload')
+ await wait(900)
+ assert(await offline(`(()=>{
+   if(state.rolls!==1||autoCraft.id!=='luck'||autoCraft.deposits.luck.rare!==1)throw Error('auto resume')
+   for(const a of AURAS.slice(7,15))state.inventory[a.id]=1
+   for(const id of ['rare','rare','divinus','divinus','crystallized']){
+     pickAura=()=>auraIndex.get(id);completeRollResult()
+   }
+   if(gear.owned.luck!==1||autoCraft.id||usedSlots()!==8||inventoryData.pending||state.currentAura)throw Error('full auto')
+   state.inventory={}
+   selectAutoCraft('solar')
+   pickAura=()=>auraIndex.get('solar');completeRollResult();completeRollResult()
+   if(state.inventory.solar!==1)throw Error('excess')
+   state.inventory.divinus=state.inventory.rare=1
+   inventoryData.locked=['rare'];insertStored('solar')
+   if(gear.owned.solar||!state.inventory.rare||state.inventory.divinus)throw Error('locked')
+   inventoryData.locked=[];insertStored('solar')
+   return gear.owned.solar===1&&!autoCraft.id&&state.inventory.solar===1
+ })()`))
+ assert(!errors.length)
+ console.log('PASS')
+}
+test().catch(e=>{console.error(e,errors.slice(0,2));process.exitCode=1}).finally(()=>{server.kill();edge.kill();setTimeout(()=>process.exit(),300)})
+

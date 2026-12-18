@@ -1,0 +1,123 @@
+const http = require('node:http')
+const fs = require('node:fs')
+const {randomUUID} = require('node:crypto')
+const CoinField = require('./coin-field.js')
+const port = Number(process.env.PORT || 8080)
+const files = new Map([['/game.css','game.css'],['/ui.js','ui.js'],['/landscape.js','landscape.js'],['/radiance.js','radiance.js'],['/Goldman-Regular.ttf','Goldman-Regular.ttf'],['/Goldman-Bold.ttf','Goldman-Bold.ttf'],['/world.js','world.js'],['/', 'ol (2).html'], ['/workshop.js','workshop.js'], ['/effects.js','effects.js'], ['/online.js','online.js']])
+const clients = new Map()
+const globalIds=new Set()
+const catalog=fs.readFileSync(require('node:path').join(__dirname,'ol (2).html'),'utf8')
+for(const [,id,odds] of catalog.matchAll(/\bid:\s*'([a-z0-9_]+)',\s*name:\s*'[^\n]*?',\s*chance:\s*([\d_]+)/g)){
+  if(Number(odds.replaceAll('_',''))>=100000000)globalIds.add(id)
+}
+files.set('/settings.js','settings.js')
+for(const name of ['gears.js','cutscenes.js','coins.js','coin-field.js','scenes.js','celestial.js','legends.js'])files.set('/'+name,name)
+const fields = new Map()
+
+function validGear(value) {
+  return typeof value === 'string' && /^[a-z0-9_]{0,48}$/.test(value)
+}
+http.createServer(async (req,res)=>{
+  const finish = code => res.writeHead(code).end()
+  const url = new URL('http://game.local'+req.url)
+  res.setHeader('Cache-Control','no-store')
+  if(req.method==='GET' && url.pathname==='/healthz')return finish(200)
+  if(req.method==='GET' && files.has(url.pathname)){
+    res.setHeader('Content-Type',url.pathname==='/'?'text/html; charset=utf-8':url.pathname.endsWith('.css')?'text/css':url.pathname.endsWith('.ttf')?'font/ttf':'text/javascript; charset=utf-8')
+    if(!process.env.RENDER&&url.pathname==='/workshop.js'&&req.socket.remoteAddress===req.socket.localAddress){
+      res.write('const localGameHost=true;\n')
+    }
+    fs.createReadStream(require('node:path').join(__dirname,files.get(url.pathname))).on('error',()=>res.destroy()).pipe(res)
+    return
+  }
+  if(req.method==='GET' && url.pathname==='/events'){
+    const room = url.searchParams.get('room')
+    if(!/^[a-z0-9_-]{1,24}$/.test(room||'')) return finish(400)
+    if(clients.size>=80 || [...clients.values()].filter(c=>c.room===room).length>=8) return finish(503)
+    const token = randomUUID()
+    const used=new Set([...clients.values()].filter(c=>c.room===room).map(c=>c.slot))
+    let slot=0
+    while(used.has(slot)) slot++
+    res.writeHead(200,{'Content-Type':'text/event-stream','X-Accel-Buffering':'no'})
+    res.write('event: welcome\ndata: '+JSON.stringify({token,slot,now:Date.now()})+'\n\n')
+    if(!fields.has(room))fields.set(room,new CoinField())
+    clients.set(token,{room,res,slot,id:randomUUID(),last:0})
+    res.on('close',()=>{
+      clients.delete(token)
+      if(![...clients.values()].some(c=>c.room===room))fields.delete(room)
+    })
+    return
+  }
+  if(req.method==='POST' && ['/move','/chat'].includes(url.pathname)){
+    const client = clients.get(req.headers['x-player'])
+    if(!client) return finish(403)
+    if(url.pathname==='/move'&&Date.now()-client.last<40) return finish(429)
+    try{
+      let body=''
+      req.setEncoding('utf8')
+      for await(const part of req){
+        body+=part
+        if(body.length>1024) return finish(413)
+      }
+      const data=JSON.parse(body)
+      if(url.pathname==='/chat'){
+        if(!client.actor||!clients.has(req.headers['x-player']))return finish(403)
+        const event={name:client.actor.name}
+        if(data.global){
+          if(!globalIds.has(data.global))return finish(400)
+          event.global=data.global
+        }else{
+          if(typeof data.text!=='string')return finish(400)
+          event.text=data.text.replace(/[\p{Cc}\p{Cf}]/gu,' ').trim()
+          if(!event.text||event.text.length>200)return finish(400)
+        }
+        const key=event.global?'lastGlobal':'lastChat'
+        if(Date.now()-client[key]<(event.global?50:600))return finish(429)
+        client[key]=Date.now()
+        for(const peer of clients.values()){
+          if((event.global||peer.room===client.room)&&!peer.res.writableNeedDrain)
+            peer.res.write('event: chat\ndata: '+JSON.stringify(event)+'\n\n')
+        }
+        return finish(204)
+      }
+      const {x,y,name,aura,left,right,rolls,size,width,height}=data
+      if(![x,y].every(n=>Number.isFinite(n)&&n>=0&&n<=1) ||
+        typeof name!=='string'|| ![aura,left,right].every(validGear)) return finish(400)
+      client.actor={id:client.id,x,y,size:[.65,1.35].includes(size)?size:1,name:name.replace(/[^\p{L}\p{N} _-]/gu,'').slice(0,16)||'Player',rolls:Number.isSafeInteger(rolls)&&rolls>=0?rolls:0,aura,left,right}
+      client.last=Date.now()
+      if(clients.has(req.headers['x-player'])&&Number.isFinite(width)&&Number.isFinite(height)){
+        const coin=fields.get(client.room).collect(x,y,Math.max(300,width),Math.max(240,height))
+        if(coin)client.res.write('event: pickup\ndata: '+JSON.stringify(coin)+'\n\n')
+      }
+      return finish(204)
+    }catch{ return finish(400) }
+  }
+  finish(404)
+}).listen(port,'0.0.0.0',()=>{
+  console.log('http://localhost:'+port)
+  for(const list of Object.values(require('node:os').networkInterfaces()))
+    for(const net of list) if(net.family==='IPv4'&&!net.internal) console.log('LAN  http://'+net.address+':'+port)
+})
+setInterval(()=>{
+  const now=Date.now()
+  for(const [room,field] of fields){
+    if(now>=field.next)field.tick(now,[...clients.values()].filter(c=>c.room===room&&c.actor).map(c=>c.actor))
+  }
+  for(const c of clients.values()){
+    if(c.res.writableNeedDrain) continue
+    const field=fields.get(c.room)
+    if(field.revision!==c.coinRevision){
+      c.res.write('event: coins\ndata: '+JSON.stringify(field.coins)+'\n\n')
+      c.coinRevision=field.revision
+    }
+    const peers=[]
+    for(const other of clients.values())
+      if(other!==c&&other.room===c.room&&other.actor) peers.push(other.actor)
+    const data=JSON.stringify(peers)
+    if(data!==c.previous || Date.now()-c.sent>10000){
+      c.res.write('data: '+data+'\n\n')
+      c.previous=data
+      c.sent=Date.now()
+    }
+  }
+},100)

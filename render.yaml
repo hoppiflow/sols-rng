@@ -1,0 +1,8 @@
+services:
+  - type: web
+    name: sols-rng
+    runtime: node
+    plan: free
+    buildCommand: node --check server.cjs
+    startCommand: node server.cjs
+    healthCheckPath: /healthz

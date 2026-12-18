@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sol's RNG · 2D</title>
+  <link rel="stylesheet" href="game.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <button hidden id="skipScene" class="frame" onclick="endCutscene()">Skip  ››</button>
+  <div id="hud">
+    <div id="system">
+      <button onclick="togglePanel('help')" title="Settings" data-icon="menu"></button>
+      <button id="netBtn" onclick="togglePanel('online')" title="Multiplayer" data-icon="people"></button>
+      <button id="chatBtn" title="Chat (/)" data-icon="chat"></button>
+      <span id="onlineCount"></span>
+    </div>
+    <form id="chat" class="frame" hidden>
+      <div id="messages" role="log" aria-live="polite"></div>
+      <input id="chatText" disabled placeholder="Join Multiplayer to chat" maxlength="200" autocomplete="off" aria-label="Room message">
+      <button id="chatSend" disabled>Send</button>
+    </form>
+    <aside id="board">
+      <button class="frame" aria-label="Toggle leaderboard" onclick="this.parentNode.classList.toggle('fold')">›</button>
+      <header class="frame"><span>Player</span><span>Rolls</span></header>
+      <div id="players"></div>
+    </aside>
+    <nav id="rail">
+      <button class="frame" id="toggleInvBtn" data-icon="aura" aria-label="Aura Storage"></button>
+      <button class="frame" data-icon="bag" aria-label="Inventory" onclick="openBag()"></button>
+      <button class="frame" data-icon="tool" aria-label="Jake's Workshop" id="shopBtn" onclick="togglePanel('shop')"></button>
+      <button class="frame" data-icon="store" aria-label="Merchant" onclick="togglePanel('market')"></button>
+      <button class="frame" data-icon="history" aria-label="Roll History" onclick="togglePanel('log')"></button>
+    </nav>
+    <button id="worldBtn" onclick="togglePanel('market')" title="Biomes and merchants">
+      <span id="weather"></span><span id="day"></span>
+      <b class="frame" id="essence" title="Gear Basing"></b>
+      <b class="frame" id="voids" title="Void Coins"></b>
+      <b class="frame" id="money" title="Gold"></b>
+    </button>
+    <div class="controls">
+      <div id="stats"><span id="luckVal"></span> <span id="speedVal"></span> <span id="bonusText">×2</span></div>
+      <button class="frame side" id="autoBtn" disabled title="Unlocks at 100 rolls">Auto roll : OFF</button>
+      <button class="frame" id="rollBtn"><span id="rollFill"></span><span id="rollLabel">Roll</span></button>
+    </div>
+    <div id="bottomRight">
+      <div class="frame" id="notification" hidden><strong></strong><span></span></div>
+      <button id="ability" onclick="blast()" hidden><kbd class="frame">F</kbd><b class="frame">Obliterate</b></button>
+      <div id="boosts"></div>
+      <div id="hotbar"></div>
+    </div>
+    <div id="reveal" hidden><small></small><strong></strong><span></span></div>
+  </div>
+  <section class="panel-modal big" id="invModal">
+    <div class="panel-header">Aura Storage</div>
+    <div class="body">
+      <div class="info">
+        <div class="frame preview" id="auraName"></div>
+        <button id="pending" class="frame" hidden></button>
+        <div class="frame detail"><b>[ Information ]</b><div id="auraInfo"></div></div>
+        <div class="frame actions">
+          <button id="wear" class="frame green">Equip</button>
+          <button id="discard" class="frame red">Remove</button>
+          <button id="protect" class="frame blue">Lock</button>
+          <label>[ Regular Storage Upgrade ]</label>
+          <button id="upgrade" class="frame yellow"></button>
+        </div>
+      </div>
+      <div class="catalog">
+        <div class="tabs"><button class="frame" id="regular"></button></div>
+        <div class="search frame"><i data-icon="search"></i><input id="auraQuery" placeholder="Search..." aria-label="Search auras"><button id="alpha" title="Alphabetical">A</button><button id="star" title="Show favorites">★</button><button id="sort" title="Reverse order">⇄</button></div>
+        <div class="frame scroll"><div id="invList" class="grid"></div></div>
+      </div>
+    </div>
+  </section>
+  <section class="panel-modal big" id="bag">
+    <div class="panel-header">Inventory</div>
+    <div class="body">
+      <div class="info">
+        <div class="frame bagPreview"><div id="itemName" class="frame"></div>
+          <div class="useBar"><input id="quantity" type="number" min="1" value="1" aria-label="Quantity" class="frame"><button id="use" class="frame">Use</button></div>
+        </div>
+        <div id="itemInfo" class="frame detail"></div>
+      </div>
+      <div class="catalog">
+        <div class="tabs"><button class="frame" id="gears">Gears</button><button class="frame" id="items">Items</button></div>
+        <div class="search frame"><i data-icon="search"></i><input id="bagQuery" placeholder="Search..." aria-label="Search inventory"></div>
+        <div class="frame scroll" id="bagList"></div>
+      </div>
+    </div>
+    <div id="categories"></div>
+  </section>
+  <section class="panel-modal" id="log"><div class="panel-header">Roll History</div><div id="historyList">Roll to discover an aura.</div></section>
+  <section class="panel-modal" id="help"><div class="panel-header">Settings</div>
+    <div id="options">
+      <div class="frame wide"><label for="equipLimit">Auto Equip Rarity</label><span class="frame"><input id="equipLimit" inputmode="numeric"><input type="checkbox" id="autoEquip" aria-label="Enable auto equip"></span></div>
+      <div class="frame wide"><label for="sceneLimit">Cutscene Skip Rarity</label><span class="frame"><input id="sceneLimit" inputmode="numeric"><input type="checkbox" id="skipLow" aria-label="Skip below threshold"></span></div>
+      <label class="frame">Buffs Enabled<input type="checkbox" id="buffs"></label>
+      <label class="frame">Storage Full Warning<input type="checkbox" id="warnFull"></label>
+      <label class="frame">Play New Aura Cutscene<input type="checkbox" id="playNew"></label>
+      <div class="frame">Aura Filter<button class="frame" onclick="openFilters()">Open</button></div>
+    </div>
+    <p>Odds are 1 in N. Auto equip starts at N. Skip scenes below N, except first discoveries when enabled. Scenes start at 1 in 1,000.</p>
+    <p>Turn buffs off to pause potion effects and their timers.</p>
+    <label class="inv-row">Cutscene sound<input id="chimes" type="checkbox" checked style="width:auto"></label>
+    <p>Skip a cutscene with Space or Esc. Roll results are saved before the animation starts.</p>
+    <p>By default, every 10th roll doubles luck and gives you a potion. Open Inventory to use it. Auto roll unlocks at 100 rolls.</p>
+    <p>Walk over a coin to collect 1 Gold. Coins are shared in multiplayer.</p>
+    <p>Locked auras can't be removed or used for crafting. Each Regular slot holds one aura type. Duplicates stack.</p>
+    <p>WASD / Arrows · Move &nbsp; Space · Roll &nbsp; R · Storage &nbsp; I · Inventory &nbsp; / · Chat &nbsp; Esc · Close</p>
+  </section>
+  <section class="panel-modal" id="filters">
+    <div class="panel-header">Aura Filter</div>
+    <button class="frame" onclick="togglePanel('help')">Back to Settings</button>
+    <p>Keep stores without equipping. Skip discards future rolls of that aura. Locked auras are always kept.</p>
+    <input id="filterSearch" placeholder="Search auras…" oninput="renderFilters()">
+    <div id="filterList"></div>
+  </section>
+  <section class="panel-modal" id="shop">
+    <div class="panel-header">Jake's Workshop</div>
+    <div id="slots"></div>
+    <div id="autoPanel" class="frame"><div><b>Auto Craft</b><button id="autoTarget" onclick="showRecipe(autoCraft.id)" hidden></button></div><small id="autoHint"></small><button class="btn-mini" id="stopAuto" onclick="selectAutoCraft('')" hidden>Stop</button></div>
+    <small>Manual crafting uses unlocked auras and listed gear, including equipped copies. Underlined items open their recipes.</small>
+    <div class="tabs"><input id="gearSearch" type="search" placeholder="Find gear..." oninput="renderWorkshop()">
+    <select id="gearFilter" aria-label="Gear filter" onchange="renderWorkshop()"><option value="">All recipes</option><option value="right">Right hand</option><option value="left">Left hand</option><option value="material">Materials</option><option value="ready">Craftable</option><option value="owned">Owned</option></select></div>
+    <small hidden id="noRecipes">No matching recipes.</small>
+    <div id="recipes"></div>
+    <small id="saveInfo">Progress is saved in this browser.</small>
+  </section>
+  <section class="panel-modal" id="online">
+    <div class="panel-header">Multiplayer</div>
+    <label>Display name<input id="nickname" maxlength="16" value="Player"></label>
+    <label>Room code<input id="room" maxlength="24" value="lobby"></label>
+    <button class="frame green" onclick="joinRoom()">Join Room</button>
+    <button class="frame" onclick="leaveRoom()">Disconnect</button>
+    <span id="netInfo">Single player</span>
+    <small>Up to 8 players. Use the same server and room code.</small>
+  </section>
+  <section class="panel-modal" id="market">
+    <div class="panel-header">Biome & Merchant</div>
+    <b id="region"></b><div id="native"></div>
+    <b id="trader"></b><span id="vendor"></span>
+    <small>Earn gold by rolling or picking up coins (+1 each). Buy Void Coins from Mari to trade with Jester. Merchant potions take effect immediately and their durations stack.</small>
+    <div id="goods"></div>
+    <small>Biomes change every minute. Every 15 minutes, Mari has a 50% chance to appear and Jester has a separate 10% chance. They can visit together and stay for 90 seconds. Each player has their own stock.</small>
+  </section>
+  <script>
+    const AURAS = [
+      { id: 'common', name: 'Common', chance: 2, color: '#cbd5e1', sec: '#94a3b8', type: 'arc' },
+      { id: 'uncommon', name: 'Uncommon', chance: 4, color: '#4ade80', sec: '#86efac', type: 'ring' },
+      { id: 'good', name: 'Good', chance: 5, color: '#e2e8f0', sec: '#bae6fd', type: 'sparkle' },
+      { id: 'natural', name: 'Natural', chance: 8, color: '#86efac', sec: '#22c55e', type: 'orbit' },
+      { id: 'rare', name: 'Rare', chance: 16, color: '#3b82f6', sec: '#93c5fd', type: 'sphere' },
+      { id: 'divinus', name: 'Divinus', chance: 32, color: '#fef08a', sec: '#f59e0b', type: 'rays', chest: 'shield' },
+      { id: 'crystallized', name: 'Crystallized', chance: 64, color: '#c084fc', sec: '#f472b6', type: 'crystal' },
+      { id: 'star1', name: '★', chance: 100, color: '#e879f9', sec: '#f0abfc', type: 'star' },
+      { id: 'dizzy', name: 'Dizzy', chance: 123, color: '#fde047', sec: '#f97316', type: 'halo' },
+      { id: 'rage', name: 'Rage', chance: 128, color: '#ef4444', sec: '#b91c1c', type: 'fire' },
+      { id: 'topaz', name: 'Topaz', chance: 150, color: '#fdba74', sec: '#f59e0b', type: 'crystal' },
+      { id: 'ruby', name: 'Ruby', chance: 350, color: '#f43f5e', sec: '#be123c', type: 'crystal' },
+      { id: 'forbidden', name: 'Forbidden', chance: 403, color: '#60a5fa', sec: '#3b82f6', type: 'techring' },
+      { id: 'emerald', name: 'Emerald', chance: 500, color: '#34d399', sec: '#059669', type: 'cubes' },
+      { id: 'gilded', name: 'Gilded', chance: 512, color: '#facc15', sec: '#ca8a04', type: 'spiral' },
+      { id: 'ink', name: 'Ink', chance: 700, color: '#475569', sec: '#1e293b', type: 'dark' },
+      { id: 'jackpot', name: 'Jackpot', chance: 777, color: '#eab308', sec: '#fef08a', type: 'orb_top' },
+      { id: 'sapphire', name: 'Sapphire', chance: 800, color: '#2563eb', sec: '#60a5fa', type: 'spikes' },
+      { id: 'aquamarine', name: 'Aquamarine', chance: 900, color: '#67e8f9', sec: '#06b6d4', type: 'wave' },
+      { id: 'wind', name: 'Wind', chance: 900, color: '#a5f3fc', sec: '#e0f2fe', type: 'wave' },
+      { id: 'star2', name: '★★', chance: 1000, color: '#f472b6', sec: '#e879f9', type: 'star' },
+      { id: 'diaboli', name: 'Diaboli', chance: 1004, color: '#dc2626', sec: '#7f1d1d', type: 'pentagram' },
+      { id: 'penumbra', name: 'Penumbra', chance: 1010, color: '#e2e8f0', sec: '#94a3b8', type: 'eclipse', chest: 'kanji' },
+      { id: 'umbra', name: 'Umbra', chance: 1010, color: '#64748b', sec: '#1e293b', type: 'eclipse', chest: 'kanji' },
+      { id: 'precious', name: 'Precious', chance: 1024, color: '#99f6e4', sec: '#2dd4bf', type: 'crystal' },
+      { id: 'hydrogen', name: 'Hydrogen', chance: 1111, color: '#bae6fd', sec: '#38bdf8', type: 'orbit' },
+      { id: 'atomic', name: 'Atomic', chance: 1180, color: '#93c5fd', sec: '#ef4444', type: 'orbit', chest: 'core' },
+      { id: 'glock', name: 'Glock', chance: 1700, color: '#94a3b8', sec: '#cbd5e1', type: 'arc', pose: 'gun' },
+      { id: 'magnetic', name: 'Magnetic', chance: 2048, color: '#f472b6', sec: '#3b82f6', type: 'orbit' },
+      { id: 'ash', name: 'Ash', chance: 2300, color: '#71717a', sec: '#3f3f46', type: 'dark' },
+      { id: 'glacier', name: 'Glacier', chance: 2304, color: '#7dd3fc', sec: '#e0f2fe', type: 'spikes' },
+      { id: 'fault', name: 'FAULT', chance: 3000, color: '#4ade80', sec: '#a855f7', type: 'glitch' },
+      { id: 'player', name: 'PLAYER', chance: 3000, color: '#4ade80', sec: '#bbf7d0', type: 'pixel', chest: 'heart' },
+      { id: 'flora', name: 'Flora', chance: 3700, color: '#f0abfc', sec: '#4ade80', type: 'petals' },
+      { id: 'cola', name: '> Cola <', chance: 3999, color: '#fb923c', sec: '#fde047', type: 'sparkle', pose: 'cola' },
+      { id: 'content_deleted', name: '[CONTENT DELETED]', chance: 4040, color: '#94a3b8', sec: '#ef4444', type: 'glitch' },
+      { id: 'sidereum', name: 'Sidereum', chance: 4096, color: '#a855f7', sec: '#e879f9', type: 'vortex' },
+      { id: 'bleeding', name: 'Bleeding', chance: 4444, color: '#b91c1c', sec: '#ef4444', type: 'bleed' },
+      { id: 'hellfire', name: 'HellFire', chance: 4776, color: '#f97316', sec: '#dc2626', type: 'fire' },
+      { id: 'flutter', name: 'Flutter', chance: 5000, color: '#c4b5fd', sec: '#f0abfc', type: 'petals', pose: 'butterfly' },
+      { id: 'targeted', name: 'TARGETED', chance: 5000, color: '#ef4444', sec: '#fca5a5', type: 'techring', chest: 'target' },
+      { id: 'watcher', name: 'Watcher', chance: 5000, color: '#38bdf8', sec: '#818cf8', type: 'eyes', pose: 'float' },
+      { id: 'flushed', name: ':Flushed:', chance: 6900, color: '#fde047', sec: '#f472b6', type: 'spiral', pose: 'flushed' },
+      { id: 'hazard', name: 'HAZARD', chance: 7000, color: '#a855f7', sec: '#4ade80', type: 'vortex', chest: 'rad' },
+      { id: 'doodle', name: 'doodle', chance: 7500, color: '#bef264', sec: '#38bdf8', type: 'doodle', pose: 'crown' },
+      { id: 'rekindle', name: 'Rekindle', chance: 7500, color: '#f8fafc', sec: '#fde047', type: 'pillar', pose: 'meditate' },
+      { id: 'quartz', name: 'Quartz', chance: 8192, color: '#f472b6', sec: '#fbcfe8', type: 'crystal', pose: 'quartz' },
+      { id: 'honey', name: 'Honey', chance: 8335, color: '#f59e0b', sec: '#fef08a', type: 'spiral', pose: 'honey' },
+      { id: 'lostsoul', name: 'Lost Soul', chance: 9200, color: '#7dd3fc', sec: '#e0f2fe', type: 'pillar', pose: 'float' },
+      { id: 'ribonucleic', name: 'Atomic: Ribonucleic', chance: 9876, color: '#a78bfa', sec: '#38bdf8', type: 'orbit', chest: 'core' },
+      { id: 'star3', name: '★★★', chance: 10000, color: '#f472b6', sec: '#c084fc', type: 'star' },
+      { id: 'undead', name: 'Undead', chance: 12000, color: '#22c55e', sec: '#15803d', type: 'fire' },
+      { id: 'corrosive', name: 'Corrosive', chance: 12000, color: '#a855f7', sec: '#4ade80', type: 'vortex' },
+      { id: 'kawaii', name: 'Kawaii', chance: 12300, color: '#f472b6', sec: '#fbcfe8', type: 'hearts', chest: 'pinkheart' },
+      { id: 'rage_heated', name: 'Rage : Heated', chance: 12800, color: '#f97316', sec: '#fef08a', type: 'fire' },
+      { id: 'leak', name: 'LEAK', chance: 14000, color: '#334155', sec: '#0f172a', type: 'dark' },
+      { id: 'powered', name: 'Powered', chance: 16384, color: '#e2e8f0', sec: '#94a3b8', type: 'wave' },
+      { id: 'crowned', name: 'Crowned', chance: 20000, color: '#f59e0b', sec: '#fef08a', type: 'rays', pose: 'crown' },
+      { id: 'marsh', name: 'Marsh', chance: 25000, color: '#84cc16', sec: '#3f6212', type: 'dark' },
+      { id: 'copper', name: 'COPPER', chance: 29000, color: '#ea580c', sec: '#fdba74', type: 'techring' },
+      { id: 'watt', name: 'WATT', chance: 32768, color: '#38bdf8', sec: '#bae6fd', type: 'lightning' },
+      { id: 'aquatic', name: 'Aquatic', chance: 40000, color: '#0ea5e9', sec: '#7dd3fc', type: 'tornado' },
+      { id: 'solar', name: 'Solar', chance: 50000, color: '#facc15', sec: '#f97316', type: 'orb_top' },
+      { id: 'lunar', name: 'Lunar', chance: 50000, color: '#818cf8', sec: '#c7d2fe', type: 'orb_top' },
+      { id: 'starlight', name: 'STARLIGHT', chance: 50000, color: '#60a5fa', sec: '#e0f2fe', type: 'star' },
+      { id: 'star_rider', name: 'Star Rider', chance: 50000, color: '#fde047', sec: '#f59e0b', type: 'star', prop: 'board' },
+      { id: 'pleiades', name: 'Pleiades', chance: 65358, color: '#3b82f6', sec: '#93c5fd', type: 'star' },
+      { id: 'flushed_lobotomy', name: 'Flushed : Lobotomy', chance: 69000, color: '#4ade80', sec: '#fde047', type: 'spiral', pose: 'lobotomy' },
+      { id: 'hazard_rays', name: 'HAZARD : RAYS', chance: 70000, color: '#94a3b8', sec: '#a855f7', type: 'rays', chest: 'rad' },
+      { id: 'nautilus', name: 'Nautilus', chance: 70000, color: '#2563eb', sec: '#38bdf8', type: 'vortex' },
+      { id: 'permafrost', name: 'Permafrost', chance: 73500, color: '#bae6fd', sec: '#38bdf8', type: 'spikes' },
+      { id: 'pulsar', name: 'Pulsar', chance: 83345, color: '#6366f1', sec: '#c084fc', type: 'vortex' },
+      { id: 'constella', name: 'Constella', chance: 86988, color: '#c084fc', sec: '#f472b6', type: 'star' },
+      { id: 'flow', name: '✿ Flow ✿', chance: 87000, color: '#67e8f9', sec: '#f0abfc', type: 'petals' },
+      { id: 'stormal', name: 'Stormal', chance: 90000, color: '#cbd5e1', sec: '#60a5fa', type: 'cloud' },
+      { id: 'exotic', name: 'Exotic', chance: 99999, color: '#f472b6', sec: '#38bdf8', type: 'pillar', pose: 'wings_dark' },
+      { id: 'diaboli_void', name: 'DIABOLI : VOID', chance: 100400, color: '#7c3aed', sec: '#ef4444', type: 'pentagram' },
+      { id: 'comet', name: 'COMET', chance: 120000, color: '#93c5fd', sec: '#f97316', type: 'star' },
+      { id: 'divinus_angel', name: 'Divinus : Angel', chance: 120000, color: '#fef08a', sec: '#ffffff', type: 'rays', pose: 'wings_angel' },
+      { id: 'jade', name: 'Jade', chance: 125000, color: '#10b981', sec: '#6ee7b7', type: 'vortex' },
+      { id: 'spectre', name: 'Spectre', chance: 140000, color: '#94a3b8', sec: '#e2e8f0', type: 'wave', prop: 'scythe' },
+      { id: 'jazz', name: 'Jazz', chance: 160000, color: '#f59e0b', sec: '#fde047', type: 'spiral' },
+      { id: 'aether', name: 'Aether', chance: 180000, color: '#38bdf8', sec: '#bae6fd', type: 'pillar' },
+      { id: 'bounded', name: 'BOUNDED', chance: 200000, color: '#2563eb', sec: '#93c5fd', type: 'lightning' },
+      { id: 'lantern', name: '- Lantern -', chance: 333333, color: '#4ade80', sec: '#fef08a', type: 'orb_top' },
+      { id: 'celestial', name: 'Celestial', chance: 350000, color: '#818cf8', sec: '#e879f9', type: 'lightning' },
+      { id: 'vortex', name: 'Vortex', chance: 399999, color: '#6366f1', sec: '#38bdf8', type: 'vortex' },
+      { id: 'terror', name: 'TERROR', chance: 400000, color: '#f43f5e', sec: '#881337', type: 'spikes' },
+      { id: 'hope', name: 'HOPE', chance: 488725, color: '#fdba74', sec: '#fef08a', type: 'rays' },
+      { id: 'artifact', name: 'Artifact', chance: 500000, color: '#22c55e', sec: '#86efac', type: 'techring' },
+      { id: 'raven', name: 'Raven', chance: 500000, color: '#64748b', sec: '#1e293b', type: 'dark', pose: 'wings_dark' },
+      { id: 'veylune', name: '- Veylune -', chance: 550000, color: '#38bdf8', sec: '#f97316', type: 'orb_top' },
+      { id: 'warlock', name: 'Warlock', chance: 666000, color: '#e11d48', sec: '#a855f7', type: 'pentagram' },
+      { id: 'undead_devil', name: 'UNDEAD : DEVIL', chance: 666666, color: '#dc2626', sec: '#f97316', type: 'fire', pose: 'wings_devil' },
+      { id: 'kyawthuite', name: 'Kyawthuite', chance: 850000, color: '#9333ea', sec: '#c084fc', type: 'vortex' },
+      { id: 'arcane', name: 'Arcane', chance: 1000000, color: '#3b82f6', sec: '#93c5fd', type: 'pillar' },
+      { id: 'starlight_kunzite', name: 'STARLIGHT : KUNZITE', chance: 1000000, color: '#f472b6', sec: '#f0abfc', type: 'star' },
+      { id: 'gothic', name: 'Gothic', chance: 1000001, color: '#e2e8f0', sec: '#64748b', type: 'pillar', pose: 'wings_dark' },
+      { id: 'magnetic_rp', name: 'Magnetic : Reverse Polarity', chance: 1024000, color: '#ec4899', sec: '#6366f1', type: 'orbit' },
+      { id: 'undefined', name: 'Undefined', chance: 1111000, color: '#cbd5e1', sec: '#475569', type: 'eclipse' },
+      { id: 'rage_brawler', name: 'RAGE : BRAWLER', chance: 1280000, color: '#ef4444', sec: '#facc15', type: 'fire' },
+      { id: 'symbiosis', name: 'symbiosis', chance: 1331201, color: '#7e22ce', sec: '#3b82f6', type: 'vortex' },
+      { id: 'astral', name: 'Astral', chance: 1336000, color: '#a855f7', sec: '#ec4899', type: 'blackhole' },
+      { id: 'cosmos', name: 'Cosmos', chance: 1520000, color: '#6366f1', sec: '#38bdf8', type: 'star' },
+      { id: 'obsidian', name: 'Obsidian', chance: 1750000, color: '#4f46e5', sec: '#a855f7', type: 'spikes' },
+      { id: 'archmage', name: 'Archmage', chance: 1766000, color: '#fde047', sec: '#f97316', type: 'rays', prop: 'staff' },
+      { id: 'respawn', name: 'Respawn', chance: 1999999, color: '#10b981', sec: '#6ee7b7', type: 'pixel' },
+      { id: 'gravitational', name: 'Gravitational', chance: 2000000, color: '#3b82f6', sec: '#818cf8', type: 'blackhole' },
+      { id: 'unbound', name: 'UNBOUND', chance: 2000000, color: '#d946ef', sec: '#f0abfc', type: 'pillar' },
+      { id: 'buggify', name: '- Buggify -', chance: 2000000, color: '#4ade80', sec: '#fef08a', type: 'glitch' },
+      { id: 'flowed', name: '-FLOWED-', chance: 2121121, color: '#f8fafc', sec: '#94a3b8', type: 'wave' },
+      { id: 'virtual', name: 'Virtual', chance: 2500000, color: '#60a5fa', sec: '#38bdf8', type: 'cubes' },
+      { id: 'vega', name: 'Vega', chance: 2580000, color: '#2563eb', sec: '#38bdf8', type: 'star' },
+      { id: 'parasite', name: 'pArASite', chance: 3000000, color: '#64748b', sec: '#a855f7', type: 'glitch' },
+      { id: 'orion', name: 'Orion', chance: 3000000, color: '#6366f1', sec: '#facc15', type: 'star' },
+      { id: 'apatite', name: 'Apatite', chance: 3133133, color: '#0ea5e9', sec: '#7dd3fc', type: 'crystal' },
+      { id: 'savior', name: 'Savior', chance: 3200000, color: '#f43f5e', sec: '#fbcfe8', type: 'rays', prop: 'sword' },
+      { id: 'shift_lock', name: 'Shift lock', chance: 3325000, color: '#94a3b8', sec: '#e2e8f0', type: 'techring', chest: 'target' },
+      { id: 'evanescent', name: 'Evanescent', chance: 3360000, color: '#38bdf8', sec: '#818cf8', type: 'wave' },
+      { id: 'alice', name: '《 Alice 》', chance: 3500000, color: '#7dd3fc', sec: '#e0f2fe', type: 'techring' },
+      { id: 'bejeweled', name: 'Bejeweled', chance: 3600000, color: '#e879f9', sec: '#f472b6', type: 'crystal' },
+      { id: 'aquatic_flame', name: 'AQUATIC · FLAME', chance: 4000000, color: '#f97316', sec: '#38bdf8', type: 'tornado' },
+      { id: 'poseidon', name: 'Poseidon', chance: 4000000, color: '#0284c7', sec: '#7dd3fc', type: 'wave', prop: 'trident' },
+      { id: 'metabytes', name: 'METABYTES', chance: 4000000, color: '#818cf8', sec: '#c084fc', type: 'cubes' },
+      { id: 'wraith', name: 'WRAITH', chance: 4100000, color: '#2dd4bf', sec: '#115e59', type: 'dark', prop: 'scythe' },
+      { id: 'zeus', name: 'Zeus', chance: 4500000, color: '#facc15', sec: '#fef08a', type: 'lightning', prop: 'staff' },
+      { id: 'solar_solstice', name: 'Solar : Solstice', chance: 5000000, color: '#fde047', sec: '#f97316', type: 'rays' },
+      { id: 'galaxy', name: 'Galaxy', chance: 5000000, color: '#a855f7', sec: '#3b82f6', type: 'blackhole' },
+      { id: 'lunar_fullmoon', name: 'Lunar : Full Moon', chance: 5000000, color: '#fef08a', sec: '#818cf8', type: 'orb_top' },
+      { id: 'moonchild', name: 'M O O N C H I L D', chance: 5000000, color: '#c4b5fd', sec: '#6366f1', type: 'pillar' },
+      { id: 'anima', name: 'Anima', chance: 5730000, color: '#f8fafc', sec: '#94a3b8', type: 'sparkle', pose: 'float' },
+      { id: 'twilight', name: 'Twilight', chance: 6000000, color: '#93c5fd', sec: '#c084fc', type: 'eclipse' },
+      { id: 'astronaut', name: 'ASTRONAUT', chance: 6117186, color: '#f8fafc', sec: '#38bdf8', type: 'orbit' },
+      { id: 'origin', name: 'Origin', chance: 6500000, color: '#60a5fa', sec: '#e0f2fe', type: 'vortex' },
+      { id: 'hades', name: 'HADES', chance: 6666666, color: '#dc2626', sec: '#f97316', type: 'pentagram', prop: 'trident' },
+      { id: 'celestial_divine', name: '« CELESTIAL ☆ DIVINE »', chance: 7000000, color: '#e879f9', sec: '#fef08a', type: 'rays' },
+      { id: 'anubis', name: 'Anubis', chance: 7200000, color: '#ea580c', sec: '#facc15', type: 'pillar', prop: 'pyramid' },
+      { id: 'refraction', name: 'Refraction', chance: 7242000, color: '#818cf8', sec: '#38bdf8', type: 'cubes' },
+      { id: 'faith', name: '+ F a i t h +', chance: 7250000, color: '#f59e0b', sec: '#fef08a', type: 'rays' },
+      { id: 'hypervolt', name: 'HYPER-VOLT', chance: 7500000, color: '#a855f7', sec: '#e879f9', type: 'lightning' },
+      { id: 'velocity', name: 'VELOCITY', chance: 7630000, color: '#ef4444', sec: '#facc15', type: 'fire' },
+      { id: 'nautilus_lost', name: 'Nautilus : Lost', chance: 7700000, color: '#2563eb', sec: '#60a5fa', type: 'vortex' },
+      { id: 'divinus_guardian', name: 'Divinus : Guardian', chance: 7777777, color: '#facc15', sec: '#ffffff', type: 'rays', pose: 'wings_angel', prop: 'sword' },
+      { id: 'outlaw', name: 'OUTLAW', chance: 8000000, color: '#fb923c', sec: '#ef4444', type: 'fire', pose: 'gun' },
+      { id: 'spectre_requiem', name: 'SPECTRE ☠ REQUIEM', chance: 8222000, color: '#38bdf8', sec: '#818cf8', type: 'wave', prop: 'scythe' },
+      { id: 'nightshade', name: 'Nightshade', chance: 8262026, color: '#9333ea', sec: '#ec4899', type: 'dark' },
+      { id: 'soulborn', name: 'Soulborn', chance: 8333333, color: '#22c55e', sec: '#86efac', type: 'pixel' },
+      { id: 'l_harnessed', name: 'L HARNESSED', chance: 8500000, color: '#3b82f6', sec: '#60a5fa', type: 'lightning' },
+      { id: 'nihility', name: '[ Nihility ]', chance: 9000000, color: '#94a3b8', sec: '#ffffff', type: 'blackhole' },
+      { id: 'helios', name: 'Helios', chance: 9000000, color: '#facc15', sec: '#f97316', type: 'orb_top' },
+      { id: 'stargazer', name: '★ Stargazer ★', chance: 9200000, color: '#e879f9', sec: '#38bdf8', type: 'star' },
+      { id: 'jade_purity', name: 'Jade // Purity', chance: 9250000, color: '#2dd4bf', sec: '#6ee7b7', type: 'vortex' },
+      { id: 'amethyst', name: 'Amethyst', chance: 9333700, color: '#c084fc', sec: '#e879f9', type: 'crystal' },
+      { id: 'sailor', name: 'Sailor', chance: 12000000, color: '#0284c7', sec: '#bae6fd', type: 'wave', prop: 'anchor' },
+      { id: 'glitch_aura', name: 'Glitch', chance: 12210110, color: '#4ade80', sec: '#ef4444', type: 'glitch' },
+      { id: 'sirius', name: 'Sirius', chance: 14000000, color: '#fde047', sec: '#38bdf8', type: 'star' },
+      { id: 'arcane_legacy', name: 'Arcane : Legacy', chance: 15000000, color: '#60a5fa', sec: '#ffffff', type: 'techring' },
+      { id: 'stardust', name: 'Stardust', chance: 15000000, color: '#c084fc', sec: '#38bdf8', type: 'star' },
+      { id: 'chromatic', name: 'Chromatic', chance: 20000000, color: '#f472b6', sec: '#38bdf8', type: 'rays', pose: 'float' },
+      { id: 'arcane_dark', name: 'Arcane : Dark', chance: 30000000, color: '#7c3aed', sec: '#0f172a', type: 'blackhole' },
+      { id: 'ethereal', name: 'Ethereal', chance: 35000000, color: '#e0f2fe', sec: '#818cf8', type: 'pillar', pose: 'wings_angel' },
+      { id: 'overseer', name: 'Overseer', chance: 45000000, color: '#38bdf8', sec: '#0284c7', type: 'eyes', pose: 'float' },
+      { id: 'exotic_apex', name: 'Exotic · Apex', chance: 49999500, color: '#ec4899', sec: '#facc15', type: 'vortex', pose: 'wings_dark' },
+      { id: 'matrix', name: 'Matrix', chance: 50000000, color: '#22c55e', sec: '#86efac', type: 'cubes', pose: 'float', prop: 'matrix_guns' },
+      { id: 'twilight_iridescent', name: 'Twilight : Iridescent Memory', chance: 60000000, color: '#c4b5fd', sec: '#f472b6', type: 'eclipse' },
+      { id: 'sailor_flying_dutchman', name: 'Sailor : Flying Dutchman', chance: 80000000, color: '#2dd4bf', sec: '#0f766e', type: 'dark', prop: 'anchor' },
+      { id: 'chromatic_genesis', name: 'Chromatic : Genesis', chance: 99999999, color: '#ffffff', sec: '#e879f9', type: 'rays', pose: 'wings_angel' },
+      { id: 'starscourge_radiant', name: 'Starscourge : Radiant', chance: 100000000, color: '#fef08a', sec: '#f97316', type: 'orb_top', pose: 'wings_angel', prop: 'star_core' },
+      { id: 'overture', name: 'Overture', chance: 150000000, color: '#3b82f6', sec: '#93c5fd', type: 'techring', pose: 'float', prop: 'clock' },
+      { id: 'symphony', name: 'Symphony', chance: 175000000, color: '#60a5fa', sec: '#fef08a', type: 'rays', pose: 'wings_angel' },
+      { id: 'impeached', name: 'Impeached', chance: 200000000, color: '#a855f7', sec: '#facc15', type: 'pillar', pose: 'wings_dark', prop: 'sword' },
+      { id: 'oppression', name: 'Oppression', chance: 220000000, color: '#e2e8f0', sec: '#090d16', type: 'blackhole', pose: 'float' },
+      { id: 'archangel', name: 'Archangel', chance: 250000000, color: '#facc15', sec: '#ef4444', type: 'rays', pose: 'wings_angel', prop: 'sword' },
+      { id: 'bloodlust', name: 'Bloodlust', chance: 300000000, color: '#dc2626', sec: '#7f1d1d', type: 'pentagram', pose: 'wings_devil', prop: 'scythe' },
+      { id: 'overture_history', name: 'Overture : History', chance: 300000000, color: '#10b981', sec: '#6ee7b7', type: 'techring', pose: 'float', prop: 'clock' },
+      { id: 'atlas', name: 'Atlas', chance: 360000000, color: '#f59e0b', sec: '#fef08a', type: 'orb_top', pose: 'float', prop: 'globe' },
+      { id: 'abyssal_hunter', name: 'Abyssal Hunter', chance: 400000000, color: '#0284c7', sec: '#38bdf8', type: 'tornado', pose: 'float', prop: 'anchor' },
+      { id: 'gargantua', name: 'Gargantua', chance: 430000000, color: '#f97316', sec: '#facc15', type: 'blackhole', pose: 'float', prop: 'gargantua_disk' },
+      { id: 'apostolos', name: 'Apostolos', chance: 444000000, color: '#ef4444', sec: '#facc15', type: 'pentagram', pose: 'wings_devil', prop: 'sword' },
+      { id: 'ruins', name: 'Ruins', chance: 500000000, color: '#4ade80', sec: '#86efac', type: 'pillar', pose: 'meditate', prop: 'ruin_pillars' },
+      { id: 'matrix_overdrive', name: 'Matrix : Overdrive', chance: 503000000, color: '#ef4444', sec: '#f97316', type: 'cubes', pose: 'float', prop: 'matrix_guns' },
+      { id: 'sovereign', name: 'Sovereign', chance: 750000000, color: '#60a5fa', sec: '#fef08a', type: 'rays', pose: 'crown', prop: 'throne' },
+      { id: 'aegis', name: 'AEGIS', chance: 825000000, color: '#38bdf8', sec: '#ffffff', type: 'techring', pose: 'float', prop: 'aegis_cannon' },
+      { id:'eclipse', name:'Eclipse', chance:100000, color:'#ffb16e', sec:'#bb88ff', type:'eclipse' },
+      { id:'starscourge', name:'Starscourge', chance:10000000, color:'#ff767b', sec:'#fcdb99', type:'star', prop:'star_core' },
+      { id:'icarus', name:'ICARUS', chance:15660000, color:'#fff2a1', sec:'#ffb448', type:'rays', pose:'wings_angel' },
+      { id:'centurion', name:'CENTURION', chance:25000000, color:'#edc169', sec:'#ffcb9c', type:'techring', prop:'sword' },
+      { id:'blizzard', name:'Blizzard', chance:27315000, color:'#8ad7ff', sec:'#dffaff', type:'crystal', pose:'float' },
+      { id:'runic', name:'Runic', chance:50000000, color:'#8ef5ba', sec:'#66afff', type:'pillar', prop:'ruin_pillars' },
+      { id:'prophecy', name:'PROPHECY', chance:275649430, color:'#fff5cc', sec:'#dfa8ff', type:'rays', pose:'wings_angel', prop:'staff' },
+      { id: 'luminosity', name: 'Luminosity', chance: 1200000000, color: '#ffffff', sec: '#fef08a', type: 'rays', pose: 'wings_angel', prop: 'star_core' }
+    ];
+    let state = { rolls: 0, currentAura: null, previewAura: null, inventory: {}, history: [], isCoolingDown: false, cooldownEnd: 0, cooldownDuration: 1500, autoRoll: false, shockwaves: [] };
+    const player = { x: window.innerWidth / 2, y: window.innerHeight * .55, speed: 4.5, walkTime: 0, moving: false };
+    const keys = {};
+    window.addEventListener('keydown', e => {
+      if(cutscene){
+        if(!e.repeat&&['Escape','Space'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();endCutscene()}
+        return
+      }
+      if(e.code==='Escape') closeModals()
+      if(!e.target.matches('input,select')&&!document.querySelector('.open')) keys[e.code]=true
+    })
+    window.addEventListener('blur',()=>Object.keys(keys).forEach(k=>keys[k]=false))
+    window.addEventListener('keyup', e => keys[e.code] = false);
+
+    const rollBtn = document.getElementById('rollBtn'), rollFill = document.getElementById('rollFill'), rollLabel = document.getElementById('rollLabel');
+    const autoBtn=document.getElementById('autoBtn')
+    const luckValEl = document.getElementById('luckVal'), bonusTextEl = document.getElementById('bonusText');
+    const historyListEl = document.getElementById('historyList'), invModal = document.getElementById('invModal');
+
+    function closeModals() { document.querySelectorAll('.panel-modal').forEach(el=>el.classList.remove('open')) }
+
+    function getCurrentLuck() { return luckFactor()*(1+bonus('luck')/100)*rollMultiplier(); }
+    function pickAura() {
+      const luck = getCurrentLuck();
+      const sorted = [...AURAS].sort((a, b) => b.chance - a.chance);
+      for (let a of sorted) { if (Math.random() * Math.max(1, a.chance / (luck*nativeBoost(a))) < 1) return a; }
+      return AURAS[0];
+    }
+    function startRoll(){
+      if(state.isCoolingDown||cutscene)return
+      if(inventoryData.pending){
+        showPending()
+        if(!invModal.classList.contains('open'))byId('toggleInvBtn').click()
+        return
+      }
+      const cd=1500/(1+speedBonus()/100)
+      state.isCoolingDown=true
+      state.cooldownDuration=cd
+      state.cooldownEnd=performance.now()+cd
+      rollBtn.disabled=true
+      if(cd<160)completeRollResult()
+      else{
+        const delay=Math.min(330,cd*.65)
+        state.pendingRoll=performance.now()+delay
+        state.previewTick=0
+      }
+    }
+    function completeRollResult(){
+      refreshWorld()
+      const result=pickAura()
+      state.rolls++
+      gearReward(result)
+      rewardRoll(result)
+      rollDrop()
+      const fresh=!inventoryData.seen.includes(result.id)
+      if(fresh)inventoryData.seen.push(result.id)
+      const action=prefs.filter[result.id]||'Default'
+      const skipped=action==='Skip'&&!inventoryData.locked.includes(result.id)
+      const wear=action==='Equip'||(action==='Default'&&prefs.autoEquip&&result.chance>=prefs.equipLimit)
+      const deposited=depositRoll(result.id)
+      grantAura(result,true,wear,skipped||deposited)
+      if(deposited){finishAutoCraft();renderWorkshop()}
+      if(result.chance>=100000000)postChat({global:result.id})
+      updateHUD()
+      if(result.chance>=1000&&(!prefs.skipLow||result.chance>=prefs.sceneLimit||(fresh&&prefs.playNew)))beginCutscene(result)
+      else revealAura(result,false,skipped,deposited)
+    }
+    function grantAura(aura,addHist,wear=true,skip=false) {
+      if(!skip){
+        if(!state.inventory[aura.id]&&usedSlots()>=inventoryData.limit){
+          if(!inventoryData.pending)inventoryData.pending={id:aura.id,wear}
+          showPending()
+        }else{
+          state.inventory[aura.id]=(state.inventory[aura.id]||0)+1
+          if(wear)equipAura(aura)
+          else renderWorkshop()
+        }
+      }
+      saveGame()
+      if(invModal.classList.contains('open'))renderInventory()
+      if (addHist) { state.history.unshift(aura); if (state.history.length > 14) state.history.pop(); renderHistory(); }
+      if(byId('bag').classList.contains('open'))renderBag()
+    }
+    function equipAura(aura) {
+      state.currentAura = aura; saveGame(); renderWorkshop(); refreshBar();
+      state.shockwaves.push({ x: player.x, y: player.y + 20, r: 10, color: aura.color, alpha: 1 });
+      if (invModal.classList.contains('open')) renderInventory();
+    }
+
+    function renderHistory() {
+      historyListEl.innerHTML = state.history.map(a => `<div class="history-item" style="color:${a.color}">${a.name}<span>1/${format(a.chance)}</span></div>`).join('');
+    }
+    function updateHUD() {
+      refreshBar()
+      updateRollStats()
+      updateUnlocks()
+    }
+    function updateRollStats(){
+      luckValEl.textContent = "Luck " +  getCurrentLuck().toFixed(2) + 'x'; byId('speedVal').textContent='Speed '+(100+speedBonus())+'%';
+      bonusTextEl.textContent=rollMultiplier()===1?'':'×'+rollMultiplier()
+    }
+    function updateUnlocks(){
+      if (state.rolls >= 100 && autoBtn.disabled) { autoBtn.disabled = false; autoBtn.textContent = state.autoRoll ? 'Auto roll : ON' : 'Auto roll : OFF'; }
+    }
+
+    rollBtn.onclick = startRoll;
+    autoBtn.onclick = () => { state.autoRoll = !state.autoRoll; autoBtn.textContent = state.autoRoll ? 'Auto roll : ON' : 'Auto roll : OFF'; autoBtn.classList.toggle('active', state.autoRoll); if (state.autoRoll && !state.isCoolingDown) startRoll(); };
+    const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
+    let time = 0;
+    function resize() {
+      player.x*=window.innerWidth/canvas.width
+      player.y*=window.innerHeight/canvas.height
+      canvas.width=window.innerWidth
+      canvas.height=window.innerHeight
+    }
+    canvas.width=innerWidth;canvas.height=innerHeight
+    window.addEventListener('resize', resize)
+    window.addEventListener('resize',clampPlayer)
+    function clampPlayer(){
+      player.x=Math.max(40,Math.min(canvas.width-40,player.x))
+      player.y=Math.max(90,Math.min(canvas.height-110,player.y))
+    }
+    clampPlayer()
+
+    function drawJakeStall() {
+      const sx = canvas.width * .245, sy = canvas.height * .35, jy = sy - 8 + Math.sin(time * 2) * 1.5;
+      ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.beginPath(); ctx.ellipse(sx, sy + 52, 85, 16, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1e3a8a'; ctx.fillRect(sx - 14, jy - 16, 28, 30);
+      ctx.fillStyle = '#f1c27d'; ctx.fillRect(sx - 24, jy - 16, 9, 26); ctx.fillRect(sx + 15, jy - 16, 9, 26);
+      ctx.beginPath(); ctx.roundRect(sx - 11, jy - 38, 22, 20, 4); ctx.fill();
+      ctx.fillStyle = '#451a03'; ctx.beginPath(); ctx.roundRect(sx - 12, jy - 41, 24, 9, 3); ctx.fill();
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(sx - 5, jy - 30, 3, 3); ctx.fillRect(sx + 2, jy - 30, 3, 3);
+      ctx.fillStyle = '#5c3a21'; ctx.fillRect(sx - 68, sy - 58, 7, 105); ctx.fillRect(sx + 61, sy - 58, 7, 105);
+      ctx.fillStyle = '#78350f'; ctx.fillRect(sx - 75, sy + 6, 150, 42);
+      ctx.fillStyle = '#92400e'; ctx.fillRect(sx - 79, sy + 2, 158, 8);
+      for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 === 0 ? '#dc2626' : '#f8fafc'; ctx.fillRect(sx - 80 + i * (160 / 6), sy - 74, 160 / 6, 20); }
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(sx - 44, sy + 16, 88, 20);
+      ctx.fillStyle = '#facc15'; ctx.font = 'bold 12px Segoe UI'; ctx.textAlign = 'center'; ctx.fillText('JAKE', sx, sy + 30);
+    }
+
+    function drawDetailedWings(x, y, c1, c2) {
+      const flap = Math.sin(time * 7) * 0.22;
+      ctx.save();
+      for (let side of [-1, 1]) {
+        ctx.save(); ctx.translate(x + side * 12, y - 14); ctx.scale(side, 1); ctx.rotate(-0.2 + flap);
+        for (let f = 0; f < 5; f++) {
+          ctx.rotate(0.18);
+          const len = 68 - f * 8;
+          ctx.fillStyle = f % 2 === 0 ? c1 + '99' : c2 + '77';
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(len * 0.5, -24, len, -8); ctx.quadraticCurveTo(len * 0.6, 8, 0, 8); ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+    function drawNoob(x, y, aura, actor, equipment) {
+      const pose = aura ? (aura.pose || '') : '';
+      const chest = aura ? (aura.chest || '') : '';
+      const isFloating = ['meditate', 'float', 'wings_angel', 'wings_devil', 'wings_dark'].includes(pose);
+      const floatY = isFloating ? y - 10 + Math.sin(time * 3) * 4 : y;
+      const swing = (actor.moving && !isFloating) ? Math.sin(actor.walkTime * 10) * 6 : 0;
+
+      if (['butterfly', 'wings_angel', 'wings_devil', 'wings_dark'].includes(pose)) {
+        if(pose==='butterfly') drawDetailedWings(x,floatY,aura.color,aura.sec)
+        else wingFan(aura,floatY)
+      }
+
+      ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(x, y + 48, 26, 9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4d9c38';
+      if (pose === 'meditate') ctx.fillRect(x - 18, floatY + 14, 36, 12);
+      else if (pose === 'float') { ctx.fillRect(x - 14, floatY + 14, 13, 20); ctx.fillRect(x + 1, floatY + 14, 13, 20); }
+      else { ctx.fillRect(x - 14, floatY + 14 + swing * 0.5, 13, 32); ctx.fillRect(x + 1, floatY + 14 - swing * 0.5, 13, 32); }
+
+      ctx.fillStyle = '#1d63b8'; ctx.fillRect(x - 15, floatY - 20, 30, 34);
+      ctx.fillStyle = '#f5cd30';
+      if (pose === 'quartz') {
+        ctx.fillRect(x - 27, floatY - 42, 11, 28); ctx.fillRect(x + 16, floatY - 42, 11, 28);
+        ctx.fillStyle = '#f472b6'; ctx.beginPath(); ctx.moveTo(x - 22, floatY - 42); ctx.lineTo(x - 52, floatY - 82); ctx.lineTo(x - 14, floatY - 62); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x + 22, floatY - 42); ctx.lineTo(x + 52, floatY - 82); ctx.lineTo(x + 14, floatY - 62); ctx.closePath(); ctx.fill();
+      } else if (pose === 'gun') {
+        ctx.fillRect(x - 27, floatY - 20, 11, 32); ctx.fillRect(x + 16, floatY - 22, 22, 10);
+        ctx.fillStyle = '#334155'; ctx.fillRect(x + 34, floatY - 25, 12, 6); ctx.fillRect(x + 34, floatY - 20, 5, 8);
+      } else if (pose === 'cola') {
+        ctx.fillRect(x - 27, floatY - 34, 11, 24); ctx.fillRect(x + 16, floatY - 20, 11, 32);
+        ctx.fillStyle = '#b45309'; ctx.fillRect(x - 26, floatY - 44, 9, 12);
+      } else if (pose === 'honey') {
+        ctx.fillRect(x - 27, floatY - 36, 11, 26); ctx.fillRect(x + 16, floatY - 20, 11, 32);
+        ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.arc(x - 21, floatY - 52, 7, 0, Math.PI * 2); ctx.fill();
+      } else if (pose === 'meditate') {
+        ctx.fillRect(x - 24, floatY - 14, 14, 18); ctx.fillRect(x + 10, floatY - 14, 14, 18);
+      } else {
+        ctx.fillRect(x - 27, floatY - 20 - swing, 11, 32); ctx.fillRect(x + 16, floatY - 20 + swing, 11, 32);
+      }
+
+      const raised=pose==='quartz', still=pose==='meditate'
+      drawGlove(still?-17:-21,floatY+(raised?-36:pose==='cola'?-28:pose==='honey'?-30:still?-3:6-(pose==='gun'?0:swing)),equipment.right)
+      drawGlove(still?17:pose==='gun'?32:21,floatY+(raised?-36:pose==='gun'?-17:still?-3:6+(['cola','honey'].includes(pose)?0:swing)),equipment.left)
+      ctx.fillStyle = '#f5cd30'; ctx.beginPath(); ctx.roundRect(x - 12, floatY - 44, 24, 22, 5); ctx.fill();
+      if (pose === 'crown') {
+        ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.moveTo(x - 11, floatY - 45); ctx.lineTo(x - 7, floatY - 56); ctx.lineTo(x, floatY - 49); ctx.lineTo(x + 7, floatY - 56); ctx.lineTo(x + 11, floatY - 45); ctx.closePath(); ctx.fill();
+      }
+      if (pose === 'flushed' || pose === 'lobotomy') {
+        ctx.fillStyle = pose === 'lobotomy' ? '#4ade80' : '#f87171';
+        ctx.beginPath(); ctx.arc(x - 6, floatY - 31, 3, 0, Math.PI * 2); ctx.arc(x + 6, floatY - 31, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(x - 5, floatY - 36, 2.5, 0, Math.PI * 2); ctx.arc(x + 5, floatY - 36, 2.5, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(x - 4, floatY - 35, 2, 0, Math.PI * 2); ctx.arc(x + 4, floatY - 35, 2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, floatY - 31, 4, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+      }
+
+      if (chest === 'shield') {
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x, floatY - 13); ctx.lineTo(x + 9, floatY - 6); ctx.lineTo(x + 6, floatY + 6); ctx.lineTo(x, floatY + 11); ctx.lineTo(x - 6, floatY + 6); ctx.lineTo(x - 9, floatY - 6); ctx.closePath(); ctx.fill();
+      } else if (chest === 'heart' || chest === 'pinkheart') {
+        ctx.fillStyle = chest === 'heart' ? '#4ade80' : '#f472b6';
+        ctx.beginPath(); ctx.arc(x - 4, floatY - 6, 4.5, 0, Math.PI * 2); ctx.arc(x + 4, floatY - 6, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x - 8.5, floatY - 4); ctx.lineTo(x + 8.5, floatY - 4); ctx.lineTo(x, floatY + 7); ctx.closePath(); ctx.fill();
+      } else if (chest === 'kanji') {
+        ctx.fillStyle = aura.id === 'penumbra' ? '#fff' : '#0f172a'; ctx.font = 'bold 16px serif'; ctx.textAlign = 'center'; ctx.fillText('衡', x, floatY + 2);
+      } else if (chest === 'target') {
+        ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, floatY - 4, 13, 0, Math.PI * 2); ctx.stroke();
+      } else if (chest === 'core') {
+        ctx.fillStyle = aura.color; ctx.beginPath(); ctx.arc(x, floatY - 4, 6, 0, Math.PI * 2); ctx.fill();
+      } else if (chest === 'rad') {
+        ctx.fillStyle = aura.color; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('☢', x, floatY + 3);
+      }
+    }
+    function drawUniqueProps(x, y, aura) {
+      if (!aura || !aura.prop) return;
+      const p = aura.prop, c = aura.color, s = aura.sec || '#ffffff';
+      ctx.save();
+
+      if (p === 'throne') {
+        const ty = y - 5 + Math.sin(time * 2) * 3;
+        ctx.fillStyle = '#1e293b'; ctx.strokeStyle = c; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(x - 36, ty + 25); ctx.lineTo(x - 42, ty - 55); ctx.lineTo(x, ty - 78);
+        ctx.lineTo(x + 42, ty - 55); ctx.lineTo(x + 36, ty + 25); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = s; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(x, ty - 45, 34, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = s; ctx.fillRect(x - 44, ty + 5, 14, 22); ctx.fillRect(x + 30, ty + 5, 14, 22);
+      }
+
+      if (p === 'matrix_guns') {
+        for (let side of [-1, 1]) {
+          const gx = x + side * 56, gy = y - 16 + Math.sin(time * 4 + side) * 6;
+          ctx.fillStyle = '#090d16'; ctx.strokeStyle = c; ctx.lineWidth = 2;
+          ctx.fillRect(gx - 14, gy - 7, 28, 14); ctx.strokeRect(gx - 14, gy - 7, 28, 14);
+          ctx.fillStyle = c; ctx.fillRect(gx - 6, gy - 3, 12, 6);
+          ctx.strokeStyle = c + '55'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(gx, gy + 7); ctx.lineTo(gx + side * 12, y + 46); ctx.stroke();
+        }
+      }
+      if (p === 'sword') {
+        const sx = x + 52, sy = y - 12 + Math.sin(time * 3) * 5;
+        ctx.save(); ctx.translate(sx, sy); ctx.rotate(0.25);
+        ctx.fillStyle = '#ffffff'; ctx.strokeStyle = c; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, -68); ctx.lineTo(8, 12); ctx.lineTo(-8, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = s; ctx.fillRect(-18, 12, 36, 6);
+        ctx.fillStyle = '#334155'; ctx.fillRect(-3, 18, 6, 18);
+        ctx.restore();
+      }
+
+      if (p === 'scythe') {
+        const sx = x - 48, sy = y - 10 + Math.sin(time * 2.5) * 4;
+        ctx.save(); ctx.translate(sx, sy); ctx.rotate(-0.2);
+        ctx.strokeStyle = '#475569'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(0, -55); ctx.lineTo(0, 50); ctx.stroke();
+        ctx.fillStyle = c;
+        ctx.beginPath(); ctx.moveTo(0, -55); ctx.quadraticCurveTo(45, -65, 58, -32); ctx.quadraticCurveTo(32, -46, 0, -42); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+
+      if (p === 'anchor') {
+        const ax = x + 50, ay = y + 5 + Math.sin(time * 2.5) * 4;
+        ctx.save(); ctx.translate(ax, ay); ctx.rotate(0.2);
+        ctx.strokeStyle = c; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(0, -35); ctx.lineTo(0, 28); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-14, -22); ctx.lineTo(14, -22); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 12, 22, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, -40, 6, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+
+      if (p === 'trident') {
+        const tx = x + 46, ty = y - 8 + Math.sin(time * 3) * 4;
+        ctx.strokeStyle = c; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(tx, ty - 45); ctx.lineTo(tx, ty + 48); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(tx - 12, ty - 28); ctx.lineTo(tx + 12, ty - 28); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(tx - 12, ty - 28); ctx.lineTo(tx - 12, ty - 48); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(tx + 12, ty - 28); ctx.lineTo(tx + 12, ty - 48); ctx.stroke();
+      }
+      if (p === 'pyramid') {
+        for (let side of [-1, 1]) {
+          const px = x + side * 56, py = y - 15 + Math.sin(time * 3 + side) * 5;
+          ctx.fillStyle = c + 'aa'; ctx.strokeStyle = s; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(px, py - 18); ctx.lineTo(px + 16, py + 12); ctx.lineTo(px - 16, py + 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+      }
+
+      if (p === 'ruin_pillars') {
+        for (let side of [-1, 1]) {
+          const rx = x + side * 62, ry = y + 46;
+          ctx.fillStyle = '#334155'; ctx.fillRect(rx - 10, ry - 68, 20, 68);
+          ctx.fillStyle = c; ctx.fillRect(rx - 13, ry - 74, 26, 6); ctx.fillRect(rx - 13, ry - 6, 26, 6);
+        }
+      }
+
+      if (p === 'star_core') {
+        const sy = y - 76, r1 = 26 + Math.sin(time * 5) * 4, r2 = 8;
+        ctx.fillStyle = '#ffffff'; ctx.strokeStyle = c; ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const r = i % 2 === 0 ? r1 : r2, a = time * 1.5 + (i * Math.PI) / 4;
+          if (i === 0) ctx.moveTo(x + Math.cos(a) * r, sy + Math.sin(a) * r);
+          else ctx.lineTo(x + Math.cos(a) * r, sy + Math.sin(a) * r);
+        }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+
+      if (p === 'globe') {
+        const ay = y - 72;
+        ctx.strokeStyle = c; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(x, ay, 24, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(x, ay, 24, 9, time, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(x, ay, 9, 24, -time, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      if (p === 'staff') {
+        const sx = x - 42, sy = y;
+        ctx.strokeStyle = '#78350f'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(sx, sy - 42); ctx.lineTo(sx, sy + 46); ctx.stroke();
+        ctx.fillStyle = c; ctx.beginPath(); ctx.arc(sx, sy - 46, 8, 0, Math.PI * 2); ctx.fill();
+      } else if (p === 'board') {
+        ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(x - 36, y + 42, 72, 8, 4); ctx.fill();
+      }
+
+      ctx.restore();
+    }
+    function drawMagicCircle(x, y, rx, ry, c1, c2, rot, complexity) {
+      ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.rotate(rot);
+      ctx.strokeStyle = c1; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = c2; ctx.lineWidth = 1.5;
+      ctx.setLineDash([10, 6]); ctx.beginPath(); ctx.arc(0, 0, rx * 0.85, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+      if (complexity >= 1) {
+        for (let sq = 0; sq < 2; sq++) {
+          ctx.save(); ctx.rotate(sq * Math.PI / 4);
+          const s = rx * 0.6; ctx.strokeRect(-s, -s, s * 2, s * 2);
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawJaggedBolt(x1, y1, x2, y2, color, seed) {
+      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x1, y1);
+      for (let i = 1; i < 5; i++) {
+        const t = i / 5;
+        const jit = Math.sin(time * 25 + seed + i * 3) * 14;
+        ctx.lineTo(x1 + (x2 - x1) * t + jit, y1 + (y2 - y1) * t);
+      }
+      ctx.lineTo(x2, y2); ctx.stroke();
+    }
+
+    function draw3DCrystal(cx, cy, r, c1, c2, rot) {
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+      ctx.fillStyle = c1; ctx.beginPath(); ctx.moveTo(0, -r * 1.7); ctx.lineTo(r, 0); ctx.lineTo(0, r * 1.7); ctx.lineTo(-r, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = c2; ctx.beginPath(); ctx.moveTo(0, -r * 1.7); ctx.lineTo(r, 0); ctx.lineTo(0, r * 0.4); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    function drawAuraEffects(x, y, aura) {
+      if (!aura) return;
+      const t = aura.type, c = aura.color, s = aura.sec || '#ffffff';
+      const tier = aura.chance >= 10000000 ? 3 : aura.chance >= 100000 ? 2 : aura.chance >= 1000 ? 1 : 0;
+
+      ctx.save();
+      if(t==='arc'||t==='ring'||t==='sphere'){
+        const count=t==='arc'?1:t==='ring'?2:3
+        for(let i=0;i<count;i++){
+          const start=time*(i%2?-1:1)+i*2
+          ctx.strokeStyle=i%2?s:c
+          ctx.lineWidth=1.6
+          ctx.beginPath()
+          ctx.ellipse(x,y+18,36+7*i,10+i*8,.2*Math.sin(start),start,start+Math.PI*(1.1+i*.36))
+          ctx.stroke()
+        }
+
+      } else if (t === 'sparkle' || t === 'hearts') {
+        for (let i = 0; i < 24 + tier * 6; i++) {
+          const px = x + Math.cos(time * 1.8 + i * 1.7) * (35 + (i % 5) * 14);
+          const py = y + Math.sin(time * 2.5 + i * 2.1) * 48;
+          ctx.fillStyle = i % 2 === 0 ? c : s;
+          if (t === 'hearts') { ctx.font = '13px sans-serif'; ctx.fillText('♥', px, py); }
+          else { ctx.fillRect(px - 2.5, py - 2.5, 5, 5); }
+        }
+      } else if (t === 'orbit') {
+        for (let i = 0; i < 4 + tier; i++) {
+          ctx.strokeStyle = i % 2 === 0 ? c : s; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(x, y - 5, 68 + tier * 8, 22, i * 0.6 + time * 0.8, 0, Math.PI * 2); ctx.stroke();
+        }
+      } else if (t === 'rays') {
+        for (let i = 0; i < 10 + tier * 2; i++) {
+          const a = time * 0.5 + (i * Math.PI * 2) / (10 + tier * 2), len = 75 + tier * 16 + Math.sin(time * 4 + i) * 20;
+          ctx.strokeStyle = i % 2 === 0 ? c + '88' : s + '55'; ctx.lineWidth = i % 2 === 0 ? 3.5 : 1.5;
+          ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 18, y + Math.sin(a) * 18); ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); ctx.stroke();
+        }
+      } else if (t === 'crystal') {
+        for (let i = 0; i < 8 + tier * 2; i++) {
+          const a = time * 1.5 + (i * Math.PI * 2) / (8 + tier * 2);
+          draw3DCrystal(x + Math.cos(a) * (62 + tier * 8), y + Math.sin(a) * 24 + Math.sin(time * 3 + i) * 8, 6 + tier, c, s, Math.sin(time * 2 + i) * 0.4);
+        }
+      }
+      else if (t === 'halo') {
+        ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y - 52, 26, 8, 0, 0, Math.PI * 2); ctx.stroke();
+        for (let i = 0; i < 5; i++) { const a = time * 4.5 + (i * Math.PI * 2) / 5; draw3DCrystal(x + Math.cos(a) * 26, y - 52 + Math.sin(a) * 8, 4.5, c, '#fff', time * 3); }
+      } else if (t === 'fire' || t === 'bleed') {
+        for (let i = 0; i < 36 + tier * 8; i++) {
+          const rise = ((time * 65 + i * 17) % (95 + tier * 12));
+          const px = x + Math.sin(i * 2.3 + time * 3) * ((50 + tier * 8) * (1 - rise / 130));
+          const py = t === 'bleed' ? (y - 30 + rise) : (y + 46 - rise);
+          ctx.fillStyle = rise < 30 ? '#fff' : (i % 2 === 0 ? c : s);
+          ctx.beginPath(); ctx.arc(px, py, (5.5 + tier) * Math.max(0, 1 - rise / (95 + tier * 12)), 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (t === 'techring') {
+        for (let r = 0; r < 3 + tier; r++) {
+          ctx.strokeStyle = r % 2 === 0 ? c : s; ctx.lineWidth = 2.5;
+          ctx.setLineDash([18, 8]); ctx.lineDashOffset = time * (r % 2 === 0 ? 40 : -40);
+          ctx.beginPath(); ctx.ellipse(x, y + 22 - r * 16, 68 + tier * 6 - r * 4, 18, r % 2 === 0 ? 0.16 : -0.16, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.setLineDash([]);
+      } else if (t === 'cubes' || t === 'pixel' || t === 'glitch') {
+        for (let i = 0; i < 24 + tier * 6; i++) {
+          const a = time * 1.8 + i * 1.3, px = x + Math.cos(a) * (48 + (i % 4) * 14), py = y + Math.sin(time * 2.5 + i) * 42, sz = 6 + (i % 6);
+          ctx.strokeStyle = i % 2 === 0 ? c : s; ctx.lineWidth = 2; ctx.strokeRect(px - sz, py - sz, sz * 2, sz * 2);
+        }
+      } else if (t === 'spiral') {
+        for (let sp = 0; sp < 2; sp++) {
+          ctx.strokeStyle = sp === 0 ? c : s; ctx.lineWidth = 3; ctx.beginPath();
+          for (let h = 0; h <= 30; h++) {
+            const prog = h / 30, ang = prog * Math.PI * 4 + time * 4 + sp * Math.PI;
+            const sx = x + Math.cos(ang) * (58 - prog * 24), sy = y + 44 - prog * 95;
+            if (h === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+          }
+          ctx.stroke();
+        }
+      }
+      else if (t === 'dark') {
+        ctx.fillStyle = 'rgba(5, 7, 12, 0.9)'; ctx.beginPath(); ctx.ellipse(x, y + 45, 84 + tier * 10, 26, 0, 0, Math.PI * 2); ctx.fill();
+        for (let i = 0; i < 28; i++) { const rise = ((time * 40 + i * 19) % 90); ctx.fillStyle = i % 2 === 0 ? c + 'bb' : '#020617bb'; ctx.beginPath(); ctx.arc(x + Math.cos(i + time) * 56, y + 40 - rise, 6 * (1 - rise / 100), 0, Math.PI * 2); ctx.fill(); }
+      } else if (t === 'orb_top') {
+        const og = ctx.createRadialGradient(x, y - 68, 2, x, y - 68, 34 + tier * 6); og.addColorStop(0, '#fff'); og.addColorStop(0.4, c); og.addColorStop(1, 'transparent');
+        ctx.fillStyle = og; ctx.beginPath(); ctx.arc(x, y - 68, 34 + tier * 6, 0, Math.PI * 2); ctx.fill();
+      } else if (t === 'spikes') {
+        for (let i = -4 - tier; i <= 4 + tier; i++) {
+          const h = 28 + Math.abs(i) * 6 + Math.sin(time * 3.5 + i) * 5;
+          ctx.fillStyle = i % 2 === 0 ? c : s; ctx.beginPath(); ctx.moveTo(x + i * 14 - 6, y + 46); ctx.lineTo(x + i * 14, y + 46 - h); ctx.lineTo(x + i * 14 + 6, y + 46); ctx.closePath(); ctx.fill();
+        }
+      } else if (t === 'wave') {
+        for (let w = 0; w < 4 + tier; w++) { ctx.strokeStyle = w % 2 === 0 ? c : s; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y + 36 - w * 18, 52 + w * 6, time * 4 + w, time * 4 + w + Math.PI * 1.4); ctx.stroke(); }
+      } else if (t === 'pentagram') {
+        ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.beginPath();
+        for (let i = 0; i < 5; i++) { const a = time * 1.2 + (i * 4 * Math.PI) / 5; ctx.lineTo(x + Math.cos(a) * (76 + tier * 8), y + 44 + Math.sin(a) * 26); }
+        ctx.closePath(); ctx.stroke();
+      }
+      else if (t === 'eclipse') {
+        ctx.strokeStyle = c; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y - 4, 54, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#05070b'; ctx.beginPath(); ctx.arc(x, y - 4, 48, 0, Math.PI * 2); ctx.fill();
+      } else if (t === 'petals' || t === 'doodle' || t === 'star') {
+        for (let i = 0; i < 10 + tier * 2; i++) { const a = time * 1.8 + (i * Math.PI * 2) / (10 + tier * 2); draw3DCrystal(x + Math.cos(a) * (66 + tier * 8), y + Math.sin(a) * 32, 6, i % 2 === 0 ? c : s, '#fff', time * 2 + i); }
+      } else if (t === 'vortex' || t === 'blackhole') {
+        for (let v = 0; v < 4 + tier; v++) { ctx.strokeStyle = v % 2 === 0 ? c : s; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y - 6, 34 + v * 9, time * (3.5 - v * 0.3), time * (3.5 - v * 0.3) + Math.PI * 1.45); ctx.stroke(); }
+        if (t === 'blackhole') { ctx.fillStyle = '#020308'; ctx.beginPath(); ctx.arc(x, y - 6, 36, 0, Math.PI * 2); ctx.fill(); }
+      } else if (t === 'eyes') {
+        for (let e = -1; e <= 1; e += 2) {
+          ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(x + e * 48, y - 20 + Math.sin(time * 3) * 6, 11, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + e * 48, y - 20 + Math.sin(time * 3) * 6, 3.5, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (t === 'pillar') {
+        const grad = ctx.createLinearGradient(x, y + 48, x, y - 110); grad.addColorStop(0, c + 'cc'); grad.addColorStop(0.5, s + '55'); grad.addColorStop(1, 'transparent');
+        ctx.fillStyle = grad; ctx.fillRect(x - 42, y - 110, 84, 158);
+      } else if (t === 'lightning') {
+        for (let l = 0; l < 4 + tier; l++) {
+          const ang = time * 3 + l * 1.3, bx = x + Math.cos(ang) * 54;
+          drawJaggedBolt(bx, y - 65, bx + Math.sin(time * 8 + l) * 18, y + 46, l % 2 === 0 ? c : '#fff', l);
+        }
+      } else if (t === 'tornado') {
+        for (let side = -1; side <= 1; side += 2) {
+          for (let h = 0; h < 6; h++) {
+            ctx.strokeStyle = h % 2 === 0 ? c : s; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.ellipse(x + side * 52, y + 40 - h * 15, 8 + h * 4.5, 4.5, time * 5 + h, 0, Math.PI * 2); ctx.stroke();
+          }
+        }
+      } else if (t === 'cloud') {
+        ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(x - 18, y - 74, 18, 0, Math.PI * 2); ctx.arc(x + 18, y - 74, 18, 0, Math.PI * 2); ctx.arc(x, y - 80, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#93c5fd'; ctx.lineWidth = 1.5;
+        for (let r = -22; r <= 22; r += 8) { const dy = (time * 95 + Math.abs(r) * 7) % 98; ctx.beginPath(); ctx.moveTo(x + r, y - 55 + dy); ctx.lineTo(x + r - 3, y - 44 + dy); ctx.stroke(); }
+      }
+      ctx.restore();
+    }
+    function updateCooldown() {
+      if (!state.isCoolingDown) return;
+      const now=performance.now()
+      if(state.pendingRoll){
+        if(now>=state.pendingRoll){
+          state.pendingRoll=0
+          completeRollResult()
+          if(cutscene)return
+        }else if(now>=state.previewTick){
+          revealAura(AURAS[Math.floor(Math.random()*AURAS.length)],true)
+          state.previewTick=now+55
+        }
+      }
+      const left = state.cooldownEnd - now;
+      if (left <= 0) { state.isCoolingDown = false; rollBtn.disabled = false; rollFill.style.width = '100%'; updateRollLabel(); if (state.autoRoll) startRoll(); }
+      else { rollFill.style.width = ((1 - left / state.cooldownDuration) * 100) + '%'; rollLabel.textContent = (left / 1000).toFixed(1) + 's'; }
+    }
+
+    let previousFrame=0
+    function animationStep(now) {
+      // The first browser timestamp can precede a synchronous initial draw.
+      const step=Math.min(3,Math.max(0,now-previousFrame)*.06)
+      previousFrame=Math.max(now,previousFrame)
+      return step
+    }
+    function loop(now=performance.now()) {
+      requestAnimationFrame(loop)
+      ctx.resetTransform()
+      ctx.globalAlpha=1
+      ctx.globalCompositeOperation='source-over'
+      const step=animationStep(now)
+      time+=.03*step
+      if(cutscene){
+        if(now<cutscene.end){drawCutscene(now);return}
+        endCutscene()
+      }
+      updateCooldown()
+      if(cutscene){drawCutscene(now);return}
+      drawWorld()
+      ctx.save()
+      const stallScale=Math.min(1,canvas.width/950,canvas.height/650)
+      ctx.translate(canvas.width*.245*(1-stallScale),canvas.height*.35*(1-stallScale))
+      ctx.scale(stallScale,stallScale)
+      drawJakeStall();
+      ctx.restore()
+      let dx = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
+      let dy = (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0);
+      player.moving = (dx !== 0 || dy !== 0);
+      if (player.moving) {
+        const len = Math.hypot(dx, dy);
+        player.x = Math.max(40, Math.min(canvas.width - 40, player.x + (dx / len) * player.speed*step));
+        player.y = Math.max(90, Math.min(canvas.height - 90, player.y + (dy / len) * player.speed*step));
+        player.walkTime += 0.03*step;
+      }
+      state.shockwaves.forEach((sw, idx) => {
+        sw.r += 7; sw.alpha -= 0.035;
+        if (sw.alpha <= 0) { state.shockwaves.splice(idx, 1); return; }
+        ctx.save(); ctx.strokeStyle = sw.color; ctx.globalAlpha = sw.alpha; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(sw.x, sw.y, sw.r, sw.r * 0.35, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      });
+
+      drawPeers()
+      drawActor(player.x,player.y,state.currentAura,player,gear)
+      drawCoins(now)
+      drawPickups(now)
+    }
+  </script>
+  <script src="gears.js"></script>
+  <script src="workshop.js"></script>
+  <script src="effects.js"></script>
+  <script src="world.js"></script>
+  <script src="online.js"></script>
+  <script src="ui.js"></script>
+  <script src="landscape.js"></script>
+  <script src="radiance.js"></script>
+  <script src="coin-field.js"></script>
+  <script src="coins.js"></script>
+  <script src="scenes.js"></script>
+  <script src="celestial.js"></script>
+  <script src="legends.js"></script>
+  <script src="settings.js"></script>
+  <script src="cutscenes.js"></script>
+  <script>
+    canvas.onclick=e=>{
+      if(cutscene)return
+      if(handleMerchantClick(e.clientX,e.clientY))return
+      if(Math.abs(e.clientX-canvas.width*.245)<82 && Math.abs(e.clientY-canvas.height*.35+10)<65) togglePanel('shop')
+      else closeModals()
+    }
+    resetLegacyProfile()
+    initSettings()
+    initCutscenes()
+    restoreGame()
+    updateRollLabel()
+    initWorld()
+    initUI()
+    updateHUD()
+    loop()
+  </script>
+</body>
+</html>

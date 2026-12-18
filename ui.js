@@ -1,0 +1,365 @@
+const icons={
+  chat:'M3 4H21V17H13L8 21V17H3ZM7 9H17M7 12H14',
+  menu:'M4 5L19 2L22 18L6 22Z M9 10L15 9L16 15L10 16Z',
+  people:'M7 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8M1 21v-2a6 6 0 0 1 12 0v2M14 5a4 4 0 1 1 0 7m2 2q6 0 6 7',
+  aura:'M12 2l2 7 6 3-6 2-2 8-2-8-7-2 7-3Z M3 7Q5 1 10 5M21 17q-2 6-7 2M4 16q-3 5 5 4M20 8q2-6-4-4',
+  bag:'M4 21V10Q4 5 10 5V2h4v3q6 0 6 5v11Z M7 21v-8h10v8M7 16h10M10 9h4',
+  tool:'M4 18l11-11 2 2L6 20l-3 1Z M9 6l4-4 9 9-4 4Z M4 3l3 2 1 3-3-1Z M14 16l5 5 2-2-5-5',
+  store:'M3 9l2-6h14l2 6q0 5-6 2-3 3-6 0-6 3-6-2ZM5 13v8h14v-8M9 21v-5h6v5',
+  history:'M3 11a9 9 0 1 1 3 8M2 5v6h6M12 6v6l4 2',
+  list:'M3 5h1m5 0h12M3 12h1m5 0h12M3 19h1m5 0h12',
+  search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 7 7',
+  lock:'M6 10V7a6 6 0 1 1 12 0v3M4 10h16v12H4Z M12 14v4',
+  potion:'M9 2h6m-5 1v5a7 7 0 1 0 4 0V3M6 15q4-3 6 0t6 0M9 18h6',
+  crystal:'M12 1l7 10-7 12-7-12Z M5 11h14M12 1v22',
+  glove:'M7 19l-5-7 2-2 4 3V4q2-2 3 0v6-8q2-1 3 1v7-6q2-2 3 0v7-4q2-2 3 0v9l-3 3v3H7ZM7 18h10',
+  coin:'M12 2a10 10 0 1 1 0 20 10 10 0 1 1 0-20M15 8a5 5 0 1 0 0 8'
+}
+function icon(name){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[name]+'"/></svg>'}
+// First slots keep the corresponding merchant item IDs for saved inventories.
+const bottles=goods.slice()
+const grades=['#9660ff','#ee4651','#ffb43c','#c092ff','#63baff','#86f883']
+for(const [name,key,amount,color] of [
+  ['Transcendent Potion','oblivion',3,'#ffec96'],['Godlike Potion','oblivion',2,'#24edff'],
+  ['Godly Potion','lucky',120,'#ff574a'],['Heavenly Potion','lucky',100,'#ffa6df'],
+  ['Warp Potion','fast',90,'#68fff0'],['Sizemax Potion','large',30,'#ff63f5'],
+  ['Sizemin Potion','tiny',30,'#689fe7'],['Potion of Bound','fast',80,'#59e2ed'],
+  ['Strange Potion II','lucky',65,'#905eff'],['Jewelry Potion','gold',60,'#2be1dd'],
+  ['Rage Potion','fast',55,'#ff3759'],['Strange Potion I','lucky',35,'#986dff'],
+  ['Diver Potion','fast',35,'#51b7f9'],['Zombie Potion','lucky',25,'#4fc235'],
+  ['Fortune Spoid','lucky',12,'#b3ff4a'],['Haste Potion II','fast',20,'#59d9f9'],
+  ['Fortune Potion III','lucky',20,'#7cfa38'],['Fortune Potion II','lucky',15,'#58d87c'],
+  ['Haste Potion I','fast',10,'#71a3ff']
+]){
+  const effect={oblivion:'×1,000 luck',lucky:'×2 luck',fast:'+50% speed',large:'Grow larger',tiny:'Shrink'}
+  bottles.push({name,key,amount,color,desc:key==='gold'?'Gain '+amount+' gold':effect[key]+' for '+amount+' rolls'})
+}
+const inventoryData={locked:[],favorites:[],limit:8,seen:[],pending:null,potions:Array(bottles.length).fill(0)}
+const format=n=>Number(n).toLocaleString('en-US')
+function restoreInventory(data){
+  if(!data)return
+  for(const key of ['locked','favorites'])inventoryData[key]=(data[key]||[]).filter(id=>state.inventory[id])
+  inventoryData.limit=Math.min(AURAS.length,Math.max(8,usedSlots(),Number.isSafeInteger(data.limit)?data.limit:8))
+  inventoryData.seen=Array.isArray(data.seen)?data.seen:AURAS.filter(a=>state.inventory[a.id]).map(a=>a.id)
+  if(auraIndex.has(data.pending?.id))inventoryData.pending=data.pending
+  inventoryData.potions=inventoryData.potions.map((_,i)=>Math.max(0,Number(data.potions?.[i])||0))
+}
+let noticeTimer
+function notifyPlayer(title,text){
+  const box=byId('notification')
+  box.firstChild.textContent=title
+  box.lastChild.textContent=text
+  box.hidden=false
+  clearTimeout(noticeTimer)
+  noticeTimer=setTimeout(()=>box.hidden=true,3200)
+}
+let selected,favoritesOnly=false,sortName=false,reverseOrder=false,confirmRemoval=false
+function auraFont(a){
+  if(a.type==='techring'||a.type==='glitch'||a.type==='pixel'||a.type==='cubes')return 'bold 1em Goldman'
+  if(['hearts','petals','blackhole','spiral','wave','star'].includes(a.type))return 'bold italic 1.15em "Segoe Script",Georgia,serif'
+  if(['fire','dark','bleed','spikes','lightning'].includes(a.type))return 'italic 1.1em Impact,Arial'
+  return 'bold 1.12em Georgia,serif'
+}
+function auraWord(el,a){
+  el.textContent=a.name
+  el.style.font=auraFont(a)
+  el.style.color=a.color
+  el.style.textShadow='1px 2px 0 #02040b,-1px -1px 0 #030405,0 0 8px '+a.color
+  if(a.name.length>9)el.style.fontSize=a.name.length>17?'.72em':'.86em'
+}
+function toggleMark(key){
+  if(!selected)return
+  const list=inventoryData[key],i=list.indexOf(selected.id)
+  if(i>=0)list.splice(i,1)
+  else list.push(selected.id)
+  saveGame()
+  renderInventory()
+}
+function renderInventory(){
+  const q=byId('auraQuery').value.toLowerCase(),list=byId('invList')
+  const {favorites,locked,limit}=inventoryData
+  const owned=AURAS.filter(a=>state.inventory[a.id])
+  byId('regular').textContent='Regular ['+owned.length+' / '+limit+']'
+  byId('regular').classList.toggle('active',!favoritesOnly)
+  byId('star').classList.toggle('active',favoritesOnly)
+  byId('alpha').classList.toggle('active',sortName)
+  byId('sort').classList.toggle('active',reverseOrder)
+  const shown=owned.filter(a=>(!favoritesOnly||favorites.includes(a.id))&&(a.name.toLowerCase().includes(q)||String(a.chance).includes(q)))
+  shown.sort((a,b)=>sortName?a.name.localeCompare(b.name):b.chance-a.chance)
+  if(reverseOrder)shown.reverse()
+  if(!shown.includes(selected)){
+    selected=shown.includes(state.currentAura)?state.currentAura:shown[0]
+    confirmRemoval=false
+  }
+  list.replaceChildren()
+  for(const a of shown){
+    const btn=document.createElement('button')
+    btn.className='frame tile'+(a===selected?' selected':'')
+    const rank=styles.get(a).rank
+    btn.style.setProperty('--c',['#9aa4aa','#7aff9e','#44cbff','#ab86ff','#ff3743','#fffffe'][rank])
+    btn.title=a.name+' · 1 in '+format(a.chance)
+    if(locked.includes(a.id))btn.innerHTML=icon('lock')
+    const label=document.createElement('span')
+    auraWord(label,a)
+    const longest=Math.max(...a.name.split(/\s+/).map(w=>w.length))
+    const size=Math.min(23,152/longest,a.name.length>17?15:23)
+    label.style.fontSize=size+'cqw'
+    btn.append(label)
+    const badge=document.createElement('em')
+    badge.textContent=(favorites.includes(a.id)?'★ ':'')+(state.currentAura===a?'E':'')
+    btn.append(badge)
+    if(state.inventory[a.id]>1){
+      const count=document.createElement('small')
+      count.textContent='x'+format(state.inventory[a.id])
+      btn.append(count)
+    }
+    btn.onclick=()=>{selected=a;confirmRemoval=false;renderInventory()}
+    list.append(btn)
+  }
+  if(!shown.length)list.innerHTML='<div class="empty">'+(q?'No matching auras.':favoritesOnly?'Star an aura in Regular to add it here.':'No auras yet. Press Roll to get one.')+'</div>'
+  const name=byId('auraName'),info=byId('auraInfo'),a=selected
+  name.replaceChildren()
+  if(a){
+    const word=document.createElement('span')
+    auraWord(word,a)
+    name.append(word)
+    const fav=favorites.includes(a.id)
+    info.innerHTML='<p>1 in '+format(a.chance)+'<br>Owned ×'+format(state.inventory[a.id])+(nativeBoost(a)>1?'<br>Biome boost ×'+nativeBoost(a):'')+'</p>'
+    const mark=document.createElement('button')
+    mark.textContent=fav?'★ Unstar':'☆ Favorite'
+    mark.onclick=()=>toggleMark('favorites')
+    info.append(mark)
+  }else info.textContent='Empty.'
+  const isLocked=locked.includes(a?.id)
+  byId('wear').textContent=a&&a===state.currentAura?'Unequip':'Equip'
+  byId('protect').textContent=isLocked?'Unlock':'Lock'
+  byId('wear').disabled=byId('protect').disabled=!a
+  byId('discard').disabled=!a||isLocked
+  byId('discard').textContent=confirmRemoval?'Confirm ×1':'Remove'
+  const pending=byId('pending')
+  pending.hidden=!inventoryData.pending
+  if(!pending.hidden)pending.textContent='Waiting: '+auraIndex.get(inventoryData.pending.id).name+' · Discard'
+  byId('upgrade').disabled=limit>=AURAS.length||wallet.gold<limit*10
+  byId('upgrade').textContent=limit>=AURAS.length?'Max':'Ⓒ '+format(limit*10)+'   +'+Math.min(8,AURAS.length-limit)
+}
+function pruneStorage(){
+  claimPending()
+  for(const k of ['favorites','locked'])inventoryData[k]=inventoryData[k].filter(id=>state.inventory[id])
+}
+function initStorage(){
+  byId('pending').onclick=()=>{
+    if(inventoryData.pending&&confirm('Discard the waiting aura?')){
+      inventoryData.pending=null;updateRollLabel();saveGame();renderInventory()
+    }
+  }
+  byId('toggleInvBtn').onclick=()=>{
+    togglePanel('invModal')
+    selected=state.currentAura;confirmRemoval=false
+    renderInventory()
+  }
+  byId('regular').onclick=()=>{favoritesOnly=false;renderInventory()}
+  byId('star').onclick=()=>{favoritesOnly=!favoritesOnly;renderInventory()}
+  byId('alpha').onclick=()=>{sortName=!sortName;renderInventory()}
+  byId('sort').onclick=()=>{reverseOrder=!reverseOrder;renderInventory()}
+  byId('auraQuery').oninput=renderInventory
+  byId('wear').onclick=()=>{
+    if(!selected)return
+    if(state.currentAura===selected){state.currentAura=null;saveGame();renderInventory()}
+    else equipAura(selected)
+    updateHUD()
+  }
+  byId('protect').onclick=()=>{confirmRemoval=false;toggleMark('locked')}
+  byId('discard').onclick=()=>{
+    if(!selected||!available(selected.id))return
+    if(!confirmRemoval){confirmRemoval=true;renderInventory();return}
+    confirmRemoval=false
+    if(!--state.inventory[selected.id]&&state.currentAura===selected)state.currentAura=null
+    pruneStorage();saveGame();renderInventory();updateHUD()
+  }
+  byId('upgrade').onclick=()=>{
+    const cost=inventoryData.limit*10
+    if(wallet.gold<cost||inventoryData.limit>=AURAS.length)return
+    wallet.gold-=cost
+    inventoryData.limit=Math.min(AURAS.length,inventoryData.limit+8)
+    claimPending()
+    saveGame();refreshWorld();renderInventory()
+  }
+}
+const potionIds=[4,7,8,9,10,5,6,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,0,1]
+const tones=['#83f78a','#62adef','#ffa647','#be6dff','#9563f8','#fb70ed','#6affee']
+let bagTab='items',category='',chosen=''
+function openBag(tab='items',id=''){
+  if(!byId('bag').classList.contains('open'))togglePanel('bag')
+  bagTab=tab;category='';chosen=id
+  byId('bagQuery').value=''
+  byId('quantity').value=1
+  renderBag()
+}
+function useItems(i,count){
+  if(!potionIds.includes(i)||!Number.isInteger(count)||count<1||inventoryData.potions[i]<count)return
+  inventoryData.potions[i]-=count
+  const {key,amount}=bottles[i]
+  if(key==='large')wallet.tiny=0
+  if(key==='tiny')wallet.large=0
+  wallet[key]+=amount*count
+  saveGame();refreshWorld();updateHUD();renderBag()
+}
+function renderBag(){
+  const list=byId('bagList'),q=byId('bagQuery').value.toLowerCase()
+  list.replaceChildren()
+  byId('gears').classList.toggle('active',bagTab==='gears')
+  byId('items').classList.toggle('active',bagTab==='items')
+  const entries=[]
+  if(bagTab==='gears'){
+    for(const [id,g] of Object.entries(recipes))if(g.hand)entries.push({id,name:g.name,color:g.color,type:hands[g.hand]+' Hand',count:gear.owned[id]||0,symbol:'glove',info:(g.tier?'Tier '+g.tier+' · ':'')+gearInfo(g)})
+  }else{
+    for(const i of potionIds)entries.push({id:'p'+i,type:'Potion',name:bottles[i].name,color:bottles[i].color||tones[i],count:inventoryData.potions[i],info:bottles[i].desc,symbol:'potion',i})
+    entries.push({id:'catalyst',type:'Material',name:'Singularity Catalyst',color:'#ffbb58',count:gear.owned.catalyst||0,info:'Used to craft the Singularity Device.',symbol:'crystal'},
+      {id:'base',type:'Material',name:'Gear Basing',color:tones[1],count:gear.base,info:'Used for crafting gloves at Jake’s Workshop.',symbol:'crystal'},
+      {id:'voids',type:'Currency',name:'Void Coin',color:tones[3],count:wallet.voids,info:'Trade with Jester.',symbol:'coin'},
+      {id:'gold',type:'Currency',name:'Gold',color:tones[2],count:wallet.gold,info:'Trade with Mari or upgrade Regular Storage.',symbol:'coin'})
+  }
+  const visible=entries.filter(e=>(!category||category===e.type)&&matchesGear(recipes[e.id]||e,q))
+  if(!visible.length)list.innerHTML='<p class="empty">No matches found.</p>'
+  for(const type of new Set(visible.map(e=>e.type))){
+    const heading=document.createElement('h3'),grid=document.createElement('div')
+    heading.textContent=type
+    grid.className='grid'
+    list.append(heading,grid)
+    for(const item of visible.filter(e=>e.type===type)){
+      const btn=document.createElement('button')
+      btn.className='frame tile'+(chosen===item.id?' selected':'')
+      btn.style.setProperty('--c',item.color)
+      if(type==='Potion'){
+        const index=potionIds.indexOf(item.i)
+        const grade=index===0?0:index===1?1:index<9?2:index<12?3:index<19?4:5
+        btn.style.setProperty('--c',grades[grade])
+        btn.style.color=item.color
+      }
+      btn.innerHTML='<span>'+item.name+'</span><small>x'+format(item.count)+'</small>'
+      if(item.name.split(' ').some(word=>word.length>10))btn.firstChild.style.fontSize='11.4cqw'
+      btn.onclick=()=>{chosen=item.id;byId('quantity').value=1;renderBag()}
+      grid.append(btn)
+    }
+  }
+  const item=visible.find(e=>e.id===chosen),label=byId('itemName'),info=byId('itemInfo'),qty=byId('quantity'),use=byId('use')
+  label.replaceChildren()
+  use.textContent='Use';use.disabled=qty.disabled=true
+  info.textContent='Empty.'
+  if(!item)return
+  label.style.color=item.color
+  label.innerHTML=icon(item.symbol)+'<span>'+item.name+'</span>'
+  info.innerHTML='<b>'+item.type+'</b><p>'+item.info+'</p><p>Owned ×'+format(item.count)+'</p>'
+  if(item.type==='Potion'){
+    use.disabled=qty.disabled=!item.count
+    qty.max=item.count
+    if(!item.count)info.innerHTML+='<p>Earn a potion every 10 rolls.</p>'
+    use.onclick=()=>{
+      if(!qty.value||!qty.checkValidity()){
+        info.lastChild.textContent='Enter a whole number from 1 to '+item.count+'.'
+        return
+      }
+      useItems(item.i,Number(qty.value))
+      qty.value=1
+    }
+  }else{
+    const g=recipes[item.id]
+    use.disabled=false
+    use.textContent=g?.hand&&item.count?(gear[g.hand]===item.id?'Unequip':'Equip'):g?'Craft':'Trade'
+    use.onclick=()=>{
+      if(g?.hand&&item.count){useRecipe(item.id);renderBag()}
+      else if(g)showRecipe(item.id)
+      else togglePanel('market')
+    }
+  }
+}
+function rollDrop(){
+  if(state.rolls%10!==0)return
+  const start=state.rolls%1000===0?0:state.rolls%100===0?3:state.rolls%50===0?9:15
+  const end=start===0?3:start===3?9:start===9?15:potionIds.length
+  const i=potionIds[start+Math.floor(Math.random()*(end-start))]
+  const count=gear.right==='holo'&&Math.random()<.15?2:1
+  inventoryData.potions[i]+=count
+  notifyPlayer('Item Collected',bottles[i].name+' ×'+count)
+}
+let revealTimer
+function revealAura(a,rolling,skipped=false,deposited=false){
+  const box=byId('reveal')
+  box.hidden=false
+  box.firstChild.textContent=rolling?'Rolling...':deposited?'Sent to Auto Craft':skipped?'Filtered out':'You found'
+  const title=box.children[1]
+  title.removeAttribute('style')
+  auraWord(title,a)
+  title.style.fontSize='clamp(22px,3vw,49px)'
+  box.lastChild.textContent='1 in '+format(a.chance)
+  clearTimeout(revealTimer)
+  revealTimer=setTimeout(()=>box.hidden=true,920)
+}
+function boardUpdate(){
+  const list=byId('players')
+  list.replaceChildren()
+  const self={self:true,name:byId('nickname').value||'Player',rolls:state.rolls,aura:state.currentAura}
+  for(const p of [self,...peers.values()].sort((a,b)=>b.rolls-a.rolls)){
+    const row=document.createElement('div')
+    row.className='frame'
+    row.innerHTML='<b><i>✦</i></b><span></span>'
+    row.firstChild.firstChild.style.color=p.aura?.color||'#bc9cff'
+    row.firstChild.append(p.name)
+    if(p.self)row.lastChild.id='rollCount'
+    row.lastChild.textContent=format(p.rolls||0)
+    list.append(row)
+  }
+}
+function refreshBar(){
+  boardUpdate()
+  const bar=byId('hotbar')
+  bar.replaceChildren()
+  for(const id of ['left','right',0,1,4,'more']){
+    const b=document.createElement('button')
+    b.className='frame'
+    if(id==='more'){
+      b.textContent='+';b.title='Inventory'
+      b.onclick=()=>openBag()
+    }else if(typeof id==='string'){
+      const g=recipes[gear[id]]
+      b.title=g?.name||hands[id]+' hand'
+      b.style.setProperty('--c',g?.color||'#aaa')
+      b.innerHTML=g?icon('glove'):'⊘'
+      b.onclick=()=>openBag('gears',gear[id])
+    }else{
+      b.title=goods[id].name
+      b.style.setProperty('--c',tones[id])
+      b.innerHTML=icon('potion')+'<small>x'+inventoryData.potions[id]+'</small>'
+      b.onclick=()=>openBag('items','p'+id)
+    }
+    bar.append(b)
+  }
+  byId('ability').hidden=state.currentAura?.id!=='aegis'
+}
+function initUI(){
+  document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon))
+  for(const header of document.querySelectorAll('.panel-header')){
+    const b=document.createElement('button')
+    b.setAttribute('aria-label','Close')
+    b.textContent='×';b.onclick=closeModals;header.append(b)
+  }
+  initStorage()
+  byId('gears').onclick=()=>openBag('gears')
+  byId('items').onclick=()=>openBag()
+  byId('bagQuery').oninput=renderBag
+  for(const [i,[name,symbol]] of [['Potion','potion'],['Material','crystal'],['Currency','coin'],['Left Hand','glove'],['Right Hand','glove']].entries()){
+    const b=document.createElement('button')
+    b.className='frame';b.title=name;b.innerHTML=icon(symbol)
+    b.style.setProperty('--c',tones[i])
+    b.onclick=()=>{openBag(i<3?'items':'gears');category=name;renderBag()}
+    byId('categories').append(b)
+  }
+  document.addEventListener('keydown',e=>{
+    if(cutscene||e.repeat||e.target.matches('input,select')||document.querySelector('.open'))return
+    if(e.code==='Space'){e.preventDefault();startRoll()}
+    if(e.code==='KeyR')byId('toggleInvBtn').click()
+    if(e.code==='KeyI')openBag()
+    if(e.code==='KeyF')blast()
+  })
+  setInterval(boardUpdate,700)
+}
