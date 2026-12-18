@@ -16,25 +16,8 @@ const icons={
   coin:'M12 2a10 10 0 1 1 0 20 10 10 0 1 1 0-20M15 8a5 5 0 1 0 0 8'
 }
 function icon(name){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[name]+'"/></svg>'}
-// First slots keep the corresponding merchant item IDs for saved inventories.
-const bottles=goods.slice()
 const grades=['#9660ff','#ee4651','#ffb43c','#c092ff','#63baff','#86f883']
-for(const [name,key,amount,color] of [
-  ['Transcendent Potion','oblivion',3,'#ffec96'],['Godlike Potion','oblivion',2,'#24edff'],
-  ['Godly Potion','lucky',120,'#ff574a'],['Heavenly Potion','lucky',100,'#ffa6df'],
-  ['Warp Potion','fast',90,'#68fff0'],['Sizemax Potion','large',30,'#ff63f5'],
-  ['Sizemin Potion','tiny',30,'#689fe7'],['Potion of Bound','fast',80,'#59e2ed'],
-  ['Strange Potion II','lucky',65,'#905eff'],['Jewelry Potion','gold',60,'#2be1dd'],
-  ['Rage Potion','fast',55,'#ff3759'],['Strange Potion I','lucky',35,'#986dff'],
-  ['Diver Potion','fast',35,'#51b7f9'],['Zombie Potion','lucky',25,'#4fc235'],
-  ['Fortune Spoid','lucky',12,'#b3ff4a'],['Haste Potion II','fast',20,'#59d9f9'],
-  ['Fortune Potion III','lucky',20,'#7cfa38'],['Fortune Potion II','lucky',15,'#58d87c'],
-  ['Haste Potion I','fast',10,'#71a3ff']
-]){
-  const effect={oblivion:'×1,000 luck',lucky:'×2 luck',fast:'+50% speed',large:'Grow larger',tiny:'Shrink'}
-  bottles.push({name,key,amount,color,desc:key==='gold'?'Gain '+amount+' gold':effect[key]+' for '+amount+' rolls'})
-}
-const inventoryData={locked:[],favorites:[],limit:8,seen:[],pending:null,potions:Array(bottles.length).fill(0)}
+const inventoryData={locked:[],favorites:[],limit:8,seen:[],pending:null,effects:[],potions:Array(bottles.length).fill(0)}
 const format=n=>Number(n).toLocaleString('en-US')
 function restoreInventory(data){
   if(!data)return
@@ -42,6 +25,7 @@ function restoreInventory(data){
   inventoryData.limit=Math.min(AURAS.length,Math.max(8,usedSlots(),Number.isSafeInteger(data.limit)?data.limit:8))
   inventoryData.seen=Array.isArray(data.seen)?data.seen:AURAS.filter(a=>state.inventory[a.id]).map(a=>a.id)
   if(auraIndex.has(data.pending?.id))inventoryData.pending=data.pending
+  restorePotions(data.effects)
   inventoryData.potions=inventoryData.potions.map((_,i)=>Math.max(0,Number(data.potions?.[i])||0))
 }
 let noticeTimer
@@ -125,6 +109,7 @@ function renderInventory(){
     name.append(word)
     const fav=favorites.includes(a.id)
     info.innerHTML='<p>1 in '+format(a.chance)+'<br>Owned ×'+format(state.inventory[a.id])+(nativeBoost(a)>1?'<br>Biome boost ×'+nativeBoost(a):'')+'</p>'
+    if(a.source)info.firstChild.append(' · '+a.source)
     if(glitchExclusive.has(a.id))info.firstChild.append(' · Glitched only')
     const mark=document.createElement('button')
     mark.textContent=fav?'★ Unstar':'☆ Favorite'
@@ -186,7 +171,6 @@ function initStorage(){
     saveGame();refreshWorld();renderInventory()
   }
 }
-const potionIds=[4,7,8,9,10,5,6,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,0,1]
 const tones=['#83f78a','#62adef','#ffa647','#be6dff','#9563f8','#fb70ed','#6affee']
 let bagTab='items',category='',chosen=''
 function openBag(tab='items',id=''){
@@ -199,10 +183,7 @@ function openBag(tab='items',id=''){
 function useItems(i,count){
   if(!potionIds.includes(i)||!Number.isInteger(count)||count<1||inventoryData.potions[i]<count)return
   inventoryData.potions[i]-=count
-  const {key,amount}=bottles[i]
-  if(key==='large')wallet.tiny=0
-  if(key==='tiny')wallet.large=0
-  wallet[key]+=amount*count
+  activatePotion(i,count)
   saveGame();refreshWorld();updateHUD();renderBag()
 }
 function renderBag(){
@@ -214,7 +195,7 @@ function renderBag(){
   if(bagTab==='gears'){
     for(const [id,g] of Object.entries(recipes))if(g.hand)entries.push({id,name:g.name,color:g.color,type:hands[g.hand]+' Hand',count:gear.owned[id]||0,symbol:'glove',info:(g.tier?'Tier '+g.tier+' · ':'')+gearInfo(g)})
   }else{
-    for(const i of potionIds)entries.push({id:'p'+i,type:'Potion',name:bottles[i].name,color:bottles[i].color||tones[i],count:inventoryData.potions[i],info:bottles[i].desc,symbol:'potion',i})
+    for(const i of potionIds)entries.push({id:'p'+i,type:'Potion',name:bottles[i].name,color:bottles[i].color||tones[i],count:inventoryData.potions[i],info:bottles[i].desc+"<br>Drop odds · 1 in "+format(bottles[i].odds)+" per roll",symbol:'potion',i})
     entries.push({id:'catalyst',type:'Material',name:'Singularity Catalyst',color:'#ffbb58',count:gear.owned.catalyst||0,info:'Used to craft the Singularity Device.',symbol:'crystal'},
       {id:'base',type:'Material',name:'Gear Basing',color:tones[1],count:gear.base,info:'Used for crafting gloves at Jake’s Workshop.',symbol:'crystal'},
       {id:'voids',type:'Currency',name:'Void Coin',color:tones[3],count:wallet.voids,info:'Trade with Jester.',symbol:'coin'},
@@ -232,8 +213,8 @@ function renderBag(){
       btn.className='frame tile'+(chosen===item.id?' selected':'')
       btn.style.setProperty('--c',item.color)
       if(type==='Potion'){
-        const index=potionIds.indexOf(item.i)
-        const grade=index===0?0:index===1?1:index<9?2:index<12?3:index<19?4:5
+        const odds=bottles[item.i].odds
+        const grade=[1000000,100000,10000,3000,600,0].findIndex(n=>odds>=n)
         btn.style.setProperty('--c',grades[grade])
         btn.style.color=item.color
       }
@@ -272,15 +253,6 @@ function renderBag(){
       else togglePanel('market')
     }
   }
-}
-function rollDrop(){
-  if(state.rolls%10!==0)return
-  const start=state.rolls%1000===0?0:state.rolls%100===0?3:state.rolls%50===0?9:15
-  const end=start===0?3:start===3?9:start===9?15:potionIds.length
-  const i=potionIds[start+Math.floor(Math.random()*(end-start))]
-  const count=gear.right==='holo'&&Math.random()<.15?2:1
-  inventoryData.potions[i]+=count
-  notifyPlayer('Item Collected',bottles[i].name+' ×'+count)
 }
 let revealTimer
 function revealAura(a,rolling,skipped=false,deposited=false){

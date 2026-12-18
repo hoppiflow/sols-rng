@@ -1,0 +1,194 @@
+// IDs 0–25 are already present in player saves. Append new items only.
+const bottles=goods.slice()
+function potion(id,name,odds,color,seconds,luck=0,speed=0,group=name,extra={}){
+  const info=[]
+  if(luck)info.push((luck>0?'+':'')+luck+'% luck')
+  if(speed)info.push((speed>0?'+':'')+speed+'% speed')
+  const duration=seconds>=3600?seconds/3600+'h':seconds/60+'m'
+  const desc=extra.desc||info.join(' · ')+' for '+duration
+  bottles[id]={name,odds,color,seconds,luck,speed,group,desc,...extra}
+  if(goods[id])Object.assign(goods[id],{name,desc})
+}
+function special(id,name,odds,color,power,more='',group=name){
+  potion(id,name,odds,color,0,0,0,group,{power,desc:'+'+power.toLocaleString('en-US')+' luck on the next roll.'+more})
+}
+function warp(id,name,odds,rolls,color){
+  potion(id,name,odds,color,0,0,0,'warp',{rolls,desc:'No cooldown for '+rolls.toLocaleString('en-US')+' rolls.'})
+}
+potion(0,'Lucky Potion',200,'#82ff99',60,25,0,'lucky')
+potion(1,'Speed Potion',160,'#78ddff',60,0,10,'speed')
+special(4,'Oblivion Potion',3000000,'#bc8aff',600000,' Overrides other luck. MEMORY 1/100 · OBLIVION 1/2,000.')
+potion(5,'Stardust',18000,'#fff484',600,100)
+potion(6,'Sands of Time',12000,'#79daff',300,0,50)
+warp(7,'Transcendent Potion',5000000,20000,'#ffec96')
+special(8,'Godlike Potion',1500000,'#24edff',400000)
+potion(9,'Godly Potion (Zeus)',160000,'#ffb745',14400,200,30,'godly')
+special(10,'Heavenly Potion',300000,'#ffa6df',150000)
+warp(11,'Warp Potion',450000,2000,'#68fff0')
+potion(12,'Sizemax Potion',550,'#ff63f5',600,0,0,'size',{size:1.35,desc:'Grow larger for 10m.'})
+potion(13,'Sizemin Potion',550,'#689fe7',600,0,0,'size',{size:.65,desc:'Shrink for 10m.'})
+special(14,'Potion of Bound',85000,'#59e2ed',50000)
+const strange=[[150,30],[150,0],[0,30],[-50,0],[0,-15]]
+const strangeII=[[250,40],[250,0],[0,40],[-100,0],[0,-25]]
+potion(15,'Strange Potion II',13000,'#b388ff',600,0,0,'strange',{random:strangeII,desc:'Random blessing or curse for 10m. Up to +250% luck and +40% speed.'})
+potion(16,'Jewelry Potion',14000,'#2be1dd',600,120)
+potion(17,'Rage Potion',5800,'#ff3759',600,0,35)
+potion(18,'Strange Potion I',4800,'#986dff',300,0,0,'strange',{random:strange,desc:'Random blessing or curse for 5m. Up to +150% luck and +30% speed.'})
+potion(19,'Diver Potion',7500,'#51b7f9',600,0,40)
+potion(20,'Zombie Potion',18000,'#4fc235',600,150)
+potion(21,'Fortune Spoid I',520,'#b3ff4a',60,50,0,'fortune')
+potion(22,'Haste Potion II',2200,'#59d9f9',300,0,25,'haste')
+potion(23,'Fortune Potion III',5400,'#7cfa38',300,100,0,'fortune')
+potion(24,'Fortune Potion II',3200,'#58d87c',300,75,0,'fortune')
+potion(25,'Haste Potion I',1500,'#71a3ff',300,0,20,'haste')
+potion(26,'Fortune Potion I',1800,'#87f87b',300,50,0,'fortune')
+potion(27,'Haste Potion III',3500,'#4bd9ff',300,0,30,'haste')
+potion(28,'Fortune Spoid II',850,'#aeff68',60,75,0,'fortune')
+potion(29,'Fortune Spoid III',1150,'#a4ff4e',60,100,0,'fortune')
+potion(30,'Lucky Potion L',900,'#8effc1',300,25,0,'lucky')
+potion(31,'Lucky Potion XL',1600,'#60ffb1',600,25,0,'lucky')
+potion(32,'Speed Potion L',740,'#5de4ff',300,0,10,'speed')
+potion(33,'Speed Potion XL',1250,'#54caff',600,0,10,'speed')
+potion(34,'Mixed Potion',1050,'#94f8df',180,25,10)
+potion(35,'Godly Potion (Poseidon)',130000,'#4ebaff',14400,-50,75,'godly')
+potion(36,'Godly Potion (Hades)',160000,'#ff5955',14400,300,-10,'godly')
+potion(37,'Forbidden Potion I',22000,'#e795ff',1800,70,10,'forbidden')
+potion(38,'Forbidden Potion II',110000,'#cc63ff',3600,325,25,'forbidden')
+potion(39,'Forbidden Potion III',620000,'#ef4aff',10800,1350,75,'forbidden')
+special(40,'Void Heart',900000,'#9b8cff',300000)
+special(41,'Potion of the Dune',36000,'#fadb8d',10000,' Neferkhaf 1/1,000.')
+special(42,'Red Moon Potion I',42000,'#ff7474',11000,' Crimson Moon 1/1,000.','moon')
+special(43,'Red Moon Potion II',550000,'#ff5257',200000,' Crimson Moon 1/100.','moon')
+potion(44,'Gladiator Potion',5600,'#ffba61',300,100)
+potion(45,'Raid Potion',5600,'#ff93b9',300,100)
+const potionIds=bottles.map((p,i)=>i).filter(i=>bottles[i].odds).sort((a,b)=>bottles[b].odds-bottles[a].odds)
+
+// One distribution per roll. The unused probability means no item.
+function drawPotion(sample){
+  for(const id of potionIds){
+    sample-=1/bottles[id].odds
+    if(sample<0)return id
+  }
+  return -1
+}
+function rollDrop(){
+  const id=drawPotion(Math.random())
+  if(id<0)return
+  const count=gear.right==='holo'&&Math.random()<.15?2:1
+  inventoryData.potions[id]+=count
+  notifyPlayer('Item Collected',bottles[id].name+' ×'+count)
+}
+let lastPotionTick=performance.now()
+function restorePotions(saved){
+  if(!Array.isArray(saved))return
+  inventoryData.effects=saved.filter(e=>e&&potionIds.includes(e.id)&&Number.isFinite(e.left)&&e.left>0&&
+    (!bottles[e.id].random||bottles[e.id].random[e.variant]))
+}
+function activatePotion(id,count){
+  tickPotions()
+  const p=bottles[id],list=inventoryData.effects
+  const left=count*(p.seconds*1000||p.rolls||1)
+  const existing=list.find(e=>e.id===id)
+  if(existing)existing.left+=left
+  else list.push({id,left,variant:p.random?Math.floor(Math.random()*p.random.length):0})
+}
+function activeEffects(){
+  if(!prefs.buffs)return []
+  const groups=new Set()
+  return inventoryData.effects.filter(e=>{
+    const group=bottles[e.id].group
+    if(groups.has(group))return false
+    groups.add(group)
+    return true
+  })
+}
+function tickPotions(){
+  const now=performance.now(),delta=now-lastPotionTick
+  lastPotionTick=now
+  if(!prefs.buffs||!inventoryData.effects.length)return
+  const carry=new Map()
+  for(const e of inventoryData.effects){
+    const p=bottles[e.id]
+    if(!p.seconds)continue
+    e.left-=carry.get(p.group)??delta
+    carry.set(p.group,Math.max(0,-e.left))
+  }
+  if(inventoryData.effects.some(e=>e.left<=0)){
+    inventoryData.effects=inventoryData.effects.filter(e=>e.left>0)
+    updateRollStats()
+    savePotionTimers()
+  }
+}
+function spendPotionRoll(){
+  const active=activeEffects()
+  const override=active.some(e=>e.id===4)
+  for(const e of active){
+    const p=bottles[e.id]
+    if(!p.seconds&&(!override||e.id===4||p.rolls))e.left--
+  }
+  inventoryData.effects=inventoryData.effects.filter(e=>e.left>0)
+}
+function warpActive(){return activeEffects().some(e=>bottles[e.id].rolls)}
+// A background tab must never replace a newer save just to update a timer.
+function savePotionTimers(){
+  try{
+    if(!lastProfile||lastProfile!==localStorage.getItem('orbit.v1'))return
+    const data=JSON.parse(lastProfile)
+    data.inventoryData.effects=inventoryData.effects
+    const next=JSON.stringify(data)
+    localStorage.setItem('orbit.v1',next)
+    lastProfile=next
+  }catch{ /* Storage may be disabled. */ }
+}
+window.addEventListener('pagehide',()=>{
+  if(prefs.buffs&&inventoryData.effects.length){tickPotions();savePotionTimers()}
+})
+function potionSize(){
+  if(!prefs.buffs)return 1
+  const e=activeEffects().find(e=>bottles[e.id].size)
+  return e?bottles[e.id].size:wallet.large?1.35:wallet.tiny ? .65:1
+}
+function potionLuck(base){
+  if(!prefs.buffs)return base
+  let normal=0,special=0
+  for(const e of activeEffects()){
+    const p=bottles[e.id]
+    if(e.id===4)return 600000
+    normal+=p.random?p.random[e.variant][0]:p.luck
+    special+=p.power||0
+  }
+  // Existing roll-based effects finish at their old strength.
+  return Math.max(.01,base*(wallet.lucky?2:1)*(wallet.oblivion?1000:1)+normal/100*rollMultiplier())+special
+}
+function speedBonus(){
+  let speed=bonus('speed')+(prefs.buffs&&wallet.fast?50:0)
+  for(const e of activeEffects()){
+    const p=bottles[e.id]
+    speed+=p.random?p.random[e.variant][1]:p.speed
+  }
+  return Math.max(-90,speed)
+}
+function potionAura(){
+  const effects=activeEffects()
+  if(effects.some(e=>e.id===4)){
+    const r=Math.random()
+    return r<1/2000?auraIndex.get('oblivion'):r<.0105?auraIndex.get('memory'):null
+  }
+  for(const e of effects){
+    if(e.id===41&&Math.random()<.001)return auraIndex.get('neferkhaf')
+    if((e.id===42||e.id===43)&&Math.random()<(e.id===43 ? .01:.001))return auraIndex.get('crimson_moon')
+  }
+}
+function boostSummary(){
+  if(!prefs.buffs)return 'Potions paused'
+  const active=activeEffects()
+  const lines=active.map(e=>{
+    const p=bottles[e.id],seconds=Math.ceil(e.left/1000)
+    const suffix=p.random?' ('+p.random[e.variant].join('% / ')+'%)':''
+    return p.name+suffix+' · '+(p.seconds?merchantTimer(seconds):format(e.left)+' rolls')
+  })
+  const waiting=inventoryData.effects.length-active.length
+  if(waiting)lines.push(waiting+' queued')
+  for(const k of ['lucky','fast','oblivion','large','tiny'])if(wallet[k])lines.push('Legacy '+k+' · '+wallet[k])
+  return lines.join('\n')
+}

@@ -59,14 +59,18 @@ function finishAutoCraft(){
   }
   if(craft(id))notifyPlayer('Auto Craft complete',recipes[id].name+' ×1')
 }
+let lastProfile
 function saveGame(){
   try{
-    localStorage.setItem('orbit.v1',JSON.stringify({gear,wallet,inventoryData,autoCraft,rolls:state.rolls,inventory:state.inventory,aura:state.currentAura?.id}))
+    const profile=JSON.stringify({gear,wallet,inventoryData,autoCraft,rolls:state.rolls,inventory:state.inventory,aura:state.currentAura?.id})
+    localStorage.setItem('orbit.v1',profile)
+    lastProfile=profile
   }catch{byId('saveInfo').textContent='Saving is disabled by this browser.'}
 }
 function restoreGame(){
   try{
-    const data=JSON.parse(localStorage.getItem('orbit.v1'))
+    lastProfile=localStorage.getItem('orbit.v1')
+    const data=JSON.parse(lastProfile)
     if(!data) return
     const count=n=>Number.isSafeInteger(n)&&n>0?n:0
     restoreWallet(data.wallet)

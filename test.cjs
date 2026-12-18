@@ -79,10 +79,41 @@ async function test(){
  if(wallet.voids!==5||wallet.gold!==4000)throw Error('limit')
  purchase(0)
  forcedMerchant=2;refreshWorld();purchase(4)
- if(wallet.voids!==0||luckFactor()!==2000)throw Error('trade')
+ if(wallet.voids!==0||getCurrentLuck()!==600000)throw Error('trade')
  rewardRoll(AURAS[0])
- if(wallet.oblivion||wallet.lucky!==29)throw Error('duration')
- wallet.lucky=0
+ if(getCurrentLuck()!==1.25)throw Error('duration')
+ activatePotion(10,2);activatePotion(8,1)
+ if(getCurrentLuck()!==550001.25)throw Error('one roll luck')
+ spendPotionRoll()
+ if(getCurrentLuck()!==150001.25)throw Error('charge')
+ spendPotionRoll()
+ activatePotion(11,1);spendPotionRoll()
+ if(!warpActive()||inventoryData.effects.find(e=>e.id===11).left!==1999)throw Error('warp')
+ inventoryData.effects=[]
+ activatePotion(25,1);activatePotion(27,1);activatePotion(1,1)
+ if(speedBonus()!==30)throw Error('tier overlap')
+ lastPotionTick-=301000;tickPotions()
+ if(speedBonus()!==30||activeEffects().length!==1)throw Error('timer queue')
+ inventoryData.effects=[]
+ let probability=0
+ for(const i of potionIds){
+   if(drawPotion(probability+.5/bottles[i].odds)!==i)throw Error('unreachable '+i)
+   probability+=1/bottles[i].odds
+ }
+ if(probability>=.05||drawPotion(.99)!==-1)throw Error('drop frequency')
+ const rare=auraIndex.get('overture')
+ prefs.sceneLimit=rare.chance+1
+ if(shouldPlayScene(rare,true)||shouldPlayScene(rare,false))throw Error('threshold')
+ prefs.sceneLimit=rare.chance
+ if(!shouldPlayScene(rare,true))throw Error('boundary')
+ byId('skipAll').click()
+ if(shouldPlayScene(rare,true)||shouldPlayScene(rare,false))throw Error('skip all')
+ byId('skipAll').click()
+ for(const code of ['Space','Escape']){
+   beginCutscene(rare)
+   window.dispatchEvent(new KeyboardEvent('keydown',{code}))
+   if(cutscene)throw Error(code)
+ }
  worldAt=actualWorld;refreshWorld()
  state.rolls=9
  const luck=getCurrentLuck()
@@ -151,6 +182,7 @@ async function test(){
  assert(await b('!state.isCoolingDown&&state.history.length===1'))
  assert(await b(`(()=>{
    prefs.sceneLimit=1000
+   prefs.playNew=true
    const original=pickAura
    pickAura=()=>auraIndex.get('overture')
    state.autoRoll=true
@@ -205,7 +237,7 @@ async function test(){
      openBag('items','p'+id)
      byId('quantity').value=2
      click('use')
-     if(inventoryData.potions[id]!==1||!Number.isFinite(wallet[bottles[id].key]))throw Error('use '+id)
+     if(inventoryData.potions[id]!==1||!inventoryData.effects.some(e=>e.id===id&&e.left>0))throw Error('use '+id)
    }
    return [inventoryData.locked,inventoryData.favorites,potionIds.length]
  })()`))
@@ -217,7 +249,7 @@ async function test(){
    byId('buffs').click()
    const charges=wallet.lucky
    rewardRoll(AURAS[0])
-   if(luckFactor()!==1||wallet.lucky!==charges)throw Error('paused buffs')
+   if(getCurrentLuck()!==1||wallet.lucky!==charges||warpActive())throw Error('paused buffs')
    byId('equipLimit').value='1,000';byId('equipLimit').onchange()
    openFilters()
    const choice=byId('filterList').children[3].querySelector('select')

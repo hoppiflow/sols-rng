@@ -1,4 +1,9 @@
-const prefs={autoEquip:true,equipLimit:1,skipLow:true,sceneLimit:Number.MAX_SAFE_INTEGER,buffs:true,warnFull:true,playNew:true,filter:{}}
+const prefs={autoEquip:true,equipLimit:1,skipLow:true,sceneLimit:1000,buffs:true,warnFull:true,playNew:true,skipAll:false,filter:{}}
+function shouldPlayScene(a,fresh){
+  if(prefs.skipAll||a.chance<1000||prefs.filter[a.id]==='Skip')return false
+  if(prefs.skipLow&&a.chance<prefs.sceneLimit)return false
+  return !fresh||prefs.playNew
+}
 function savePreferences(){
   try{localStorage.setItem('orbit.settings',JSON.stringify(prefs))}catch{}
 }
@@ -20,7 +25,8 @@ function initSettings(){
       if(flag)input.checked=prefs[key]
       else input.value=format(prefs[key])
       byId('equipLimit').disabled=!prefs.autoEquip
-      byId('sceneLimit').disabled=!prefs.skipLow
+      byId('sceneLimit').disabled=prefs.skipAll||!prefs.skipLow
+      byId('skipLow').disabled=byId('playNew').disabled=prefs.skipAll
     }
     sync()
     if(!flag){
@@ -28,6 +34,7 @@ function initSettings(){
       input.onkeydown=e=>{if(e.key==='Enter')input.blur()}
     }
     input.onchange=input.onblur=()=>{
+      if(key==='buffs')tickPotions()
       if(flag)prefs[key]=input.checked
       else{
         const raw=input.value.replace(/[, ]/g,'')
@@ -35,7 +42,7 @@ function initSettings(){
       }
       sync()
       savePreferences()
-      if(key==='buffs'){refreshWorld();updateRollStats()}
+      if(key==='buffs'){refreshWorld();updateRollStats();saveGame()}
     }
   }
 }

@@ -60,14 +60,11 @@ function beginCutscene(a,preview=false){
 }
 function endCutscene(){
   if(!cutscene)return
-  if(cutscene.volume){
-    const volume=cutscene.volume
-    volume.gain.setTargetAtTime(0,chimeContext.currentTime,.01)
-    setTimeout(()=>volume.disconnect(),90)
-  }
+  const {volume}=cutscene
   cutscene=null
   byId('skipScene').hidden=true
   document.body.classList.remove('cinema')
+  if(volume)volume.disconnect()
 }
 function easeScene(u){
   const v=Math.max(0,Math.min(1,u))

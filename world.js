@@ -13,13 +13,13 @@ const biomes=[
 ].map(([name,sky,color,mult,ids])=>({name,sky,color,mult,ids:ids.split(' ').filter(id=>auraIndex.has(id))}))
 const wallet={gold:0,voids:0,lucky:0,fast:0,oblivion:0,large:0,tiny:0,visit:'',bought:{}}
 const goods=[
-  {name:'Lucky Potion',desc:'×2 luck for 30 rolls',price:4000,limit:3,key:'lucky',amount:30},
-  {name:'Speed Potion',desc:'+50% speed for 40 rolls',price:3000,limit:3,key:'fast',amount:40},
+  {price:4000,limit:3},
+  {price:3000,limit:3},
   {name:'Gear Basing',desc:'Crafting material',price:6000,limit:3,key:'base',amount:1},
   {name:'Void Coin',desc:'Currency for Jester',price:10000,limit:5,key:'voids',amount:1},
-  {name:'Oblivion Potion',desc:'×1000 luck for the next roll',price:5,limit:1,key:'oblivion',amount:1},
-  {name:'Stardust',desc:'×2 luck for 180 rolls',price:1,limit:2,key:'lucky',amount:180},
-  {name:'Sands of Time',desc:'+50% speed for 240 rolls',price:1,limit:2,key:'fast',amount:240}
+  {price:5,limit:1},
+  {price:1,limit:2},
+  {price:1,limit:2}
 ]
 let clockOffset=0,worldSeed=0,world
 const MARI=1, JESTER=2
@@ -37,7 +37,7 @@ function merchantChance(visit,seed,salt){
 }
 const glitchIndex=biomes.findIndex(b=>b.name==='Glitched')
 const glitchExclusive=new Set(['oppression','glitch_aura'])
-const allRolls=[...AURAS].sort((a,b)=>b.chance-a.chance)
+const allRolls=AURAS.filter(a=>!a.source).sort((a,b)=>b.chance-a.chance)
 const regularRolls=allRolls.filter(a=>!glitchExclusive.has(a.id))
 function rollPool(){return world.index===glitchIndex?allRolls:regularRolls}
 const dreamIndex=biomes.findIndex(b=>b.name==='Dreamspace')
@@ -93,10 +93,8 @@ function restoreWallet(data){
     goods.forEach((g,i)=>{if(Number.isInteger(data.bought[i]))wallet.bought[i]=Math.max(0,data.bought[i])})
   }
 }
-function potionSize(){return !prefs.buffs?1:wallet.large?1.35:wallet.tiny ? .65 : 1}
-function luckFactor(){return !prefs.buffs?1: (wallet.lucky?2:1)*(wallet.oblivion?1000:1)}
-function speedBonus(){return bonus('speed')+(prefs.buffs&&wallet.fast?50:0)}
 function rewardRoll(a){
+  spendPotionRoll()
   wallet.gold+=2+Math.floor(Math.log10(a.chance))
   if(prefs.buffs)for(const k of ['lucky','fast','oblivion','large','tiny']) if(wallet[k]) wallet[k]--
   refreshWorld()
@@ -121,7 +119,8 @@ function refreshWorld(){
   byId('money').textContent='Ⓒ '+format(wallet.gold)
   byId('voids').textContent='◈ '+format(wallet.voids)
   byId('essence').textContent='⬡ '+format(gear.base)
-  byId('boosts').textContent=!prefs.buffs?'Potions paused':[wallet.lucky?'Luck ×2 · '+wallet.lucky:'',wallet.fast?'Speed +50% · '+wallet.fast:'',wallet.oblivion?'Oblivion · '+wallet.oblivion:'',wallet.large?'Large · '+wallet.large:'',wallet.tiny?'Tiny · '+wallet.tiny:''].filter(Boolean).join('   ')
+  tickPotions()
+  byId('boosts').textContent=boostSummary()
   updateDay()
   byId('region').textContent=b.name+'  ·  '+(b.mult===1?'Base odds':'Boost ×'+b.mult+' for')
   byId('native').textContent=world.index===dreamIndex?'Dreamspace · 1 in 1,000,000 every second · 192s':b.ids.map(id=>auraIndex.get(id).name).join('  ·  ')
@@ -144,6 +143,7 @@ function purchase(i){
   wallet[currency]-=g.price
   wallet.bought[i]=(wallet.bought[i]||0)+1
   if(g.key==='base')gear.base++
+  else if(bottles[i]?.odds)activatePotion(i,1)
   else wallet[g.key]+=g.amount
   if(g.key==='base')finishAutoCraft()
   saveGame()

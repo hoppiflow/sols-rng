@@ -101,11 +101,12 @@
       <label class="frame">Play New Aura Cutscene<input type="checkbox" id="playNew"></label>
       <div class="frame">Aura Filter<button class="frame" onclick="openFilters()">Open</button></div>
     </div>
-    <p>Odds are 1 in N. Auto equip starts at N. Skip scenes below N, except first discoveries when enabled. Scenes start at 1 in 1,000.</p>
+    <label class="inv-row">Skip All Cutscenes<input id="skipAll" type="checkbox" style="width:auto"></label>
+    <p>Odds are 1 in N. Auto equip starts at N. Skip scenes below N, including first discoveries. Scenes start at 1 in 1,000.</p>
     <p>Turn buffs off to pause potion effects and their timers.</p>
     <label class="inv-row">Cutscene sound<input id="chimes" type="checkbox" checked style="width:auto"></label>
     <p>Skip a cutscene with Space or Esc. Roll results are saved before the animation starts.</p>
-    <p>By default, every 10th roll doubles luck and gives you a potion. Open Inventory to use it. Auto roll unlocks at 100 rolls.</p>
+    <p>Every roll can drop a potion. Select one in Inventory to see its odds. Matching effects extend in time. Different tiers in one family wait their turn. Auto roll unlocks at 100 rolls.</p>
     <p>Walk over a coin to collect 1 Gold. Coins are shared in multiplayer.</p>
     <p>Locked auras can't be removed or used for crafting. Each Regular slot holds one aura type. Duplicates stack.</p>
     <p>WASD / Arrows · Move &nbsp; Space · Roll &nbsp; R · Storage &nbsp; I · Inventory &nbsp; / · Chat &nbsp; Esc · Close</p>
@@ -337,7 +338,11 @@
       { id:'blizzard', name:'Blizzard', chance:27315000, color:'#8ad7ff', sec:'#dffaff', type:'crystal', pose:'float' },
       { id:'runic', name:'Runic', chance:50000000, color:'#8ef5ba', sec:'#66afff', type:'pillar', prop:'ruin_pillars' },
       { id:'prophecy', name:'PROPHECY', chance:275649430, color:'#fff5cc', sec:'#dfa8ff', type:'rays', pose:'wings_angel', prop:'staff' },
-      { id: 'luminosity', name: 'Luminosity', chance: 1200000000, color: '#ffffff', sec: '#fef08a', type: 'rays', pose: 'wings_angel', prop: 'star_core' }
+      { id: 'luminosity', name: 'Luminosity', chance: 1200000000, color: '#ffffff', sec: '#fef08a', type: 'rays', pose: 'wings_angel', prop: 'star_core' },
+      { id:'oblivion', name:'OBLIVION', chance:2000, source:'Oblivion Potion', color:'#884aff', sec:'#120422', type:'blackhole', pose:'float' },
+      { id:'memory', name:'MEMORY', chance:100, source:'Oblivion Potion', color:'#c3aeff', sec:'#fffaff', type:'star', pose:'float' },
+      { id:'neferkhaf', name:'Neferkhaf', chance:1000, source:'Potion of the Dune', color:'#ffd763', sec:'#ae7338', type:'pentagram', pose:'float' },
+      { id:'crimson_moon', name:'Fragments of the Crimson Moon', chance:1000, source:'Red Moon Potion I · 1 in 100 with II', color:'#ff3a63', sec:'#4b1229', type:'eclipse', pose:'float' }
     ];
     let state = { rolls: 0, currentAura: null, previewAura: null, inventory: {}, history: [], isCoolingDown: false, cooldownEnd: 0, cooldownDuration: 1500, autoRoll: false, shockwaves: [] };
     const player = { x: window.innerWidth / 2, y: window.innerHeight * .55, speed: 4.5, walkTime: 0, moving: false };
@@ -360,8 +365,10 @@
 
     function closeModals() { document.querySelectorAll('.panel-modal').forEach(el=>el.classList.remove('open')) }
 
-    function getCurrentLuck() { return luckFactor()*(1+bonus('luck')/100)*rollMultiplier(); }
+    function getCurrentLuck() { return potionLuck((1+bonus('luck')/100)*rollMultiplier()) }
     function pickAura() {
+      const exclusive=potionAura()
+      if(exclusive)return exclusive
       const luck = getCurrentLuck();
       const sorted = rollPool();
       for (let a of sorted) { if (Math.random() * Math.max(1, a.chance / (luck*nativeBoost(a))) < 1) return a; }
@@ -374,7 +381,7 @@
         if(!invModal.classList.contains('open'))byId('toggleInvBtn').click()
         return
       }
-      const cd=1500/(1+speedBonus()/100)
+      const cd=warpActive()?0:1500/(1+speedBonus()/100)
       state.isCoolingDown=true
       state.cooldownDuration=cd
       state.cooldownEnd=performance.now()+cd
@@ -403,7 +410,7 @@
       if(deposited){finishAutoCraft();renderWorkshop()}
       if(result.chance>=100000000)postChat({global:result.id})
       updateHUD()
-      if(result.chance>=1000&&(!prefs.skipLow||result.chance>=prefs.sceneLimit||(fresh&&prefs.playNew)))beginCutscene(result)
+      if(shouldPlayScene(result,fresh))beginCutscene(result)
       else revealAura(result,false,skipped,deposited)
     }
     function grantAura(aura,addHist,wear=true,skip=false) {
@@ -437,7 +444,7 @@
       updateUnlocks()
     }
     function updateRollStats(){
-      luckValEl.textContent = "Luck " +  getCurrentLuck().toFixed(2) + 'x'; byId('speedVal').textContent='Speed '+(100+speedBonus())+'%';
+      luckValEl.textContent = "Luck " +  format(Number(getCurrentLuck().toFixed(2))) + 'x'; byId('speedVal').textContent=warpActive()?'Warp':'Speed '+(100+speedBonus())+'%';
       bonusTextEl.textContent=rollMultiplier()===1?'':'×'+rollMultiplier()
     }
     function updateUnlocks(){
@@ -911,6 +918,7 @@
   <script src="workshop.js"></script>
   <script src="effects.js"></script>
   <script src="world.js"></script>
+  <script src="potions.js"></script>
   <script src="online.js"></script>
   <script src="ui.js"></script>
   <script src="landscape.js"></script>
