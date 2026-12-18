@@ -2,9 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>Sol's RNG · 2D</title>
   <link rel="stylesheet" href="game.css">
+  <link rel="stylesheet" href="mobile-hud.css">
+  <link rel="stylesheet" href="mobile-panels.css">
+  <link rel="stylesheet" href="touch.css">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -109,7 +112,8 @@
     <p>Every roll can drop a potion. Select one in Inventory to see its odds. Matching effects extend in time. Different tiers in one family wait their turn. Auto roll unlocks at 100 rolls.</p>
     <p>Walk over a coin to collect 1 Gold. Coins are shared in multiplayer.</p>
     <p>Locked auras can't be removed or used for crafting. Each Regular slot holds one aura type. Duplicates stack.</p>
-    <p>WASD / Arrows · Move &nbsp; Space · Roll &nbsp; R · Storage &nbsp; I · Inventory &nbsp; / · Chat &nbsp; Esc · Close</p>
+    <p class="touch-help">Drag on the field to move. Tap Roll or Obliterate with a second finger. Tap Jake to craft.</p>
+    <p class="key-help">WASD / Arrows · Move &nbsp; Space · Roll &nbsp; R · Storage &nbsp; I · Inventory &nbsp; / · Chat &nbsp; Esc · Close</p>
   </section>
   <section class="panel-modal" id="filters">
     <div class="panel-header">Aura Filter</div>
@@ -894,9 +898,12 @@
       ctx.restore()
       let dx = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
       let dy = (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0);
+      const stick=touchMovement()
+      dx+=stick.x
+      dy+=stick.y
       player.moving = (dx !== 0 || dy !== 0);
       if (player.moving) {
-        const len = Math.hypot(dx, dy);
+        const len = Math.max(1,Math.hypot(dx,dy));
         player.x = Math.max(40, Math.min(canvas.width - 40, player.x + (dx / len) * player.speed*step));
         player.y = Math.max(90, Math.min(canvas.height - 90, player.y + (dy / len) * player.speed*step));
         player.walkTime += 0.03*step;
@@ -930,6 +937,7 @@
   <script src="legends.js"></script>
   <script src="settings.js"></script>
   <script src="cutscenes.js"></script>
+  <script src="touch.js"></script>
   <script>
     canvas.onclick=e=>{
       if(cutscene)return

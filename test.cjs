@@ -27,6 +27,10 @@ async function tab(address=url){
   return result.result.value
  }
  run.callCDP=call
+ for(let n=0;n<40;n++){
+   if(await run("!!document.getElementById('rollCount')"))break
+   await wait(200)
+ }
  return run
 }
 async function test(){
@@ -100,7 +104,7 @@ async function test(){
    if(drawPotion(probability+.5/bottles[i].odds)!==i)throw Error('unreachable '+i)
    probability+=1/bottles[i].odds
  }
- if(probability>=.05||drawPotion(.99)!==-1)throw Error('drop frequency')
+ if(probability<1/16||probability>1/12||drawPotion(.99)!==-1)throw Error('drop frequency')
  const rare=auraIndex.get('overture')
  prefs.sceneLimit=rare.chance+1
  if(shouldPlayScene(rare,true)||shouldPlayScene(rare,false))throw Error('threshold')
@@ -310,6 +314,36 @@ async function test(){
    inventoryData.locked=[];insertStored('solar')
    return gear.owned.solar===1&&!autoCraft.id&&state.inventory.solar===1
  })()`))
+ const device=async(width,height)=>{
+   await offline.callCDP('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true})
+   await wait(250)
+ }
+ await offline.callCDP('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5})
+ await device(390,844)
+ await offline("endCutscene();closeModals();prefs.skipAll=true;player.x=130;player.y=385;state.autoRoll=false;state.isCoolingDown=false;state.pendingRoll=0;updateHUD()")
+ const touch=(type,...touchPoints)=>offline.callCDP('Input.dispatchTouchEvent',{type,touchPoints})
+ const startRollCount=await offline('state.rolls')
+ const held={id:1,x:188,y:485}
+ await touch('touchStart',{id:1,x:126,y:485})
+ await touch('touchMove',held)
+ for(let n=0;n<20&&!(await offline("player.x>130"));n++)await wait(100)
+ assert(await offline("player.x>130&&!byId('moveStick').hidden"))
+ const rollPoint=await offline("(()=>{const b=rollBtn.getBoundingClientRect();return {x:b.x+b.width/2,y:b.y+b.height/2,id:2}})()")
+ await touch('touchStart',held,rollPoint)
+ await touch('touchEnd')
+ await wait(750)
+ assert(await offline("!touchMovement().x&&byId('moveStick').hidden&&state.rolls==="+(startRollCount+1)))
+ for(const [w,h] of [[360,740],[844,390],[320,568]]){
+   await device(w,h)
+   assert(await offline(`(()=>{
+     inventoryData.potions.fill(7)
+     openBag('items','p10')
+     const within=el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&r.top>=-1}
+     if(!within(byId('use'))||!within(byId('categories'))||byId('bagList').clientHeight<85)throw Error('bag layout '+innerWidth)
+     closeModals()
+     return [rollBtn,autoBtn,byId('rail'),byId('system')].every(within)
+   })()`))
+ }
  assert(!errors.length)
  console.log('PASS')
 }

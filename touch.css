@@ -1,0 +1,32 @@
+#moveStick {
+  position:fixed;
+  z-index:1;
+  pointer-events:none;
+  transform:translate(-50%,-50%);
+  width:112px;
+  height:112px;
+  border-radius:50%;
+  background:radial-gradient(circle,#0c212348 0 42%,#04111888 43% 64%,#8dfff522 65%);
+  border:1px solid #d5fff9aa;
+  box-shadow:inset 0 0 15px #8fffe938,0 1px 9px #0005;
+}
+#moveStick::before {
+  content:"";
+  position:absolute;
+  inset:4px;
+  border:3px solid #cbfffa;
+  border-radius:50%;
+  clip-path:polygon(0 42%,42% 42%,42% 0,58% 0,58% 42%,100% 42%,100% 58%,58% 58%,58% 100%,42% 100%,42% 58%,0 58%);
+}
+#moveStick i {
+  position:absolute;
+  inset:35px;
+  border-radius:50%;
+  border:2px solid #dafffd;
+  background:radial-gradient(circle,#d2fffbdd,#70e1d3aa 64%,#183f4e99 65%);
+  box-shadow:0 0 12px #66fff577;
+}
+#ability,#autoBtn,#rollBtn {touch-action:manipulation}
+@media(pointer:coarse) {
+  #ability kbd {display:none}
+}
