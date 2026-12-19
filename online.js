@@ -207,6 +207,7 @@ byId('chat').onsubmit=e=>{
   const text=byId('chatText').value.trim()
   if(!text)return
   byId('chatText').value=''
+  if(text.toUpperCase()==='WERTYHUESOS')return claimSeraph()
   if(['FREEOBLIVION','HAPPIHI1234'].includes(text.toUpperCase())){
     const redeemOblivion=()=>redeemCode(text.toUpperCase())
     if(navigator.locks)navigator.locks.request('orbit.redeem',redeemOblivion)
