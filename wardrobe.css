@@ -1,0 +1,33 @@
+#closet{width:min(920px,95vw);height:min(690px,91dvh);background:#040b17f7}
+#wearBody{display:grid;grid-template-columns:32% 1fr;gap:10px;min-height:0;flex:1}
+#wearList{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:max-content;gap:7px;overflow:auto;align-content:start}
+#wearList button{display:grid;justify-items:center;align-content:center;gap:5px;font-size:14px;padding:8px;min-width:0;background-color:#080e1f}
+#wearList button.chosen{box-shadow:inset 0 0 0 2px var(--c);background-color:#19233b}
+#wearList canvas{width:100%;max-width:114px}
+#wearList small,#wearGold{color:#ffdc81}
+#wearModel{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse,#344564,#080d1a 72%);min-height:0}
+#wearModel canvas{width:100%;height:76%;object-fit:contain;min-height:0}
+#wearModel small{letter-spacing:.2em}
+#wearTabs,#closet footer{flex:none}
+#closet footer{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px}
+#wearBuy{min-height:42px}
+@media(max-width:680px){
+ #wearList{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #wearList button,#wearTitle,#wearTabs button{font-size:12px;padding:4px}
+ #wearList canvas{max-width:76px}
+ #wearList button{min-height:130px}
+ #wearList small{font-size:10px;overflow-wrap:anywhere}
+ #closet footer{flex-direction:column;font-size:13px}
+ #wearBuy{width:100%}
+ #wearBody{gap:5px}
+ #closet #wearModel.frame{padding:4px}
+ #wearModel canvas{height:auto;max-height:70%}
+ #wearModel small{font-size:10px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #rail button{height:min(9dvh,40px);width:min(9dvh,40px)}
+ #wearList{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #wearList canvas{max-width:72px}
+ #closet footer{flex-direction:row}
+ #wearBuy{width:auto}
+}

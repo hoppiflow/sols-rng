@@ -5,6 +5,7 @@ const CoinField = require('./coin-field.js')
 const port = Number(process.env.PORT || 8080)
 const files = new Map([['/game.css','game.css'],['/ui.js','ui.js'],['/landscape.js','landscape.js'],['/radiance.js','radiance.js'],['/Goldman-Regular.ttf','Goldman-Regular.ttf'],['/Goldman-Bold.ttf','Goldman-Bold.ttf'],['/world.js','world.js'],['/', 'ol (2).html'], ['/workshop.js','workshop.js'], ['/effects.js','effects.js'], ['/online.js','online.js']])
 const clients = new Map()
+for(const name of ['wardrobe.js','wardrobe.css'])files.set('/'+name,name)
 const announcements=new Set()
 const lastGlobal=new Map()
 const {bindProfile}=require('./identity.cjs')
@@ -124,6 +125,7 @@ http.createServer(async (req,res)=>{
         typeof name!=='string'|| ![aura,left,right].every(validGear)) return finish(400)
       client.actor={id:client.id,x,y,size:[.65,1.35].includes(size)?size:1,name:name.replace(/[^\p{L}\p{N} _-]/gu,'').slice(0,16)||'Player',rolls:Number.isSafeInteger(rolls)&&rolls>=0?rolls:0,aura,left,right}
       client.last=Date.now()
+      if(Array.isArray(data.outfit)&&data.outfit.length===4&&data.outfit.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=(i?8:9)))client.actor.outfit=data.outfit
       client.actor.area=['cove','cave'].includes(data.area)?data.area:'town'
       if(client.actor.area==='town'&&clients.has(req.headers['x-player'])&&Number.isFinite(width)&&Number.isFinite(height)){
         const coin=fields.get(client.room).collect(x,y,Math.max(300,width),Math.max(240,height))

@@ -3,6 +3,12 @@ const rankTitles=['Playtime','Best Aura','Rolls','Fish Caught','Challenge','Chal
 const rankColors=['#78e9ff','#ffdb81','#bc9aff','#85ffcb','#ffb573','#ff7397']
 let rankData,rankTab=0,rankLoading=false,rankOffline=false
 const updates=[{
+  title:'Wardrobe',
+  changes:[
+    'Open the shirt icon to preview and mix helmets, jackets, pants and shoes. Your outfit follows you into other rooms.',
+    'Collect 32 pieces for 10,000 gold each. The Whiteout head costs 10,000,000,000 gold. Cosmetics do not change stats.'
+  ]
+},{
   title:'Deep Waters & Challenge Auras',
   changes:[
     'Fishing takes more precision. Sell regular catches for 1–100 Fish Points each and check the shop every three hours for new stock.',

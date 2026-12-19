@@ -60,6 +60,7 @@ function sceneCaption(style,a,remote,name,y,scale){
 
 // Small jointed, silver-haired avatar for the high-tier effects.
 function drawSceneAvatar(id,style,t,actor,equipment,size){
+  const suit=actor===player?wardrobe.worn:actor.outfit
   const seated=id==='sovereign', side=id==='ruins'||id==='gargantua'
   const pale=['memory','symphony','luminosity','starscourge_radiant','chromatic_genesis','ruins'].includes(id)
   const coat=pale?'#dce4f9':'#17172a',shadow=pale?'#7381ae':'#080914'
@@ -85,6 +86,8 @@ function drawSceneAvatar(id,style,t,actor,equipment,size){
     block(-6,0,12,length,'#1c2038','#0c0c18')
     block(-6,length-9,13,11,coat,shadow)
     ctx.fillStyle=accent;ctx.fillRect(-6,length-6,13,1.5)
+    wearPart(ctx,2,suit?.[2],0,0,1,length/32,d)
+    wearPart(ctx,3,suit?.[3],0,length-9,1,1,d)
     ctx.restore()
   }
   block(-14,-16,28,30,coat,shadow)
@@ -92,6 +95,7 @@ function drawSceneAvatar(id,style,t,actor,equipment,size){
   ctx.fillStyle=accent;ctx.fillRect(-2,8,6,4)
   ctx.fillStyle=shadow;ctx.fillRect(-1,-14,2,20)
   nova(0,-6,3.5,accent)
+  wearPart(ctx,1,suit?.[1],0,-16,.94,.88)
   for(const d of [-1,1]){
     ctx.save();ctx.translate(18*d,-15)
     const raised=id==='atlas'?2.8:id==='archangel'&&d===-1?1.12:id==='luminosity'?1.3:seated ? .44 : side ? .89 : .32
@@ -99,6 +103,7 @@ function drawSceneAvatar(id,style,t,actor,equipment,size){
     block(-5,0,11,25,coat,shadow)
     block(-5,18,11,8,'#20233e','#050510')
     ctx.fillStyle=accent;ctx.fillRect(-5,16,11,2)
+    wearPart(ctx,4,suit?.[1],0,0,.9,.82)
     drawGlove(0,24,equipment[d<0?'right':'left'])
     ctx.restore()
   }
@@ -113,6 +118,7 @@ function drawSceneAvatar(id,style,t,actor,equipment,size){
   }
   block(-14,-20,28,6,'#2c3047','#161527')
   ctx.fillStyle=accent;ctx.fillRect(-14,-15,28,1)
+  wearPart(ctx,0,suit?.[0],0,-29,1.06,1.05)
   ctx.restore()
 }
 function drawFeaturedAura(x,y,a,actor,equipment,name){

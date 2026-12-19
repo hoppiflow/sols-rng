@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="fishing.css">
   <link rel="stylesheet" href="cave.css">
   <link rel="stylesheet" href="travel.css">
+  <link rel="stylesheet" href="wardrobe.css">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -37,6 +38,7 @@
     <nav id="rail">
       <button class="frame" id="toggleInvBtn" data-icon="aura" aria-label="Aura Storage"></button>
       <button class="frame" data-icon="bag" aria-label="Inventory" onclick="openBag()"></button>
+      <button class="frame" aria-label="Wardrobe" onclick="openWardrobe()"><svg viewBox="0 0 24 24"><path d="M8 3Q12 10 16 3L22 7 19 12 17 11V21H7V11L5 12 2 7Z"/></svg></button>
       <button class="frame" data-icon="tool" aria-label="Jake's Workshop" id="shopBtn" onclick="togglePanel('shop')"></button>
       <button class="frame" data-icon="store" aria-label="Merchant" onclick="togglePanel('market')"></button>
       <button class="frame" data-icon="history" aria-label="Roll History" onclick="togglePanel('log')"></button>
@@ -560,6 +562,8 @@
       }
 
       const raised=pose==='quartz', still=pose==='meditate'
+      const outfit=actor===player?wardrobe.worn:actor.outfit
+      if(outfit)drawClothes(ctx,outfit,floatY,pose,swing)
       drawGlove(still?-17:-21,floatY+(raised?-36:pose==='cola'?-28:pose==='honey'?-30:still?-3:6-(pose==='gun'?0:swing)),equipment.right)
       drawGlove(still?17:pose==='gun'?32:21,floatY+(raised?-36:pose==='gun'?-17:still?-3:6+(['cola','honey'].includes(pose)?0:swing)),equipment.left)
       ctx.fillStyle = '#f5cd30'; ctx.beginPath(); ctx.roundRect(x - 12, floatY - 44, 24, 22, 5); ctx.fill();
@@ -575,6 +579,7 @@
         ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, floatY - 31, 4, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
       }
 
+      if(outfit?.[0])wearPart(ctx,0,outfit[0],x,floatY-33)
       if (chest === 'shield') {
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x, floatY - 13); ctx.lineTo(x + 9, floatY - 6); ctx.lineTo(x + 6, floatY + 6); ctx.lineTo(x, floatY + 11); ctx.lineTo(x - 6, floatY + 6); ctx.lineTo(x - 9, floatY - 6); ctx.closePath(); ctx.fill();
       } else if (chest === 'heart' || chest === 'pinkheart') {
@@ -976,6 +981,7 @@
     }
   </script>
   <script src="gears.js"></script>
+  <script src="wardrobe.js"></script>
   <script src="workshop.js"></script>
   <script src="effects.js"></script>
   <script src="world.js"></script>
@@ -1017,6 +1023,7 @@
     updateRollLabel()
     initWorld()
     initUI()
+    initWardrobe()
     initFishing()
     initCave()
     initTravel()

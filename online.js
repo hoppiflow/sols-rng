@@ -85,6 +85,7 @@ async function joinRoom(){
     for(const p of incoming){
       const actor=peers.get(p.id)||{x:p.x,y:p.y,walkTime:0}
       actor.area=p.area||'town'
+      actor.outfit=p.outfit
       Object.assign(actor,{tx:p.x,ty:p.y,name:p.name,rolls:p.rolls,size:p.size,aura:auraIndex.get(p.aura),left:p.left,right:p.right})
       peers.set(p.id,actor)
     }
@@ -102,7 +103,7 @@ async function sendPosition(){
   sending=true
   try{
     const response=await fetch('/move',{method:'POST',headers:{'X-Player':token},
-      body:JSON.stringify({area,rolls:state.rolls,size:potionSize(),name:byId('nickname').value,x:player.x/canvas.width,y:player.y/canvas.height,width:canvas.width,height:canvas.height,
+      body:JSON.stringify({area,outfit:wardrobe.worn,rolls:state.rolls,size:potionSize(),name:byId('nickname').value,x:player.x/canvas.width,y:player.y/canvas.height,width:canvas.width,height:canvas.height,
         aura:state.currentAura?.id||'',left:gear.left,right:gear.right}),signal:AbortSignal.timeout(3000)})
     if(response.status===403) joinRoom()
   }catch{ /* EventSource reconnects after a network interruption */ }
