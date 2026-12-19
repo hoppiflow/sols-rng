@@ -431,6 +431,16 @@ async function test(){
    endCutscene();closeModals()
    player.x=40;crossBoundary(-1)
    if(area!=='cove')return false
+   for(let pass=0;pass<2;pass++){
+     ctx.fillStyle='#ff00ff';ctx.fillRect(0,0,canvas.width,canvas.height)
+     drawCove()
+     const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data
+     for(let i=0;i<pixels.length;i+=4){
+       if(pixels[i]===255&&pixels[i+1]===0&&pixels[i+2]===255)throw Error('Stale cove pixels')
+     }
+     player.x=canvas.width-40;crossBoundary(1)
+     player.x=40;crossBoundary(-1)
+   }
    byId('destination').click()
    if(!isFishingBusy())return false
    fishingData.caught=1;fishingData.level=42

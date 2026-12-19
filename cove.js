@@ -1,6 +1,6 @@
-/* Sunset cove. Cache the distant shore and sand, animate only the water and dock. */
+/* Paint an opaque frame on the game canvas, even after a tab or GPU reset. */
 const coveScene=(()=>{
-  const backdrop=document.createElement('canvas'),tau=Math.PI*2
+  const tau=Math.PI*2
   const {sin,cos}=Math
   let g,w,h,u
   function layout(){
@@ -48,7 +48,6 @@ const coveScene=(()=>{
     g.restore()
   }
   function paint(){
-    backdrop.width=w;backdrop.height=h;g=backdrop.getContext('2d')
     let seed=910
     const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
     const horizon=.244*h,sun=.68*w
@@ -161,8 +160,12 @@ const coveScene=(()=>{
   }
   function draw(){
     layout()
-    if(backdrop.width!==w||backdrop.height!==h||!backdrop.ready){paint();backdrop.ready=true}
-    g=ctx;g.save();g.drawImage(backdrop,0,0)
+    g=ctx
+    g.save()
+    g.resetTransform()
+    g.globalAlpha=1
+    g.globalCompositeOperation='source-over'
+    paint()
     const t=performance.now()/1000
     for(let i=0;i<54;i++){
       const f=i/54
