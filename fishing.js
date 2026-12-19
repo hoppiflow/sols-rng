@@ -168,7 +168,7 @@ function initFishing(){
     }
     const index=perks.reroll?Math.max(choose(),choose()):choose()
     const tier=kind==='leviathan'?2:kind==='kraken'?1:0
-    const width=(.245+f.rod*.009)*perks.zone*[1,.74,.53][tier]
+    const width=(.245+f.rod*.009)*perks.zone*[1,.74,.68][tier]
     cast={index,width,perks,kind,tier,phase:Math.random()*tau,elapsed:0,last:performance.now(),zone:.5,
       progress:.38+perks.start,rescue:perks.rescue,wait:(.8+Math.random()*1.4)*perks.wait}
     if(kind)body.querySelector('#fishSea b').textContent=tier===2?'LEVIATHAN · Extreme':'KRAKEN · Hard'
@@ -190,12 +190,12 @@ function initFishing(){
       body.querySelector('[role=status]').textContent='Hooked! Track the fish'
     }
     c.elapsed+=dt
-    const t=c.elapsed*[1.6+c.index*.09,2.4,2.72][c.tier]*c.perks.fishSpeed
+    const t=c.elapsed*[1.6+c.index*.09,2.4,2.48][c.tier]*c.perks.fishSpeed
     const target=.5+.26*Math.sin(t)+.11*Math.sin(2.4*t+c.phase)+.055*Math.sin(4.1*t-c.phase)
     c.zone=Math.min(1-c.width/2,Math.max(c.width/2,c.zone+(held?1:-1)*(.87+.09*c.tier)*dt))
     const inside=Math.abs(target-c.zone)<c.width/2
-    const gain=[.2,.11,.075][c.tier]*(1+f.rod*.1)*c.perks.speed
-    c.progress+=dt*(inside?gain:-(.22+.04*c.tier)*c.perks.loss)
+    const gain=[.2,.11,.1][c.tier]*(1+f.rod*.1)*c.perks.speed
+    c.progress+=dt*(inside?gain:-[.22,.26,.26][c.tier]*c.perks.loss)
     const lane=byId('fishLane')
     lane.firstElementChild.style.left=c.zone*100+'%'
     lane.lastElementChild.style.left=target*100+'%'
