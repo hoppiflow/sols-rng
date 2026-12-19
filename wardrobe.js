@@ -16,11 +16,13 @@ const collections=[
   ['Palm Island','#143669','#26d4cf','#007768'],
   ['Lone Wolf','#9698a0','#dddde4','#494450'],
   ['Acorn Scout','#a9481c','#ffab49','#552218'],
-  ['Ink Pup','#cdd6d8','#ff7474','#181923'],
-  ['Midnight Maid','#191823','#ffffff','#888aa3']
+  ['Ink Pup','#edf5ff','#ff939c','#10121b'],
+  ['Midnight Maid','#191823','#ffffff','#888aa3'],
+  ['Chain Denim','#232329','#d6d5dc','#101014'],
+  ['Varsity F','#19191c','#f6f6f4','#08080b']
 ]
 const fitsSlot=(s,id)=>Number.isInteger(id)&&id>0&&id<collections.length&&
-  (![9,10,12].includes(id)||s===0)&&(id!==13||s===2)
+  (![9,10,12].includes(id)||s===0)&&(![13,17].includes(id)||s===2)&&(id!==18||s===1)
 function claimSeraph(){
   const key='010'
   if(wardrobe.owned.includes(key))return notifyPlayer('Wardrobe','Sky Seraph already owned.')
@@ -118,6 +120,23 @@ function wearPart(c,slot,id,x,y,sx=1,sy=1,side=1){
   }
   c.restore()
 }
+// Bake the ragged spiral once so multiplayer avatars share a single texture.
+let inkFabric
+function pupFabric(){
+  if(inkFabric)return inkFabric
+  inkFabric=document.createElement('canvas')
+  inkFabric.width=inkFabric.height=160
+  const g=inkFabric.getContext('2d'),img=g.createImageData(160,160)
+  for(let y=0;y<160;y++)for(let x=0;x<160;x++){
+    const u=x-84,v=y-78,r=Math.hypot(u,v)
+    const noise=Math.sin(x*.71+y*.42)+Math.sin(y*.97-x*.33)+Math.sin(x*17+y*23)
+    const wave=Math.cos(Math.atan2(v,u)*9+r*.24+noise*.44+Math.sin(x*.28)*.55)
+    const shade=wave>.21||r<13+noise*2?20:224
+    img.data.set([shade+noise*9,shade+noise*9+4,shade+noise*9+13,255],(y*160+x)*4)
+  }
+  g.putImageData(img,0,0)
+  return inkFabric
+}
 function drawCostume(c,s,id,b,l,d,k,box,p,both){
   const white='#fff',gold='#ffd245'
   function oval(color,x,y,a,r=a,angle=0){
@@ -187,22 +206,62 @@ function drawCostume(c,s,id,b,l,d,k,box,p,both){
     }else if(s===4){
       box(d,-6,0,12,23);box(b,-6,0,12,8);box(b,-6,14,12,17);web(0,22,6,8)
     }else{box(b,-7,-3,15,12);web(0,3,7,6);box(k,-7,8,16,2)}
-  }else if(id===15){
-    const [w,h]=[[30,18],[30,35],[14,32],[16,10],[12,30]][s]
-    const top=s===0?-16:0
-    box(b,-w/2,top,w,h)
-    for(let i=0;i<w*h/16;i++){
-      oval(d,Math.sin(i*37)*(w/2-2),top+h/2+Math.cos(i*13)*(h/2-2),1+i%3,1+i%4,i)
+  }else if(id===17){
+    const wash=c.createLinearGradient(-7,0,7,0)
+    wash.addColorStop(0,d);wash.addColorStop(.58,'#414145');wash.addColorStop(1,d)
+    box(wash,-7.5,0,15,32);box('#38373c',-7.5,0,15,4)
+    for(let j=0;j<15;j++)box('#ffffff18',j-7.5,0,.4,27)
+    for(let j=0;j<3;j++)box('#101014',j*5-6,0,1.4,4)
+    line('#838188',.6,0,4,3,7,7,8)
+    box('#bababe',-7,29,14,3);box('#696970',-7,29,14,1)
+    if(c.getTransform().a>0){
+      line(l,.65,-1,3,0,9,3,12,5,5)
+      for(const x of [0,3]){oval(l,x,12,1.6);oval(d,x,12,.9)}
     }
-    if(s===0){
-      box(b,-12,-4,24,16)
+  }else if(id===18){
+    if(s===4){
+      box(l,-5.7,0,11.4,32);box('#d2d3d8',4,0,1.7,32)
+      for(let j=0;j<3;j++)box(b,-6,26+j*2,12,1.3)
+    }else{
+      box(b,-15,0,30,35);box(d,-.7,4,1.4,30)
       both(()=>{
-        oval(d,15,-9,5,11,-.3);oval(l,15,-8,2,6,-.3)
-        p(k,6,-15,9,-23,10,-14)
-        oval(k,6,2,4,5);oval(white,5,0,1.2)
+        p(l,0,0,11,0,5,5,0,6);line('#b9bac1',.55,3,4,3,14)
+        line(d,1.3,10,20,13,28)
+        for(let j=0;j<2;j++)box(l,4,31+j*2,11,.7)
       })
-      box(k,-2,8,4,1)
+      for(let j=0;j<5;j++)oval('#75757b',0,8+5*j,.6)
+      c.fillStyle=l;c.textAlign='center';c.font='bold 11px Georgia';c.fillText('F',-9,16)
+      c.font='bold 3px Arial';c.fillText('LOUIS V.',9,12,10);c.fillText('PARIS',9,15,7)
     }
+  }else if(id===15){
+    if(s!==0){
+      const [w,h]=[null,[30,35],[15,32],[16,10],[12,32]][s]
+      c.drawImage(pupFabric(),-w/2,0,w,h)
+      if(s===2&&c.getTransform().a<0){
+        line('#808daa',1,7,0,9,18,14,26)
+        box('#373c52',3,6,4,16);box('#adbcd4',4,7,1,14);oval('#eaf3ff',5,17,1.8)
+      }
+      return
+    }
+    const frost='#b1c6e3',thorn='#481824'
+    both(()=>{
+      for(let j=0;j<4;j++)p(j%2?frost:white,10,-10,25-j,-20+j*4,20,-11+j*3,11,-4)
+      oval(b,16,-9,5,10,-.23);oval(l,16,-9,3,6,-.23);oval(d,18,-6,1.6,3)
+    })
+    oval(frost,0,2,13,12);oval(b,0,1,12,12)
+    oval(b,0,-10,16,11)
+    both(()=>{
+      oval(d,6,3,3.8,4);oval(white,5,1.5,1.1)
+      oval(d,11,-8,2.1,3,-.6);oval(d,8,-17,2,1.4)
+      oval('#626c80',6,-12,2.1);oval(white,5.5,-12.5,.9)
+      line(d,.55,0,-9,2,-8,4,-9)
+      line(frost,2,13,-5,13,9,15,24);line(white,1,13,-5,13,9,15,24)
+      oval(b,15,25,2.7);oval(d,15.5,25,1.3)
+      line(thorn,1.5,0,-19,8,-18,16,-16)
+      p(thorn,8,-17,11,-24,11,-16,16,-20,14,-15)
+    })
+    p(thorn,-2,-18,0,-26,2,-18)
+    oval(d,0,-10,1.6,1);oval(l,0,-7,1.3,1.7);box(d,-2,10,4,.65)
   }else{
     const maid=id===16
     if(s===0){
