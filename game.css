@@ -120,6 +120,20 @@ body:has(.open) #hud{visibility:hidden}
 .green{--c:#62dc4d}.red{--c:#fd6c87}.blue{--c:#75adff}.yellow{--c:#ffea85}
 :is(.green,.red,.blue,.yellow){color:var(--c);background-color:color-mix(in srgb,var(--c) 13%,#030302cb)}
 #bag{width:min(93vw,175vh,1490px);margin-left:-3vw}
+#mix{width:min(570px,96vw);background:#040d14f7}
+#mixRows{overflow-y:auto;min-height:60px;overscroll-behavior:contain}
+.mixRow{display:grid;grid-template-columns:minmax(0,1fr) clamp(65px,18vw,96px) auto;gap:6px;align-items:center;padding:6px 2px;border-bottom:1px solid #ffffff25}
+.mixRow label{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:14px;cursor:pointer;min-height:40px}
+#mix .mixRow input[type=checkbox]{width:21px;height:21px;flex:none;accent-color:#82f9b9}
+#mix .mixRow input[type=number]{text-align:center;min-height:38px;padding:4px}
+.mixRow:has(:checked){background:#89ffbe0d}
+#mix .mixRow:has(:checked) input:invalid{border-color:#ff6677}
+#mix .mixRow button{color:var(--ink);padding:6px 9px;min-height:38px}
+#mixSummary{color:#a7fcd0;text-align:center;font-size:14px}
+#mix .tabs{flex:none}
+#mix .tabs button{padding:5px 3px;min-height:42px}
+#mix .tabs button:first-child{flex:.65}
+#mix button:disabled{opacity:.42}
 .bagPreview{height:57%;display:grid;gap:2vh;grid-template-rows:1fr auto}
 #itemName{display:grid;place-items:center;text-align:center;font-weight:bold;font-size:1.45em}
 #itemName svg{width:46%;height:65%}

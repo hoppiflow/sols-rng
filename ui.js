@@ -182,10 +182,68 @@ function openBag(tab='items',id=''){
   renderBag()
 }
 function useItems(i,count){
-  if(!potionIds.includes(i)||!Number.isInteger(count)||count<1||inventoryData.potions[i]<count)return
-  inventoryData.potions[i]-=count
-  activatePotion(i,count)
+  usePotions([[i,count]])
+}
+function usePotions(batch){
+  if(!batch.length||batch.some(([i,n])=>!potionIds.includes(i)||!Number.isSafeInteger(n)||n<1||n>inventoryData.potions[i]))return false
+  for(const [i,n] of batch){
+    inventoryData.potions[i]-=n
+    activatePotion(i,n)
+  }
   saveGame();refreshWorld();updateHUD();renderBag()
+  return true
+}
+function openPotionMix(){
+  const list=byId('mixRows'),apply=byId('mixUse'),max=byId('mixMax')
+  const rows=[]
+  list.replaceChildren()
+  function update(){
+    const selected=rows.filter(r=>r.check.checked)
+    const valid=selected.every(r=>r.qty.checkValidity())
+    const count=selected.reduce((sum,r)=>sum+r.qty.valueAsNumber,0)
+    byId('mixSummary').textContent=valid?selected.length+' selected · '+format(count)+' total':'Enter whole amounts within your stock.'
+    apply.disabled=!valid||!selected.length
+    max.disabled=!selected.length
+    return selected
+  }
+  for(const i of [...potionIds].reverse()){
+    const owned=inventoryData.potions[i]
+    if(!owned)continue
+    const row=document.createElement('div')
+    row.className='mixRow'
+    row.style.setProperty('--ink',bottles[i].color)
+    row.innerHTML='<label><input type="checkbox"><span></span></label><input type="number" min="1" value="1" required inputmode="numeric"><button class="frame">Max</button>'
+    const [check,qty]=row.querySelectorAll('input')
+    const name=bottles[i].name
+    row.querySelector('span').textContent=name+' ×'+format(owned)
+    qty.max=owned
+    qty.setAttribute('aria-label',name+' quantity')
+    check.onchange=update
+    qty.oninput=()=>{check.checked=true;update()}
+    row.querySelector('button').onclick=()=>{check.checked=true;qty.value=qty.max;update()}
+    rows.push({i,qty,check})
+    list.append(row)
+  }
+  if(!rows.length)list.textContent='No potions in your inventory.'
+  max.onclick=()=>{
+    for(const {check,qty} of rows)if(check.checked)qty.value=qty.max
+    update()
+  }
+  apply.onclick=()=>{
+    const selected=update()
+    if(apply.disabled)return
+    const batch=selected.map(r=>[r.i,r.qty.valueAsNumber])
+    if(!usePotions(batch)){
+      byId('mixSummary').textContent='Stock changed. Reopen Multi Use to refresh.'
+      return
+    }
+    apply.disabled=true
+    togglePanel('bag')
+    notifyPlayer('Potions Used',format(batch.reduce((sum,[,n])=>sum+n,0))+' total')
+  }
+  update()
+  togglePanel('mix')
+  list.scrollTop=0
 }
 function renderBag(){
   const list=byId('bagList'),q=byId('bagQuery').value.toLowerCase()
@@ -321,6 +379,8 @@ function initUI(){
   initStorage()
   byId('gears').onclick=()=>openBag('gears')
   byId('items').onclick=()=>openBag()
+  byId('multiUse').onclick=openPotionMix
+  byId('mixBack').onclick=()=>{togglePanel('bag');renderBag()}
   byId('bagQuery').oninput=renderBag
   for(const [i,[name,symbol]] of [['Potion','potion'],['Material','crystal'],['Currency','coin'],['Left Hand','glove'],['Right Hand','glove']].entries()){
     const b=document.createElement('button')

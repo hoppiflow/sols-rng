@@ -88,12 +88,19 @@
         <div id="itemInfo" class="frame detail"></div>
       </div>
       <div class="catalog">
-        <div class="tabs"><button class="frame" id="gears">Gears</button><button class="frame" id="items">Items</button></div>
+        <div class="tabs"><button class="frame" id="gears">Gears</button><button class="frame" id="items">Items</button><button class="frame green" id="multiUse">Multi Use</button></div>
         <div class="search frame"><i data-icon="search"></i><input id="bagQuery" placeholder="Search..." aria-label="Search inventory"></div>
         <div class="frame scroll" id="bagList"></div>
       </div>
     </div>
     <div id="categories"></div>
+  </section>
+  <section class="panel-modal" id="mix">
+    <div class="panel-header">Use Potions</div>
+    <small>Choose amounts or tap Max. Effects in the same group run one after another.</small>
+    <div id="mixRows"></div>
+    <div id="mixSummary" role="status"></div>
+    <div class="tabs"><button class="frame" id="mixBack">Back</button><button class="frame blue" id="mixMax">Max Selected</button><button class="frame green" id="mixUse">Use Selected</button></div>
   </section>
   <section class="panel-modal" id="log"><div class="panel-header">Roll History</div><div id="historyList">Roll to discover an aura.</div></section>
   <section class="panel-modal" id="help"><div class="panel-header">Settings</div>

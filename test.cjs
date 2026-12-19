@@ -345,10 +345,36 @@ async function test(){
      openBag('items','p10')
      const within=el=>{const r=el.getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1&&r.top>=-1}
      if(!within(byId('use'))||!within(byId('categories'))||byId('bagList').clientHeight<85)throw Error('bag layout '+innerWidth)
+     if(!within(byId('multiUse')))throw Error('inventory action')
+     byId('multiUse').click()
+     if(!within(byId('mixUse'))||byId('mixRows').scrollWidth>byId('mixRows').clientWidth+1)throw Error('multi use layout '+innerWidth)
      closeModals()
      return [rollBtn,autoBtn,byId('rail'),byId('system')].every(within)
    })()`))
  }
+ assert(await offline(`(()=>{
+   inventoryData.effects=[]
+   inventoryData.potions.fill(0)
+   openBag()
+   byId('multiUse').click()
+   if(!byId('mixUse').disabled||byId('mixRows').children.length)throw Error('empty selection')
+   byId('mixBack').click()
+   for(const i of [0,1,4])inventoryData.potions[i]=7
+   byId('multiUse').click()
+   const qty=id=>document.querySelector('[aria-label="'+bottles[id].name+' quantity"]')
+   const set=n=>{qty(0).value=n;qty(0).dispatchEvent(new Event('input'))}
+   qty(1).nextElementSibling.click()
+   for(const n of [0,8,1.5,'']){
+     set(n);byId('mixUse').click()
+     if(!byId('mixUse').disabled||inventoryData.potions[1]!==7)throw Error('partial batch')
+   }
+   byId('mixMax').click()
+   if(qty(0).value!=='7'||qty(4).value!=='1')throw Error('max selected')
+   set(2)
+   byId('mixUse').click()
+   const saved=JSON.parse(localStorage.getItem('orbit.v1')).inventoryData
+   return byId('bag').classList.contains('open')&&saved.potions[0]===5&&saved.potions[1]===0&&saved.potions[4]===7&&saved.effects.length===2
+ })()`))
  const initial=await offline(`(()=>{
    closeModals();endCutscene()
    Object.defineProperty(document,'hidden',{value:true,configurable:true})
