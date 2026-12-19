@@ -12,6 +12,9 @@
 #rankings nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #rankings nav .frame{padding:4px;font-size:clamp(11px,3vw,15px)}
 #rankings nav button,#openRanks{min-height:42px}
+#rankings nav,#rankProfile,#updateLog article{flex:none}
+#rankHint{color:var(--tone);line-height:1.55}
+#rankings #rankList{flex:none}
 #rankList li{display:grid;grid-template-columns:3em 1fr 1.6fr;align-items:center;padding:10px 6px;gap:4px;font-size:14px;overflow-wrap:anywhere}
 #rankList li:nth-child(odd){background:#cedfff0e}
 #rankList li:nth-child(-n+3) span:first-child{color:#ffda77}

@@ -1,8 +1,17 @@
-const rankKinds=['time','best','rolls']
-const rankTitles=['Playtime','Best Aura','Rolls']
-const rankColors=['#78e9ff','#ffdb81','#bc9aff']
+const rankKinds=['time','best','rolls','fish','challenge','challengePlus']
+const rankTitles=['Playtime','Best Aura','Rolls','Fish Caught','Challenge','Challenge+']
+const rankColors=['#78e9ff','#ffdb81','#bc9aff','#85ffcb','#ffb573','#ff7397']
 let rankData,rankTab=0,rankLoading=false,rankOffline=false
 const updates=[{
+  title:'Deep Waters & Challenge Auras',
+  changes:[
+    'Fishing takes more precision. Sell regular catches for 1–100 Fish Points each and check the shop every three hours for new stock.',
+    'Cast into whirlpools to catch a Kraken worth 250 Fish Points or earn the Leviathan aura.',
+    'Open the Fish Caught board at the beach to compare lifetime catches.',
+    'Challenge tracks current owners of Memory, Neferkhaf and Fragments of the Crimson Moon. Challenge+ tracks Oppression, Leviathan and Oblivion.',
+    'Fixed trails left by moving players in town.'
+  ]
+},{
   title:'Finn’s Cove & Stella’s Cave',
   changes:[
     'Walk left from town to reach the beach. Meet Finn, cast your line, reel in fish and sell your catch.',
@@ -23,15 +32,20 @@ const updates=[{
   changes:[
     'Open either board near the snowy hill to compare playtime and best auras across rooms. Playtime tracking starts with this update.',
     'Your profile stays in this browser. Change your display name in Multiplayer. Returning players sync their records with the server.',
-    'Potions bought from Mari and Jester now go to Inventory. Use them whenever you need the boost.',
-    'At 10,000 rolls, type FREEOBLIVION in chat to claim one Oblivion Potion once per profile.'
+    'Potions bought from Mari and Jester now go to Inventory. Use them whenever you need the boost.'
   ]
 }]
 function rankValue(row,i,short=false){
+  if(i>=4){
+    const names=(row.owned||[]).filter(id=>challengeTier(id)===rankTitles[i]).map(id=>auraIndex.get(id)?.name||id)
+    return names.length+'/3 · '+names.join(', ')
+  }
+  if(i===3)return (row.caught||0).toLocaleString('en-US')
   if(i===2)return (row.rolls||0).toLocaleString('en-US')
   if(i===1){
     const aura=auraIndex.get(row.best)
-    return aura?aura.name+(short?'':' · 1 in '+aura.chance.toLocaleString('en-US')):'No aura yet'
+    if(!aura)return 'No aura yet'
+    return short?aura.name:aura.name+' · '+(challengeTier(aura.id)||'1 in '+aura.chance.toLocaleString('en-US'))
   }
   const t=Math.floor(row.seconds)
   return (t>=3600?Math.floor(t/3600)+'h ':'')+Math.floor(t/60)%60+'m'+(short&&t>=3600?'':' '+t%60+'s')
@@ -45,6 +59,10 @@ function renderRankings(){
   byId('myPlaytime').textContent=rankValue(me,0)
   byId('myBest').textContent=rankValue(me,1)
   byId('myRolls').textContent=rankValue(me,2)
+  byId('myFish').textContent=rankValue(me,3)
+  const hint=byId('rankHint')
+  hint.hidden=rankTab<4
+  if(!hint.hidden)hint.textContent='Current owners · '+AURAS.filter(a=>challengeTier(a.id)===rankTitles[rankTab]).map(a=>a.name).join(' / ')
   const list=byId('rankList')
   list.replaceChildren()
   const rows=rankData?.[rankKinds[rankTab]]||[]
@@ -96,9 +114,10 @@ function initRankings(){
         <span>Playtime</span><b id="myPlaytime"></b>
         <span>Best Aura</span><b id="myBest"></b>
         <span>Rolls</span><b id="myRolls"></b>
+        <span>Fish Caught</span><b id="myFish"></b>
       </div>
       <nav>${rankTitles.map(title=>'<button class="frame">'+title+'</button>').join('')}</nav>
-      <small id="rankStatus"></small><ol id="rankList"></ol>
+      <small id="rankHint" hidden></small><small id="rankStatus"></small><ol id="rankList"></ol>
     </section>`)
   updates.forEach((entry,index)=>{
     const article=document.createElement('article')
@@ -118,15 +137,20 @@ function initRankings(){
     byId('myPlaytime').textContent=rankValue(me,0)
     byId('myBest').textContent=rankValue(me,1)
     byId('myRolls').textContent=rankValue(me,2)
+    byId('myFish').textContent=rankValue(me,3)
   },1000)
 }
 function rankingBounds(i){
+  if(i===3){
+    const w=Math.min(196,Math.max(83,canvas.width*.17)),h=Math.min(104,Math.max(47,w*.57),canvas.height*.2)
+    return {x:Math.round(canvas.width*.815-w/2),y:Math.round(canvas.height*.61-h),w,h}
+  }
   const w=Math.min(196,canvas.width*.18,Math.max(108,canvas.height*.235))
   const h=Math.min(Math.max(44,w*.58),canvas.height*.17)
   return {x:Math.round(canvas.width*.635-w/2+(i-1)*(w+7)),y:Math.round(canvas.height*.302-h),w,h}
 }
 function handleRankingClick(x,y){
-  for(let i=0;i<rankKinds.length;i++){
+  for(let i=0;i<3;i++){
     const r=rankingBounds(i)
     if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h){
       openRankings(i)
@@ -136,7 +160,16 @@ function handleRankingClick(x,y){
   return false
 }
 function drawRankings(){
-  for(let i=0;i<rankKinds.length;i++){
+  for(let i=0;i<3;i++)drawRankingBoard(i)
+}
+function handleFishBoardClick(x,y){
+  const r=rankingBounds(3)
+  if(x<r.x||x>r.x+r.w||y<r.y||y>r.y+r.h)return false
+  openRankings(3)
+  return true
+}
+function drawFishBoard(){drawRankingBoard(3)}
+function drawRankingBoard(i){
     const {x,y,w,h}=rankingBounds(i)
     const color=rankColors[i], small=w<128||h<73
     ctx.save()
@@ -174,5 +207,4 @@ function drawRankings(){
       ctx.fillText(rankValue(row,i,true),w-7,top,w*.44)
     })
     ctx.restore()
-  }
 }

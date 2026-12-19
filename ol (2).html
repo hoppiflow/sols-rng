@@ -43,7 +43,7 @@
     </nav>
     <button id="worldBtn" onclick="togglePanel('market')" title="Biomes and merchants">
       <span id="weather"></span><span id="day"></span>
-      <b class="frame" id="essence" title="Gear Basing"></b>
+      <b class="frame" id="essence" title="Fish Points"></b>
       <b class="frame" id="voids" title="Void Coins"></b>
       <b class="frame" id="money" title="Gold"></b>
     </button>
@@ -355,6 +355,7 @@
       { id:'runic', name:'Runic', chance:50000000, color:'#8ef5ba', sec:'#66afff', type:'pillar', prop:'ruin_pillars' },
       { id:'prophecy', name:'PROPHECY', chance:275649430, color:'#fff5cc', sec:'#dfa8ff', type:'rays', pose:'wings_angel', prop:'staff' },
       { id: 'luminosity', name: 'Luminosity', chance: 1200000000, color: '#ffffff', sec: '#fef08a', type: 'rays', pose: 'wings_angel', prop: 'star_core' },
+      { id:'leviathan', name:'LEVIATHAN', chance:100000, source:'Leviathan Whirlpool', color:'#43fff1', sec:'#006777', type:'rays', pose:'float' },
       { id:'oblivion', name:'OBLIVION', chance:2000, source:'Oblivion Potion', color:'#884aff', sec:'#120422', type:'blackhole', pose:'float' },
       { id:'memory', name:'MEMORY', chance:100, source:'Oblivion Potion', color:'#c3aeff', sec:'#fffaff', type:'star', pose:'float' },
       { id:'neferkhaf', name:'Neferkhaf', chance:1000, source:'Potion of the Dune', color:'#ffd763', sec:'#ae7338', type:'pentagram', pose:'float' },
@@ -935,7 +936,7 @@
       }
       if(!catchingUp)updateCooldown()
       if(cutscene){drawCutscene(now);return}
-      if(area==='cove')drawCove()
+      if(area==='cove'){drawCove();drawWhirlpools();drawFishBoard()}
       else if(area==='cave')drawCave()
       else {
       drawWorld()
@@ -997,12 +998,13 @@
   <script src="ranking.js"></script>
   <script src="travel.js"></script>
   <script src="cove.js"></script>
+  <script src="abyss.js"></script>
   <script src="cave.js"></script>
   <script src="fishing.js"></script>
   <script>
     canvas.onclick=e=>{
       if(cutscene)return
-      if(area==='cove')return handleCoveClick(e.clientX,e.clientY)
+      if(area==='cove')return handleWhirlpoolClick(e.clientX,e.clientY)||handleFishBoardClick(e.clientX,e.clientY)||handleCoveClick(e.clientX,e.clientY)
       if(area==='cave')return handleCaveClick(e.clientX,e.clientY)
       if(handleRankingClick(e.clientX,e.clientY))return
       if(handleMerchantClick(e.clientX,e.clientY))return

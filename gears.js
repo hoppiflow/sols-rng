@@ -30,6 +30,8 @@ right('neuralyzer',9,'Neuralyzer','#cb66ff',850,70,{'@holo':1,chromatic:2,origin
 right('genesis',10,'Genesis Drive','#ceffff',1200,100,{'@neuralyzer':1,chromatic_genesis:1,matrix:2,chromatic:2,hypervolt:10,origin:10,virtual:30,bounded:200,aether:200,exotic:400,watt:2400,powered:4000})
 right('heavenly',11,'Heavenly Device','#ffdf94',1500,120,{'@genesis':1,archangel:1,prophecy:1,icarus:10,faith:15,hope:175,divinus_angel:600})
 right('singularity',12,'Singularity Device','#ffa952',2200,200,{'@catalyst':1,'@starshaper':1,'@galactic':1,'@gravity':1,'@solar':1,'@lunar':1,centurion:1,astronaut:1,vega:1,constella:10,pulsar:10,pleiades:15,starscourge_radiant:2,starscourge:25,galaxy:50,orion:100,starlight:6000,powered:12900,solar:20000,lunar:20000})
+right('frozen',0,'Frozen Glove','#94efff',150,50,{},'Exclusive')
+recipes.frozen.exclusive=true
 recipes.singularity.alias='Singularity Gauntlet'
 left('gem',1,'Gemstone Gauntlet','#ff9ee2',0,0,{topaz:1,ruby:1,emerald:1,sapphire:1,aquamarine:1,quartz:1},'Random +0–30% luck or speed every 10 rolls.')
 left('matter',2,'Dark Matter Device','#be82ff',0,0,{ink:1,glock:1,ash:1},'0.1% chance of 1 Point per bonus roll.')

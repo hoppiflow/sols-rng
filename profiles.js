@@ -25,7 +25,8 @@ const playerProfile=(()=>{
   }
   function stats(){
     const name=byId('nickname').value.trim().slice(0,16)||'Player'
-    return {name,seconds:Math.floor((elapsed+Math.max(0,Date.now()-lastTick))/1000),best,rolls:state.rolls}
+    const owned=Object.keys(state.inventory).filter(id=>state.inventory[id]>0&&challengeTier(id))
+    return {name,seconds:Math.floor((elapsed+Math.max(0,Date.now()-lastTick))/1000),best,rolls:state.rolls,caught:fishingData.caught,owned}
   }
   function checkpoint(){
     const saved=read(),now=Date.now(),token=identity()

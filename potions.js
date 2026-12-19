@@ -66,6 +66,8 @@ potion(45,'Raid Potion',1500,'#ff93b9',300,100)
 const potionIds=bottles.map((p,i)=>i).filter(i=>bottles[i].odds).sort((a,b)=>bottles[b].odds-bottles[a].odds)
 
 // One distribution per roll. The unused probability means no item.
+warp(46,'Icez Potion',0,10000,'#9afcff')
+const usablePotions=[...potionIds,46]
 function drawPotion(sample){
   for(const id of potionIds){
     sample-=1/bottles[id].odds
@@ -85,7 +87,7 @@ function collectPotion(id,count=1){
 let lastPotionTick=performance.now()
 function restorePotions(saved){
   if(!Array.isArray(saved))return
-  inventoryData.effects=saved.filter(e=>e&&potionIds.includes(e.id)&&Number.isFinite(e.left)&&e.left>0&&
+  inventoryData.effects=saved.filter(e=>e&&usablePotions.includes(e.id)&&Number.isFinite(e.left)&&e.left>0&&
     (!bottles[e.id].random||bottles[e.id].random[e.variant]))
 }
 function activatePotion(id,count){

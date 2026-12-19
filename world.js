@@ -118,7 +118,7 @@ function refreshWorld(){
   byId('vendor').textContent=timer+'   /   Ⓒ '+format(wallet.gold)+'   ◆ '+format(wallet.voids)
   byId('money').textContent='Ⓒ '+format(wallet.gold)
   byId('voids').textContent='◈ '+format(wallet.voids)
-  byId('essence').textContent='⬡ '+format(gear.base)
+  byId('essence').textContent='⬡ '+format(fishingData.points||0)
   tickPotions()
   byId('boosts').textContent=boostSummary()
   updateDay()

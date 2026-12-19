@@ -7,6 +7,7 @@ function crossBoundary(dx){
   player.y=canvas.height*.72
   clampPlayer()
   const button=byId('destination')
+  byId('beachShopBtn').hidden=area!=='cove'
   button.hidden=area==='town'
   button.textContent=area==='cove'?'Fish · Finn':'Stella · Cauldron'
   notifyPlayer(area==='town'?'Town':area==='cove'?'Finn’s Cove':'Stella’s Cave',area==='town'?'Welcome back':'Tap the NPC or press E')
@@ -30,7 +31,7 @@ const anglerPaths=[
  ['Luck','#d8a2ff','Rare +10%','Mutation +5 pp','Rare +20%','Mutation +3 pp','Rare +15%','Mutation +4 pp','Best of two'],
  ['Trade','#ffdc80','Price +10%','Price +5%','Mutants +15%','Price +10%','Mutants +20%','Price +15%','Sales ×1.25'],
  ['Experience','#ff9e84','XP +15%','XP +10%','Mutant XP +25%','XP +10%','Mutant XP +25%','XP +15%','XP ×1.5'],
- ['Harvest','#f79ac7','Double 10%','Double +3 pp','Coin bonus 5%','Double +4 pp','Coin bonus ×2','Double +5 pp','Triple 5%']
+ ['Harvest','#f79ac7','Double 10%','Double +3 pp','Bonus FP 5%','Double +4 pp','Bonus FP ×2','Double +5 pp','Triple 5%']
 ]
 function skillRank(i){
   let n=0
@@ -80,6 +81,11 @@ function openFishingSkills(){
   })
 }
 function initTravel(){
+  byId('destination').insertAdjacentHTML('afterend','<button class="frame" id="beachShopBtn" hidden>Beach Shop</button>')
+  byId('beachShopBtn').onclick=openBeachShop
+  document.body.insertAdjacentHTML('beforeend','<section class="panel-modal" id="beachShop"><div class="panel-header">Beach Shop<button aria-label="Close">×</button></div><strong id="beachBalance"></strong><small id="beachTimer"></small><div id="beachGoods"></div><small>Sell your catch at Finn’s pier for Fish Points. Potions go to Inventory.</small></section>')
+  byId('beachShop').querySelector('button').onclick=closeModals
+  setInterval(()=>{if(byId('beachShop').classList.contains('open'))updateBeachShop()},1000)
   byId('destination').onclick=()=>area==='cove'?openFishing():openCauldron()
   document.addEventListener('keydown',e=>{
     if(e.code==='KeyE'&&!e.repeat&&!cutscene&&area!=='town'&&!document.querySelector('.panel-modal.open')&&!e.target.matches('input,select,textarea'))byId('destination').click()

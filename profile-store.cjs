@@ -16,6 +16,9 @@ module.exports=function profileStore(rarity){
       catch{console.warn('Unreadable profile skipped')}
     }
   }
+  const challenge=['memory','neferkhaf','crimson_moon']
+  const challengePlus=['oppression','leviathan','oblivion']
+  const allowed=[...challenge,...challengePlus]
   let cached
   function save(row){
     if(dir!==':memory:'){
@@ -28,9 +31,11 @@ module.exports=function profileStore(rarity){
   }
   function leaders(){
     if(cached)return cached
-    const list=Array.from(rows.values(),({id,name,seconds,best,rolls=0})=>({id,name,seconds,best,rolls}))
+    const list=Array.from(rows.values(),({id,name,seconds,best,rolls=0,caught=0,owned=[]})=>({id,name,seconds,best,rolls,caught,owned}))
     const top=score=>list.filter(score).sort((a,b)=>score(b)-score(a)||a.id.localeCompare(b.id)).slice(0,50)
-    return cached=JSON.stringify({time:top(p=>p.seconds),best:top(p=>rarity.get(p.best)),rolls:top(p=>p.rolls)})
+    const owners=ids=>top(p=>p.owned.filter(id=>ids.includes(id)).length)
+    return cached=JSON.stringify({time:top(p=>p.seconds),best:top(p=>rarity.get(p.best)),rolls:top(p=>p.rolls),
+      fish:top(p=>p.caught),challenge:owners(challenge),challengePlus:owners(challengePlus)})
   }
   return async(req,res,route)=>{
     const end=(status,body)=>res.writeHead(status,{'Content-Type':'application/json'}).end(body)
@@ -53,20 +58,27 @@ module.exports=function profileStore(rarity){
     if(!prev&&rows.size>=50000)return end(503)
     const row=prev?{...prev}:{id,name:'Player',seconds:0,best:'',rolls:0}
     if(route==='/redeem'){
-      if(data.code!=='FREEOBLIVION'||!valid(data.request))return end(400)
+      const field=data.code==='FREEOBLIVION'?'claim':data.code==='HAPPIHI1234'?'iceClaim':null
+      if(!field||!valid(data.request))return end(400)
       // A retry after a lost response must reuse the very same receipt.
-      if(row.claim)return end(row.claim===key(data.request)?204:409)
-      if((row.rolls||0)<10000)return end(403)
-      row.claim=key(data.request)
+      if(row[field])return end(row[field]===key(data.request)?204:409)
+      if(field==='claim'&&(row.rolls||0)<10000)return end(403)
+      row[field]=key(data.request)
     }else{
-      const {name,seconds,best,rolls=0}=data
+      const {name,seconds,best,rolls=0,caught=0,owned=row.owned||[]}=data
+      if(!Number.isSafeInteger(caught)||caught<0||!Array.isArray(owned)||owned.length>allowed.length||
+        owned.some(id=>!allowed.includes(id)))return end(400)
       if(typeof name!=='string'||!Number.isSafeInteger(seconds)||seconds<0||seconds>315576000||
         !Number.isSafeInteger(rolls)||rolls<0||(best!==''&&!rarity.has(best)))return end(400)
       row.name=name.replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,16)||'Player'
       row.seconds=Math.max(seconds,row.seconds)
       row.rolls=Math.max(rolls,row.rolls||0)
+      row.caught=Math.max(caught,row.caught||0)
+      // Unlike records, ownership can go down after a removal or a craft.
+      row.owned=allowed.filter(id=>owned.includes(id))
       if((rarity.get(best)||0)>(rarity.get(row.best)||0))row.best=best
-      if(prev&&prev.name===row.name&&prev.seconds===row.seconds&&prev.best===row.best&&prev.rolls===row.rolls)return end(204)
+      if(prev&&prev.name===row.name&&prev.seconds===row.seconds&&prev.best===row.best&&prev.rolls===row.rolls&&
+        prev.caught===row.caught&&prev.owned?.join()===row.owned.join())return end(204)
     }
     try{save(row);return end(204)}catch{return end(503)}
   }

@@ -20,6 +20,7 @@ files.set('/settings.js','settings.js')
 for(const name of ['mobile-hud.css','mobile-panels.css','touch.css','touch.js'])files.set('/'+name,name)
 for(const name of ['gears.js','cutscenes.js','coins.js','coin-field.js','scenes.js','celestial.js','legends.js'])files.set('/'+name,name)
 const fields = new Map()
+files.set('/abyss.js','abyss.js')
 for(const name of ['travel.js','travel.css','cove.js','cave.js','cave.css','fishing.js','fishing.css'])files.set('/'+name,name)
 files.set('/void-art.js','void-art.js')
 files.set('/relic-art.js','relic-art.js')
@@ -108,7 +109,7 @@ http.createServer(async (req,res)=>{
         {
           if(typeof data.text!=='string')return finish(400)
           event.text=data.text.replace(/[\p{Cc}\p{Cf}]/gu,' ').trim()
-          if(!event.text||event.text.length>200||event.text.toUpperCase()==='FREEOBLIVION')return finish(400)
+          if(!event.text||event.text.length>200||['FREEOBLIVION','HAPPIHI1234'].includes(event.text.toUpperCase()))return finish(400)
         }
         if(Date.now()-client.lastChat<600)return finish(429)
         client.lastChat=Date.now()

@@ -155,18 +155,20 @@ function openChat(open){
 }
 byId('chatBtn').onclick=()=>openChat(byId('chat').hidden)
 let redeeming=false
-async function redeemOblivion(){
+async function redeemCode(code){
+  const ice=code==='HAPPIHI1234',flag=ice?'iceClaim':'freeOblivion',potion=ice?46:4
+  const reward=ice?'Icez Potion ×1 and Frozen Glove':'Oblivion Potion ×1'
   const tell=text=>showMessage({name:'System',text})
   const used='Already claimed on this profile.'
   const id=profileToken()
   if(!id)return tell('Enable browser storage to redeem codes.')
-  const key='orbit.FREEOBLIVION.'+id
-  const claimed=()=>localStorage.getItem(key)==='claimed'||JSON.parse(localStorage.getItem('orbit.v1'))?.inventoryData?.freeOblivion
+  const key='orbit.'+code+'.'+id
+  const claimed=()=>localStorage.getItem(key)==='claimed'||JSON.parse(localStorage.getItem('orbit.v1'))?.inventoryData?.[flag]
   if(redeeming)return
   redeeming=true
   try{
     if(claimed())return tell(used)
-    if(state.rolls<10000)return tell('FREEOBLIVION unlocks at 10,000 rolls. '+format(10000-state.rolls)+' to go.')
+    if(!ice&&state.rolls<10000)return tell('FREEOBLIVION unlocks at 10,000 rolls. '+format(10000-state.rolls)+' to go.')
     if(location.protocol==='file:')return tell('Open the online game to redeem this code.')
     let request=localStorage.getItem(key)
     if(!request){
@@ -177,21 +179,23 @@ async function redeemOblivion(){
     // Sync immediately so roll 10,000 counts before the next heartbeat.
     await playerProfile.publish()
     const r=await fetch('/redeem',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({token:id,code:'FREEOBLIVION',request}),signal:AbortSignal.timeout(12000)})
+      body:JSON.stringify({token:id,code,request}),signal:AbortSignal.timeout(12000)})
     if(r.status===409||claimed())return tell(used)
     if(r.status===403)return tell('10,000 rolls required. Wait for profile sync and try again.')
     if(r.status!==204||id!==profileToken())throw Error()
     if((lastProfile??null)!==localStorage.getItem('orbit.v1'))return tell('Save changed in another tab. Reload and retry.')
-    inventoryData.freeOblivion=true
-    inventoryData.potions[4]++
+    inventoryData[flag]=true
+    inventoryData.potions[potion]++
+    if(ice)gear.owned.frozen=1
     if(!saveGame()){
-      inventoryData.potions[4]--
-      delete inventoryData.freeOblivion
+      inventoryData.potions[potion]--
+      if(ice)delete gear.owned.frozen
+      delete inventoryData[flag]
       throw Error()
     }
     localStorage.setItem(key,'claimed')
-    tell('Code redeemed! Oblivion Potion ×1 added to Inventory.')
-    notifyPlayer('Code Redeemed','Oblivion Potion ×1')
+    tell('Code redeemed! '+reward+' added to Inventory.')
+    notifyPlayer('Code Redeemed',reward)
     if(byId('bag').classList.contains('open'))renderBag()
     refreshBar()
   }catch{tell('Could not confirm redemption. Check your connection and storage, then retry.')}
@@ -202,7 +206,8 @@ byId('chat').onsubmit=e=>{
   const text=byId('chatText').value.trim()
   if(!text)return
   byId('chatText').value=''
-  if(text.toUpperCase()==='FREEOBLIVION'){
+  if(['FREEOBLIVION','HAPPIHI1234'].includes(text.toUpperCase())){
+    const redeemOblivion=()=>redeemCode(text.toUpperCase())
     if(navigator.locks)navigator.locks.request('orbit.redeem',redeemOblivion)
     else redeemOblivion()
   }else if(token)postChat({text})

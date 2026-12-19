@@ -63,9 +63,10 @@ let lastProfile
 function saveGame(){
   try{
     // An older tab must not erase a reward just credited by another tab.
-    if(!inventoryData.freeOblivion){
+    if(!inventoryData.freeOblivion||!inventoryData.iceClaim){
       const current=localStorage.getItem('orbit.v1')
-      if(current&&current!==lastProfile&&JSON.parse(current).inventoryData?.freeOblivion){
+      const other=current&&current!==lastProfile&&JSON.parse(current).inventoryData
+      if(other&&['freeOblivion','iceClaim'].some(k=>other[k]&&!inventoryData[k])){
         byId('saveInfo').textContent='Another tab redeemed a code. Reload this tab to resume saving.'
         return false
       }
@@ -110,6 +111,7 @@ function ingredientName(id){
   return id.startsWith('@')?recipes[id.slice(1)].name:auraIndex.get(id).name
 }
 function canCraft(recipe,qty=1){
+  if(recipe.exclusive)return false
   const bank=autoCraft.deposits[recipe.id]
   return Number.isSafeInteger(qty)&&qty>0&&Object.entries(recipe.needs).every(([key,n])=>available(key)+(bank?.[key]||0)>=n*qty)
 }
@@ -165,6 +167,7 @@ function renderWorkshop(){
   const list=byId('recipes'),query=byId('gearSearch').value.trim(),filter=byId('gearFilter').value
   let shown=0
   for(const [id,g] of Object.entries(recipes)){
+    if(g.exclusive)continue
     let row=byId('item-'+id)
     const owned=id==='base'?gear.base:gear.owned[id]||0
     const visible=matchesGear(g,query)&&(!filter||(filter==='ready'?canCraft(g):filter==='owned'?owned>0:filter===(g.hand||'material')))

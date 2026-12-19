@@ -20,6 +20,7 @@ const grades=['#9660ff','#ee4651','#ffb43c','#c092ff','#63baff','#86f883']
 const inventoryData={locked:[],favorites:[],limit:8,seen:[],pending:null,effects:[],potions:Array(bottles.length).fill(0)}
 const format=n=>Number(n).toLocaleString('en-US')
 function restoreInventory(data){
+  if(data?.iceClaim===true)inventoryData.iceClaim=true
   if(!data)return
   if(data.freeOblivion===true)inventoryData.freeOblivion=true
   for(const key of ['locked','favorites'])inventoryData[key]=(data[key]||[]).filter(id=>state.inventory[id])
@@ -44,6 +45,20 @@ function auraFont(a){
   if(['hearts','petals','blackhole','spiral','wave','star'].includes(a.type))return 'bold italic 1.15em "Segoe Script",Georgia,serif'
   if(['fire','dark','bleed','spikes','lightning'].includes(a.type))return 'italic 1.1em Impact,Arial'
   return 'bold 1.12em Georgia,serif'
+}
+function challengeTier(id){
+  if(['memory','neferkhaf','crimson_moon'].includes(id))return 'Challenge'
+  if(['oppression','leviathan','oblivion'].includes(id))return 'Challenge+'
+  return ''
+}
+function awardLeviathan(){
+  const aura=auraIndex.get('leviathan')
+  if(!inventoryData.seen.includes(aura.id))inventoryData.seen.push(aura.id)
+  if(!state.inventory.leviathan&&usedSlots()>=inventoryData.limit)inventoryData.limit++
+  grantAura(aura,true,true)
+  updateHUD()
+  playerProfile.publish()
+  notifyPlayer('Challenge+','LEVIATHAN added to Aura Storage')
 }
 function auraWord(el,a){
   el.textContent=a.name
@@ -82,7 +97,7 @@ function renderInventory(){
     btn.className='frame tile'+(a===selected?' selected':'')
     const rank=styles.get(a).rank
     btn.style.setProperty('--c',['#9aa4aa','#7aff9e','#44cbff','#ab86ff','#ff3743','#fffffe'][rank])
-    btn.title=a.name+' · 1 in '+format(a.chance)
+    btn.title=a.name+' · '+(challengeTier(a.id)||'1 in '+format(a.chance))
     if(locked.includes(a.id))btn.innerHTML=icon('lock')
     const label=document.createElement('span')
     auraWord(label,a)
@@ -109,7 +124,7 @@ function renderInventory(){
     auraWord(word,a)
     name.append(word)
     const fav=favorites.includes(a.id)
-    info.innerHTML='<p>1 in '+format(a.chance)+'<br>Owned ×'+format(state.inventory[a.id])+(nativeBoost(a)>1?'<br>Biome boost ×'+nativeBoost(a):'')+'</p>'
+    info.innerHTML='<p>'+(challengeTier(a.id)||'1 in '+format(a.chance))+'<br>Owned ×'+format(state.inventory[a.id])+(nativeBoost(a)>1?'<br>Biome boost ×'+nativeBoost(a):'')+'</p>'
     if(a.source)info.firstChild.append(' · '+a.source)
     if(glitchExclusive.has(a.id))info.firstChild.append(' · Glitched only')
     const mark=document.createElement('button')
@@ -185,7 +200,7 @@ function useItems(i,count){
   usePotions([[i,count]])
 }
 function usePotions(batch){
-  if(!batch.length||batch.some(([i,n])=>!potionIds.includes(i)||!Number.isSafeInteger(n)||n<1||n>inventoryData.potions[i]))return false
+  if(!batch.length||batch.some(([i,n])=>!usablePotions.includes(i)||!Number.isSafeInteger(n)||n<1||n>inventoryData.potions[i]))return false
   for(const [i,n] of batch){
     inventoryData.potions[i]-=n
     activatePotion(i,n)
@@ -206,7 +221,7 @@ function openPotionMix(){
     max.disabled=!selected.length
     return selected
   }
-  for(const i of [...potionIds].reverse()){
+  for(const i of [...usablePotions].reverse()){
     const owned=inventoryData.potions[i]
     if(!owned)continue
     const row=document.createElement('div')
@@ -254,7 +269,7 @@ function renderBag(){
   if(bagTab==='gears'){
     for(const [id,g] of Object.entries(recipes))if(g.hand)entries.push({id,name:g.name,color:g.color,type:hands[g.hand]+' Hand',count:gear.owned[id]||0,symbol:'glove',info:(g.tier?'Tier '+g.tier+' · ':'')+gearInfo(g)})
   }else{
-    for(const i of potionIds)entries.push({id:'p'+i,type:'Potion',name:bottles[i].name,color:bottles[i].color||tones[i],count:inventoryData.potions[i],info:bottles[i].desc+"<br>Drop odds · 1 in "+format(bottles[i].odds)+" per roll",symbol:'potion',i})
+    for(const i of usablePotions)entries.push({id:'p'+i,type:'Potion',name:bottles[i].name,color:bottles[i].color||tones[i],count:inventoryData.potions[i],info:bottles[i].desc+(bottles[i].odds?"<br>Drop odds · 1 in "+format(bottles[i].odds)+" per roll":"<br>Exclusive"),symbol:'potion',i})
     entries.push({id:'catalyst',type:'Material',name:'Singularity Catalyst',color:'#ffbb58',count:gear.owned.catalyst||0,info:'Used to craft the Singularity Device.',symbol:'crystal'},
       {id:'base',type:'Material',name:'Gear Basing',color:tones[1],count:gear.base,info:'Used for crafting gloves at Jake’s Workshop.',symbol:'crystal'},
       {id:'voids',type:'Currency',name:'Void Coin',color:tones[3],count:wallet.voids,info:'Trade with Jester.',symbol:'coin'},
@@ -322,7 +337,7 @@ function revealAura(a,rolling,skipped=false,deposited=false){
   title.removeAttribute('style')
   auraWord(title,a)
   title.style.fontSize='clamp(22px,3vw,49px)'
-  box.lastChild.textContent='1 in '+format(a.chance)
+  box.lastChild.textContent=challengeTier(a.id)||'1 in '+format(a.chance)
   clearTimeout(revealTimer)
   revealTimer=setTimeout(()=>box.hidden=true,920)
 }

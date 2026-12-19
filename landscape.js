@@ -1,5 +1,5 @@
 // The island is painted once per weather / light change, then reused behind the actors.
-const island=document.createElement('canvas')
+let islandPixels
 let lighting='NIGHTTIME',landscapeKey=''
 function updateDay(){
   const stamp=Math.floor((Date.now()+clockOffset)/1000)%600
@@ -10,19 +10,22 @@ function updateDay(){
 function drawLandscape(w,h,b){
   const key=[w,h,lighting,b.name].join()
   if(key!==landscapeKey){
-    island.width=w;island.height=h
-    paintIsland(island.getContext('2d'),b,lighting==='DAYTIME')
+    ctx.save()
+    ctx.fillStyle='#091326'
+    ctx.fillRect(0,0,w,h)
+    paintIsland(ctx,b,lighting==='DAYTIME')
+    ctx.restore()
+    islandPixels=ctx.getImageData(0,0,w,h)
     landscapeKey=key
-  }
-  ctx.drawImage(island,0,0)
+  }else ctx.putImageData(islandPixels,0,0)
 }
 function paintIsland(g,b,day){
   let seed=7249
   function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
   const snow=b.name==='Snowy'
-  const width=Math.max(island.width,island.height*1.35)
-  g.translate((island.width-width)/2,0)
-  g.scale(width/1600,island.height/900)
+  const width=Math.max(canvas.width,canvas.height*1.35)
+  g.translate((canvas.width-width)/2,0)
+  g.scale(width/1600,canvas.height/900)
   function box(x,y,w,h,fill){g.fillStyle=fill;g.fillRect(x,y,w,h)}
   function poly(fill,...xy){
     g.beginPath()
@@ -274,7 +277,7 @@ function drawWeather(name,w,h,t){
     for(let i=0;i<12;i++){
       const tick=Math.floor(t*4+i*.4),y=(i*173+tick*89)%887
       const x=(i*599+tick*241)%1500
-      g.drawImage(island,x*w/1600,y*h/900,w*.18,h*.013,x+Math.sin(tick)*35,y,288,12)
+      g.drawImage(canvas,x*w/1600,y*h/900,w*.18,h*.013,x+Math.sin(tick)*35,y,288,12)
       g.fillStyle=i%2?'#00ffeb75':'#ff187b85'
       g.fillRect(x,y,118,3)
       g.font='bold 14px monospace'

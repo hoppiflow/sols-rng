@@ -40,7 +40,7 @@ async function test(){
  console.log(await a(`(()=>{
  const frameBefore=previousFrame
  if(time<0||animationStep(frameBefore-650)!==0||previousFrame!==frameBefore)throw Error('animation clock moved backwards')
- if(featuredIds.length!==21||featuredIds.some(id=>!auraScenes[id]||!auraIndex.has(id)))throw Error('missing scene')
+ if(featuredIds.length!==22||featuredIds.some(id=>!auraScenes[id]||!auraIndex.has(id)))throw Error('missing scene')
  if(byId('adminModal')||byId('toggleAdminBtn')||typeof renderAdmin!=='undefined')throw Error('admin panel')
  if(state.rolls!==0||state.currentAura)throw Error('preview changed player')
  if(regularBiomes.includes(glitchIndex)||regularBiomes.includes(dreamIndex))throw Error('rare biome in regular rotation')
@@ -128,9 +128,9 @@ async function test(){
  useRecipe('base')
  if(gear.base!==1||available('common'))throw Error('base')
  togglePanel('shop')
- if(Object.values(recipes).filter(g=>g.hand==='right').length!==21||Object.values(recipes).filter(g=>g.hand==='left'&&g.tier).length!==9)throw Error('gear catalogue')
+ if(Object.values(recipes).filter(g=>g.hand==='right').length!==22||Object.values(recipes).filter(g=>g.hand==='left'&&g.tier).length!==9)throw Error('gear catalogue')
  for(const [id,g] of Object.entries(recipes)){
-   if(id==='base')continue
+   if(id==='base'||g.exclusive)continue
    for(const [k,n] of Object.entries(g.needs)){
      if(k==='base')gear.base=n
      else if(k.startsWith('@')){

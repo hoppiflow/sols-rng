@@ -1,23 +1,29 @@
-const fishingData={level:1,xp:0,rod:0,caught:0,skills:[],bag:[],seen:[]}
+const fishingData={level:1,xp:0,rod:0,caught:0,skills:[],bag:[],seen:[],points:0,kraken:0}
 const rodShop=[
   ['Bamboo Rod',1,0,'#e1c582'],['River Rod',2,100,'#9bffa2'],
   ['Coral Rod',4,420,'#ff9b88'],['Glacier Rod',6,980,'#81f1ff'],
   ['Lunar Rod',9,2100,'#b2b7ff'],['Abyssal Rod',12,4600,'#727fff'],
   ['Celestial Rod',15,8500,'#ffdb75'],['Singularity Road',18,16000,'#db87ff']
 ]
-// Name, ticket weight, gold, experience, scale color. Each has a luminous variant.
+// Name, ticket weight, Fish Points, experience, scale color.
 const fishTable=[
-  ['Silver Minnow',32,12,10,'#b2d8ea'],['Reed Carp',25,16,12,'#b5ebad'],
-  ['Amber Perch',18,23,16,'#ffc079'],['Sapphire Trout',12,35,20,'#5edaff'],
-  ['Moonfin',7,70,30,'#a9a8ff'],['Ghost Koi',3.6,130,44,'#ffffff'],
-  ['Royal Marlin',1.8,280,70,'#ffcb51'],['Rift Eel',.5,750,120,'#e08aff'],
-  ['Void Leviathan',.1,3000,250,'#ff72c3']
+  ['Silver Minnow',32,1,10,'#b2d8ea'],['Reed Carp',25,2,12,'#b5ebad'],
+  ['Amber Perch',18,3,16,'#ffc079'],['Sapphire Trout',12,5,20,'#5edaff'],
+  ['Moonfin',7,10,30,'#a9a8ff'],['Ghost Koi',3.6,18,44,'#ffffff'],
+  ['Royal Marlin',1.8,30,70,'#ffcb51'],['Rift Eel',.5,60,120,'#e08aff'],
+  ['Void Leviathan',.1,100,250,'#ff72c3']
 ]
+const beachGoods=[[10,3,1500,1],[0,1,3,100],[8,1,5000,1]]
+const fp=n=>format(n)+' FP'
 function restoreFishing(data){
   const count=n=>Number.isSafeInteger(n)&&n>=0?n:0
   fishingData.level=count(data?.level)||1
   fishingData.xp=count(data?.xp)
   fishingData.caught=count(data?.caught)
+  fishingData.points=count(data?.points)
+  fishingData.kraken=count(data?.kraken)
+  fishingData.shopPeriod=count(data?.shopPeriod)
+  fishingData.bought=beachGoods.map((_,i)=>count(data?.bought?.[i]))
   fishingData.rod=Math.min(rodShop.length-1,count(data?.rod))
   fishingData.skills=Array.isArray(data?.skills)?[...new Set(data.skills.filter(x=>typeof x==='string'))]:[]
   fishingData.bag=Array.from({length:fishTable.length*2},(_,i)=>count(data?.bag?.[i]))
@@ -26,9 +32,49 @@ function restoreFishing(data){
 function isFishingBusy(){
   return !!byId('fishing')?.classList.contains('open')
 }
+function openBeachShop(){
+  if(area!=='cove')return
+  if(!byId('beachShop').classList.contains('open'))togglePanel('beachShop')
+  updateBeachShop(true)
+}
+function updateBeachShop(force=false){
+  const f=fishingData
+  const now=Math.floor((Date.now()+clockOffset)/1000)
+  const period=Math.floor(now/10800)
+  if(f.shopPeriod<period){
+    f.bought.fill(0)
+    f.shopPeriod=period
+    force=true
+  }
+  const left=(f.shopPeriod+1)*10800-now
+  byId('beachTimer').textContent='Restocks every 3 hours · '+Math.floor(left/3600)+'h '+merchantTimer(left%3600)
+  if(!force)return
+  byId('beachBalance').textContent='Fish Points · '+fp(f.points)
+  const list=byId('beachGoods')
+  list.replaceChildren()
+  beachGoods.forEach(([id,count,cost,limit],i)=>{
+    const p=bottles[id]
+    list.insertAdjacentHTML('beforeend',`<div class="fishRow" style="color:${p.color}"><div>${p.name} ×${count}<small>${limit-f.bought[i]} / ${limit} left</small></div><button class="frame" ${f.bought[i]>=limit||f.points<cost?'disabled':''}>${fp(cost)}</button></div>`)
+    list.lastElementChild.querySelector('button').onclick=()=>{
+      if(area!=='cove'||period!==Math.floor((Date.now()+clockOffset)/10800000))return updateBeachShop(true)
+      if(f.bought[i]>=limit||f.points<cost)return
+      f.bought[i]++
+      f.points-=cost
+      collectPotion(id,count)
+      saveGame()
+      updateHUD()
+      updateBeachShop(true)
+    }
+  })
+}
 function openFishing(){
   if(!byId('fishing').classList.contains('open'))togglePanel('fishing')
   byId('fishTabs').firstElementChild.click()
+}
+function openWhirlpool(kind){
+  if(area!=='cove'||!['kraken','leviathan'].includes(kind)||!whirlpoolActive(kind))return
+  openFishing()
+  byId('fishCast').dispatchEvent(new CustomEvent('whirlpool',{detail:kind}))
 }
 function initFishing(){
   const f=fishingData
@@ -45,7 +91,7 @@ function initFishing(){
   const need=()=>f.level===1?30:40+12*f.level
   const gold=n=>'Ⓒ '+format(n)
   const price=i=>Math.round(fishTable[i>>1][2]*(i%2?4*fishingBonus().mutantPrice:1)*fishingBonus().price)
-  const total=()=>f.bag.reduce((sum,n,i)=>sum+n*price(i),0)
+  const total=()=>f.bag.reduce((sum,n,i)=>sum+n*price(i),250*f.kraken)
   // Upgrade i uses the regular variant of fish i-1. Keep luminous catches safe.
   const materials=[0,2,3,3,4,4,3,3]
   const canCraftRod=i=>i===f.rod+1&&f.level>=rodShop[i][1]&&wallet.gold>=rodShop[i][2]&&f.bag[(i-1)*2]>=materials[i]
@@ -62,7 +108,7 @@ function initFishing(){
     stop()
     tab=next
     Array.from(tabs.children).forEach((el,i)=>el.classList.toggle('active',i===tab))
-    byId('fishStats').innerHTML=`<b>Lv. ${f.level}</b><span>${f.xp} / ${need()} XP</span><strong>${gold(wallet.gold)}</strong>`
+    byId('fishStats').innerHTML=`<b>Lv. ${f.level}</b><span>${f.xp} / ${need()} XP</span><strong>${tab===1?gold(wallet.gold):fp(f.points)}</strong>`
     if(tab===1){
       body.innerHTML=rodShop.map(([name,level,cost,color],i)=>{
         const recipe=i>f.rod?'<small>'+fishTable[i-1][0]+' (regular) '+f.bag[(i-1)*2]+'/'+materials[i]+'</small>':''
@@ -78,17 +124,18 @@ function initFishing(){
         wallet.gold-=cost;f.rod=i;saveGame();refreshWorld();draw()
       })
     }else if(tab===2){
-      body.innerHTML=`<button class="frame fishAction" ${!total()?'disabled':''}>Sell all · ${gold(total())}</button>
+      body.innerHTML=`<button class="frame fishAction" ${!total()?'disabled':''}>Sell all · ${fp(total())}</button>
         <p>${format(f.caught)} caught · ${f.seen.filter(Boolean).length} / ${f.bag.length} discovered · ✦ Luminous ×4</p>`
       body.firstElementChild.onclick=()=>{
-        wallet.gold+=total();f.bag.fill(0);saveGame();refreshWorld();draw()
+        f.points+=total();f.kraken=0;f.bag.fill(0);saveGame();draw()
       }
       fishTable.forEach(([name,,, ,color],n)=>{
         const i=n*2
         body.insertAdjacentHTML('beforeend',`<div class="fishRow" style="color:${color}">${fishIcon(color)}
-          <div>${name}<small>${gold(price(i))} each · ${f.seen[i]?'✓':'–'} Regular · ${f.seen[i+1]?'✓':'–'} ✦</small></div>
+          <div>${name}<small>${fp(price(i))} each · ${f.seen[i]?'✓':'–'} Regular · ${f.seen[i+1]?'✓':'–'} ✦</small></div>
           <b>×${f.bag[i]} · ✦ ${f.bag[i+1]}</b></div>`)
       })
+      body.insertAdjacentHTML('beforeend',`<div class="fishRow" style="color:#ff879e">✦ <div>Kraken<small>250 FP each · Whirlpool</small></div><b>×${f.kraken}</b></div>`)
     }else{
       body.innerHTML=`<div id="fishSea">
         <b style="color:${rodShop[f.rod][3]}">${rodShop[f.rod][0]}</b>
@@ -98,6 +145,7 @@ function initFishing(){
         <button class="frame fishAction" id="fishCast">Cast line</button>
         <p>Keep the fish inside the green zone. Hold the button or Space to move right. Release to move left.</p>`
       const button=byId('fishCast')
+      button.addEventListener('whirlpool',e=>start(e.detail))
       button.onclick=()=>{if(!cast)start()}
       button.onpointerdown=e=>{
         if(!cast)return
@@ -107,7 +155,7 @@ function initFishing(){
       button.onpointerup=button.onpointercancel=button.onlostpointercapture=()=>{held=false}
     }
   }
-  function start(){
+  function start(kind=''){
     const perks=fishingBonus()
     const bonus=(1+f.rod*.2)*perks.rare
     const weights=fishTable.map((fish,i)=>fish[1]*(i>=4?bonus:1))
@@ -116,9 +164,11 @@ function initFishing(){
       return weights.findIndex(w=>(ticket-=w)<0)
     }
     const index=perks.reroll?Math.max(choose(),choose()):choose()
-    const width=Math.min(.85,(.31+f.rod*.012)*perks.zone)
-    cast={index,width,perks,phase:Math.random()*tau,elapsed:0,last:performance.now(),zone:.5,
-      progress:.45+perks.start,rescue:perks.rescue,wait:(.8+Math.random()*1.4)*perks.wait}
+    const tier=kind==='leviathan'?2:kind==='kraken'?1:0
+    const width=(.245+f.rod*.009)*perks.zone*[1,.74,.53][tier]
+    cast={index,width,perks,kind,tier,phase:Math.random()*tau,elapsed:0,last:performance.now(),zone:.5,
+      progress:.38+perks.start,rescue:perks.rescue,wait:(.8+Math.random()*1.4)*perks.wait}
+    if(kind)body.querySelector('#fishSea b').textContent=tier===2?'LEVIATHAN · Extreme':'KRAKEN · Hard'
     byId('fishCast').textContent='Waiting for a bite…'
     body.querySelector('[role=status]').textContent='Line cast'
     body.querySelector('#fishLane i').style.width=width*100+'%'
@@ -137,12 +187,12 @@ function initFishing(){
       body.querySelector('[role=status]').textContent='Hooked! Track the fish'
     }
     c.elapsed+=dt
-    const t=c.elapsed*(1.15+c.index*.11)*c.perks.fishSpeed
-    const target=.5+.3*Math.sin(t)+.12*Math.sin(2.4*t+c.phase)
-    c.zone=Math.min(1-c.width/2,Math.max(c.width/2,c.zone+(held?1:-1)*.81*dt))
+    const t=c.elapsed*[1.6+c.index*.09,2.4,2.72][c.tier]*c.perks.fishSpeed
+    const target=.5+.26*Math.sin(t)+.11*Math.sin(2.4*t+c.phase)+.055*Math.sin(4.1*t-c.phase)
+    c.zone=Math.min(1-c.width/2,Math.max(c.width/2,c.zone+(held?1:-1)*(.87+.09*c.tier)*dt))
     const inside=Math.abs(target-c.zone)<c.width/2
-    const gain=.28*(1+f.rod*.1)*c.perks.speed
-    c.progress+=dt*(inside?gain:-.18*c.perks.loss)
+    const gain=[.2,.11,.075][c.tier]*(1+f.rod*.1)*c.perks.speed
+    c.progress+=dt*(inside?gain:-(.22+.04*c.tier)*c.perks.loss)
     const lane=byId('fishLane')
     lane.firstElementChild.style.left=c.zone*100+'%'
     lane.lastElementChild.style.left=target*100+'%'
@@ -156,19 +206,28 @@ function initFishing(){
     }
   }
   function land(index){
+    if(cast.kind){
+      const leviathan=cast.kind==='leviathan'
+      if(!leviathan)f.kraken++
+      f.caught++
+      saveGame()
+      draw(0,leviathan?'Leviathan caught!':'Kraken caught · Sell for 250 FP')
+      if(leviathan)awardLeviathan()
+      return
+    }
     const perks=cast.perks
     const special=Math.random()<.03+perks.mutation
     const count=Math.random()<perks.triple?3:Math.random()<perks.double?2:1
     const id=index*2+Number(special)
     const [name,,,base]=fishTable[index]
     const xp=Math.round(base*perks.xp*(special?perks.mutantXp:1))*count
-    const coins=Math.random()<perks.coin?perks.coinAmount:0
-    wallet.gold+=coins
+    const points=Math.random()<perks.coin?perks.coinAmount:0
+    f.points+=points
     f.bag[id]+=count;f.seen[id]=true;f.caught+=count;f.xp+=xp
     const level=f.level
     while(f.xp>=need()){f.xp-=need();f.level++}
     saveGame()
-    draw(0,(special?'✦ ':'')+name+' ×'+count+' · +'+xp+' XP'+(coins?' · +'+gold(coins):'')+(level!==f.level?' · Level up!':''))
+    draw(0,(special?'✦ ':'')+name+' ×'+count+' · +'+xp+' XP'+(points?' · +'+fp(points):'')+(level!==f.level?' · Level up!':''))
   }
   Array.from(tabs.children).forEach((el,i)=>el.onclick=()=>{
     if(i===3){stop();openFishingSkills()}
