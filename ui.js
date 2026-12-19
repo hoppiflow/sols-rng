@@ -56,6 +56,7 @@ function awardLeviathan(){
   if(!inventoryData.seen.includes(aura.id))inventoryData.seen.push(aura.id)
   if(!state.inventory.leviathan&&usedSlots()>=inventoryData.limit)inventoryData.limit++
   grantAura(aura,true,true)
+  postChat({global:aura.id})
   updateHUD()
   playerProfile.publish()
   notifyPlayer('Challenge+','LEVIATHAN added to Aura Storage')
@@ -87,6 +88,8 @@ function renderInventory(){
   const shown=owned.filter(a=>(!favoritesOnly||favorites.includes(a.id))&&(a.name.toLowerCase().includes(q)||String(a.chance).includes(q)))
   shown.sort((a,b)=>sortName?a.name.localeCompare(b.name):b.chance-a.chance)
   if(reverseOrder)shown.reverse()
+  const priority=a=>({'Challenge+':2,Challenge:1})[challengeTier(a.id)]||0
+  shown.sort((a,b)=>priority(b)-priority(a))
   if(!shown.includes(selected)){
     selected=shown.includes(state.currentAura)?state.currentAura:shown[0]
     confirmRemoval=false
@@ -98,6 +101,7 @@ function renderInventory(){
     const rank=styles.get(a).rank
     btn.style.setProperty('--c',['#9aa4aa','#7aff9e','#44cbff','#ab86ff','#ff3743','#fffffe'][rank])
     btn.title=a.name+' · '+(challengeTier(a.id)||'1 in '+format(a.chance))
+    if(challengeTier(a.id))btn.dataset.challenge=challengeTier(a.id)
     if(locked.includes(a.id))btn.innerHTML=icon('lock')
     const label=document.createElement('span')
     auraWord(label,a)
