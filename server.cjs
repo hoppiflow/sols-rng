@@ -110,7 +110,7 @@ http.createServer(async (req,res)=>{
         {
           if(typeof data.text!=='string')return finish(400)
           event.text=data.text.replace(/[\p{Cc}\p{Cf}]/gu,' ').trim()
-          if(!event.text||event.text.length>200||['FREEOBLIVION','HAPPIHI1234'].includes(event.text.toUpperCase()))return finish(400)
+          if(!event.text||event.text.length>200||['FREEOBLIVION','HAPPIHI1234','WERTYHUESOS'].includes(event.text.toUpperCase()))return finish(400)
         }
         if(Date.now()-client.lastChat<600)return finish(429)
         client.lastChat=Date.now()
@@ -125,7 +125,7 @@ http.createServer(async (req,res)=>{
         typeof name!=='string'|| ![aura,left,right].every(validGear)) return finish(400)
       client.actor={id:client.id,x,y,size:[.65,1.35].includes(size)?size:1,name:name.replace(/[^\p{L}\p{N} _-]/gu,'').slice(0,16)||'Player',rolls:Number.isSafeInteger(rolls)&&rolls>=0?rolls:0,aura,left,right}
       client.last=Date.now()
-      if(Array.isArray(data.outfit)&&data.outfit.length===4&&data.outfit.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=(i?8:9)))client.actor.outfit=data.outfit
+      if(Array.isArray(data.outfit)&&data.outfit.length===4&&data.outfit.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=16&&(![9,10,12].includes(n)||i===0)&&(n!==13||i===2)))client.actor.outfit=data.outfit
       client.actor.area=['cove','cave'].includes(data.area)?data.area:'town'
       if(client.actor.area==='town'&&clients.has(req.headers['x-player'])&&Number.isFinite(width)&&Number.isFinite(height)){
         const coin=fields.get(client.room).collect(x,y,Math.max(300,width),Math.max(240,height))
