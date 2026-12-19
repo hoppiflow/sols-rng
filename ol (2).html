@@ -9,11 +9,15 @@
   <link rel="stylesheet" href="mobile-panels.css">
   <link rel="stylesheet" href="touch.css">
   <link rel="stylesheet" href="ranking.css">
+  <link rel="stylesheet" href="fishing.css">
+  <link rel="stylesheet" href="cave.css">
+  <link rel="stylesheet" href="travel.css">
 </head>
 <body>
   <canvas id="game"></canvas>
   <button hidden id="skipScene" class="frame" onclick="endCutscene()">Skip  ››</button>
   <div id="hud">
+    <button id="destination" class="frame" hidden></button>
     <div id="system">
       <button onclick="togglePanel('help')" title="Settings" data-icon="menu"></button>
       <button id="netBtn" onclick="togglePanel('online')" title="Multiplayer" data-icon="people"></button>
@@ -931,6 +935,9 @@
       }
       if(!catchingUp)updateCooldown()
       if(cutscene){drawCutscene(now);return}
+      if(area==='cove')drawCove()
+      else if(area==='cave')drawCave()
+      else {
       drawWorld()
       drawRankings()
       ctx.save()
@@ -939,17 +946,19 @@
       ctx.scale(stallScale,stallScale)
       drawJakeStall();
       ctx.restore()
+      }
       let dx = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
       let dy = (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0);
       const stick=touchMovement()
       dx+=stick.x
       dy+=stick.y
-      player.moving = (dx !== 0 || dy !== 0);
+      player.moving = (dx !== 0 || dy !== 0)&&!document.querySelector('.panel-modal.open');
       if (player.moving) {
         const len = Math.max(1,Math.hypot(dx,dy));
         player.x = Math.max(40, Math.min(canvas.width - 40, player.x + (dx / len) * player.speed*step));
         player.y = Math.max(90, Math.min(canvas.height - 90, player.y + (dy / len) * player.speed*step));
         player.walkTime += 0.03*step;
+        crossBoundary(dx)
       }
       state.shockwaves.forEach((sw, idx) => {
         sw.r += 7; sw.alpha -= 0.035;
@@ -958,10 +967,11 @@
         ctx.beginPath(); ctx.ellipse(sw.x, sw.y, sw.r, sw.r * 0.35, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
       });
 
-      drawCoins(now)
+      if(area==='town')drawCoins(now)
       drawPeers()
       drawActor(player.x,player.y,state.currentAura,player,gear)
       drawPickups(now)
+      drawDirections()
     }
   </script>
   <script src="gears.js"></script>
@@ -985,9 +995,15 @@
   <script src="touch.js"></script>
   <script src="profiles.js"></script>
   <script src="ranking.js"></script>
+  <script src="travel.js"></script>
+  <script src="cove.js"></script>
+  <script src="cave.js"></script>
+  <script src="fishing.js"></script>
   <script>
     canvas.onclick=e=>{
       if(cutscene)return
+      if(area==='cove')return handleCoveClick(e.clientX,e.clientY)
+      if(area==='cave')return handleCaveClick(e.clientX,e.clientY)
       if(handleRankingClick(e.clientX,e.clientY))return
       if(handleMerchantClick(e.clientX,e.clientY))return
       if(Math.abs(e.clientX-canvas.width*.245)<82 && Math.abs(e.clientY-canvas.height*.35+10)<65) togglePanel('shop')
@@ -999,6 +1015,9 @@
     updateRollLabel()
     initWorld()
     initUI()
+    initFishing()
+    initCave()
+    initTravel()
     initProfiles()
     initGlobalFeed()
     initRankings()

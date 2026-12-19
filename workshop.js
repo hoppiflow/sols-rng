@@ -70,7 +70,7 @@ function saveGame(){
         return false
       }
     }
-    const profile=JSON.stringify({gear,wallet,inventoryData,autoCraft,rolls:state.rolls,inventory:state.inventory,aura:state.currentAura?.id})
+    const profile=JSON.stringify({gear,wallet,inventoryData,autoCraft,fishing:fishingData,rolls:state.rolls,inventory:state.inventory,aura:state.currentAura?.id})
     localStorage.setItem('orbit.v1',profile)
     lastProfile=profile
     return true
@@ -83,6 +83,7 @@ function restoreGame(){
     if(!data) return
     const count=n=>Number.isSafeInteger(n)&&n>0?n:0
     restoreWallet(data.wallet)
+    if(data.fishing)restoreFishing(data.fishing)
     state.rolls=count(data.rolls)
     for(const a of AURAS) state.inventory[a.id]=count(data.inventory?.[a.id])
     restoreInventory(data.inventoryData)

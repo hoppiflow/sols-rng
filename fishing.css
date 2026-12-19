@@ -1,0 +1,45 @@
+#fishing {
+  width:min(492px,96vw);
+  background:linear-gradient(145deg,#102531fa,#030913f7 70%);
+  border-color:#82b5c3;
+}
+#fishStats,#fishTabs,.fishRow{display:flex;align-items:center;gap:7px}
+#fishStats{color:#93ebff;justify-content:space-between;font-size:14px;padding:4px}
+#fishStats strong{color:#ffe28c}
+#fishTabs button{flex:1;padding:6px;min-height:40px}
+#fishTabs .active{--c:#92efff;color:#b1f5ff;background-color:#16667277}
+#fishBody{overflow:auto;min-height:0;overscroll-behavior:contain}
+#fishBody p{margin:8px 4px 2px;text-align:center}
+.fishRow{padding:9px 3px;border-bottom:1px solid #85ddff33;font-size:14px}
+.fishRow svg{flex:none;width:36px;height:36px;filter:drop-shadow(0 0 6px currentColor)}
+.fishRow div{flex:1}
+.fishRow small{display:block}
+.fishRow button,.fishRow b{font-size:13px;min-width:80px;text-align:center}
+#fishSea{
+  padding:15px 12px;
+  background:radial-gradient(ellipse at 60% -30%,#66cfee66,transparent 65%),repeating-linear-gradient(111deg,#fff0 0 18px,#ffffff04 19px 30px),linear-gradient(#177081,#073247 46%,#040c21);
+  border-top:2px solid #a9fbff;
+  color:#e4fffa;text-align:center;
+}
+#fishLane{position:relative;margin:20px 6px 6px;height:48px;background:#02082199;border:1px solid #8ceaf57a}
+#fishLane>*{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+#fishLane i{height:100%;width:31%;background:#20e59666;border-inline:2px solid #a8ffe1;box-shadow:inset 0 0 16px #2bffb43d}
+#fishLane.miss i{background:#20e59633}
+#fishLane svg{width:37px;height:27px;filter:drop-shadow(0 0 5px #f99512)}
+#fishSea progress{width:96%;accent-color:#54ffb0;height:12px;margin-bottom:10px}
+#fishing .fishAction{width:100%;margin-top:8px;min-height:46px;color:#acffe5;--c:#5effc3;background-color:#0a443f}
+#fishing #fishCast{touch-action:none;-webkit-touch-callout:none;user-select:none}
+#fishCast:active{filter:brightness(1.7)}
+@media(max-width:390px){
+  #fishing #fishTabs button,#fishing .fishRow button{padding:4px}
+  #fishStats,.fishRow,#fishTabs button,.fishRow small{font-size:12px}
+  .fishRow svg{width:25px;height:25px}
+}
+@media(max-height:500px){
+  #fishing{gap:3px}
+  #fishSea{padding:4px}
+  #fishLane{margin:5px 8px;height:33px}
+  #fishSea progress{margin-bottom:2px}
+  #fishSea>b{display:none}
+  #fishBody p{font-size:12px;margin-top:3px}
+}

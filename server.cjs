@@ -20,6 +20,7 @@ files.set('/settings.js','settings.js')
 for(const name of ['mobile-hud.css','mobile-panels.css','touch.css','touch.js'])files.set('/'+name,name)
 for(const name of ['gears.js','cutscenes.js','coins.js','coin-field.js','scenes.js','celestial.js','legends.js'])files.set('/'+name,name)
 const fields = new Map()
+for(const name of ['travel.js','travel.css','cove.js','cave.js','cave.css','fishing.js','fishing.css'])files.set('/'+name,name)
 files.set('/void-art.js','void-art.js')
 files.set('/relic-art.js','relic-art.js')
 for(const name of ['profiles.js','ranking.js','ranking.css'])files.set('/'+name,name)
@@ -122,7 +123,8 @@ http.createServer(async (req,res)=>{
         typeof name!=='string'|| ![aura,left,right].every(validGear)) return finish(400)
       client.actor={id:client.id,x,y,size:[.65,1.35].includes(size)?size:1,name:name.replace(/[^\p{L}\p{N} _-]/gu,'').slice(0,16)||'Player',rolls:Number.isSafeInteger(rolls)&&rolls>=0?rolls:0,aura,left,right}
       client.last=Date.now()
-      if(clients.has(req.headers['x-player'])&&Number.isFinite(width)&&Number.isFinite(height)){
+      client.actor.area=['cove','cave'].includes(data.area)?data.area:'town'
+      if(client.actor.area==='town'&&clients.has(req.headers['x-player'])&&Number.isFinite(width)&&Number.isFinite(height)){
         const coin=fields.get(client.room).collect(x,y,Math.max(300,width),Math.max(240,height))
         if(coin)client.res.write('event: pickup\ndata: '+JSON.stringify(coin)+'\n\n')
       }

@@ -427,6 +427,29 @@ async function test(){
  assert.equal(duplicate.status,409)
  assert((await (await fetch(url+'leaders')).json()).rolls[0].rolls>0)
  assert(!(await (await fetch(url+'leaders')).text()).includes(secret))
+ assert(await offline(`(()=>{
+   endCutscene();closeModals()
+   player.x=40;crossBoundary(-1)
+   if(area!=='cove')return false
+   byId('destination').click()
+   if(!isFishingBusy())return false
+   fishingData.caught=1;fishingData.level=42
+   openFishingSkills()
+   for(let i=0;i<42;i++)byId('anglerTree').querySelector('button:enabled').click()
+   if(skillPoints()||!fishingBonus().reroll||!fishingBonus().rescue)return false
+   closeModals()
+   for(let i=0;i<2;i++){player.x=canvas.width-40;crossBoundary(1)}
+   if(area!=='cave')return false
+   openCauldron()
+   state.currentAura=null;state.inventory.celestial=state.inventory.exotic=1
+   inventoryData.potions.fill(0);inventoryData.potions[0]=60
+   for(const i of [9,35,36])inventoryData.potions[i]=1
+   inventoryData.locked=['celestial']
+   if(brewPotion(0)||inventoryData.potions[0]!==60)return false
+   inventoryData.locked=[]
+   brewPotion(0);brewPotion(1)
+   return inventoryData.potions[8]===1&&inventoryData.potions[10]===1&&!inventoryData.potions[0]&&JSON.parse(localStorage.getItem('orbit.v1')).fishing.skills.length===42
+ })()`))
  assert(!errors.length)
  console.log('PASS')
 }

@@ -1,0 +1,14 @@
+#cauldron{background:#050a1af7;border-color:#85efd9;z-index:8}
+#cauldron nav{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#cauldron nav button,#brewBtn{min-height:44px}
+#cauldron nav button.active,#brewBtn{color:var(--brew);--c:var(--brew);background-color:#141931}
+#brewDesc,#brewResult{text-align:center;color:var(--brew);line-height:1.5}
+#brewNeeds li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0}
+#brewNeeds li+li{border-top:1px solid #90abdc30}
+#brewNeeds b{white-space:nowrap}
+#brewNeeds .missing{color:#ffa792}
+#brewNeeds .enough,#brewResult{color:#8efed2}
+@media(max-width:480px),(max-height:480px){
+  #cauldron{font-size:13px}
+  #brewNeeds li{padding:6px 0}
+}

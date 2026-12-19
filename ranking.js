@@ -3,6 +3,14 @@ const rankTitles=['Playtime','Best Aura','Rolls']
 const rankColors=['#78e9ff','#ffdb81','#bc9aff']
 let rankData,rankTab=0,rankLoading=false,rankOffline=false
 const updates=[{
+  title:'Finn’s Cove & Stella’s Cave',
+  changes:[
+    'Walk left from town to reach the beach. Meet Finn, cast your line, reel in fish and sell your catch.',
+    'Keep regular fish for rod crafting. Upgrade with gold and catches up to Singularity Road. Spend points across six branches with 42 skills.',
+    'Walk right from town to find Stella. Craft a Heavenly Potion with 1 Celestial, 1 Exotic and 10 Lucky Potions.',
+    'Combine one Godly Potion each of Zeus, Poseidon and Hades with 50 Lucky Potions for a Godlike Potion.'
+  ]
+},{
   title:'Aura Reworks & Roll Rankings',
   changes:[
     'Oblivion, Memory, Neferkhaf and Fragments of the Crimson Moon have new visual effects.',
