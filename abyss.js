@@ -1,7 +1,7 @@
 // A cove event remains fishable for ninety seconds, even after the first cast.
 const abyssEvents={
   kraken:{title:'Kraken',color:'#f893ff',x:.18,y:.437,odds:.001,end:0},
-  leviathan:{title:'Leviathan',color:'#61fffc',x:.813,y:.32,odds:.00001,end:0}
+  leviathan:{title:'Leviathan',color:'#61fffc',x:.813,y:.32,odds:.00005,end:0}
 }
 function whirlpoolActive(kind){
   return area==='cove'&&performance.now()<abyssEvents[kind]?.end
