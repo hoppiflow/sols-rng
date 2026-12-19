@@ -9,7 +9,7 @@ for(const name of ['wardrobe.js','wardrobe.css'])files.set('/'+name,name)
 const announcements=new Set()
 const lastGlobal=new Map()
 const {bindProfile}=require('./identity.cjs')
-const globalIds=new Set()
+const globalIds=new Set(['memory','neferkhaf','crimson_moon','oppression','leviathan','oblivion'])
 const rarity=new Map()
 const catalog=fs.readFileSync(require('node:path').join(__dirname,'ol (2).html'),'utf8')
 for(const [,id,odds] of catalog.matchAll(/\bid:\s*'([a-z0-9_]+)',\s*name:\s*'[^\n]*?',\s*chance:\s*([\d_]+)/g)){
@@ -125,7 +125,7 @@ http.createServer(async (req,res)=>{
         typeof name!=='string'|| ![aura,left,right].every(validGear)) return finish(400)
       client.actor={id:client.id,x,y,size:[.65,1.35].includes(size)?size:1,name:name.replace(/[^\p{L}\p{N} _-]/gu,'').slice(0,16)||'Player',rolls:Number.isSafeInteger(rolls)&&rolls>=0?rolls:0,aura,left,right}
       client.last=Date.now()
-      if(Array.isArray(data.outfit)&&data.outfit.length===4&&data.outfit.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=16&&(![9,10,12].includes(n)||i===0)&&(n!==13||i===2)))client.actor.outfit=data.outfit
+      if(Array.isArray(data.outfit)&&data.outfit.length===4&&data.outfit.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=18&&(![9,10,12].includes(n)||i===0)&&(![13,17].includes(n)||i===2)&&(n!==18||i===1)))client.actor.outfit=data.outfit
       client.actor.area=['cove','cave'].includes(data.area)?data.area:'town'
       if(client.actor.area==='town'&&clients.has(req.headers['x-player'])&&Number.isFinite(width)&&Number.isFinite(height)){
         const coin=fields.get(client.room).collect(x,y,Math.max(300,width),Math.max(240,height))
