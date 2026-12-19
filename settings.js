@@ -1,8 +1,8 @@
 const prefs={autoEquip:true,equipLimit:1,skipLow:true,sceneLimit:1000,buffs:true,warnFull:true,playNew:true,skipAll:false,filter:{}}
 function shouldPlayScene(a,fresh){
-  if(prefs.skipAll||a.chance<1000||prefs.filter[a.id]==='Skip')return false
-  if(prefs.skipLow&&a.chance<prefs.sceneLimit)return false
-  return !fresh||prefs.playNew
+  if(prefs.skipAll||prefs.filter[a.id]==='Skip')return false
+  if(fresh&&prefs.playNew)return true
+  return a.chance>=1000&&(!prefs.skipLow||a.chance>=prefs.sceneLimit)
 }
 function savePreferences(){
   try{localStorage.setItem('orbit.settings',JSON.stringify(prefs))}catch{}
