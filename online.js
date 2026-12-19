@@ -114,7 +114,8 @@ function showMessage({name,text,global}){
   const log=byId('messages'),row=document.createElement('div'),label=document.createElement('b')
   const aura=auraIndex.get(global)
   label.textContent=aura?'[GLOBAL] ':name+'  '
-  row.append(label,document.createTextNode(aura?name+' rolled '+aura.name+' · 1 in '+format(aura.chance):text))
+  const verb=global==='leviathan'?' caught ':' rolled '
+  row.append(label,document.createTextNode(aura?name+verb+aura.name+' · '+(challengeTier(global)||'1 in '+format(aura.chance)):text))
   if(aura){
     row.className='global'
     if(byId('chat').hidden)notifyPlayer('Global',row.textContent.slice(9))
