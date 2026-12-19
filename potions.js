@@ -185,16 +185,62 @@ function potionAura(){
     if((e.id===42||e.id===43)&&Math.random()<(e.id===43 ? .01:.001))return auraIndex.get('crimson_moon')
   }
 }
-function boostSummary(){
-  if(!prefs.buffs)return 'Potions paused'
-  const active=activeEffects()
-  const lines=active.map(e=>{
-    const p=bottles[e.id],seconds=Math.ceil(e.left/1000)
-    const suffix=p.random?' ('+p.random[e.variant].join('% / ')+'%)':''
-    return p.name+suffix+' · '+(p.seconds?merchantTimer(seconds):format(e.left)+' rolls')
+function buffTime(ms){
+  const t=Math.ceil(ms/1000),days=Math.floor(t/86400),hours=Math.floor(t/3600)%24
+  const pad=n=>String(n).padStart(2,'0')
+  return days?days+'d '+pad(hours)+':'+pad(Math.floor(t/60)%60):
+    hours?hours+':'+pad(Math.floor(t/60)%60)+':'+pad(t%60):merchantTimer(t)
+}
+function renderBoosts(){
+  const row=byId('boosts'),active=activeEffects()
+  let tip=byId('buffTip')
+  if(!tip){
+    tip=document.createElement('div')
+    tip.id='buffTip';tip.className='frame';tip.hidden=true
+    tip.innerHTML='<strong></strong><span></span>'
+    document.body.append(tip)
+    row.onscroll=()=>tip.hidden=true
+    document.addEventListener('pointerdown',e=>{if(!row.contains(e.target))tip.hidden=true})
+  }
+  const items=inventoryData.effects.map(e=>{
+    const p=bottles[e.id],stats=p.random?.[e.variant]
+    const desc=stats?stats.map((n,i)=>(n>0?'+':'')+n+(i?'% Roll Speed':'% Luck')).join(' · '):p.desc
+    const symbol=p.rolls?'»':p.random?'?':p.size?'↕':p.power?'✦':p.speed&&!p.luck?'ϟ':p.speed?'✧':'♣'
+    return {name:p.name,color:p.color,symbol,desc,status:!prefs.buffs?'Paused':active.includes(e)?'':'Queued',
+      count:p.seconds?buffTime(e.left):'×'+format(e.left)}
   })
-  const waiting=inventoryData.effects.length-active.length
-  if(waiting)lines.push(waiting+' queued')
-  for(const k of ['lucky','fast','oblivion','large','tiny'])if(wallet[k])lines.push('Legacy '+k+' · '+wallet[k])
-  return lines.join('\n')
+  const legacy={lucky:'×2 luck',fast:'+50% Roll Speed',oblivion:'×1,000 luck',large:'×1.35 size',tiny:'×0.65 size'}
+  for(const k in legacy)if(wallet[k])items.push({name:'Legacy '+k,desc:legacy[k],symbol:'✧',color:'#baf',count:'×'+wallet[k],status:prefs.buffs?'':'Paused'})
+  while(row.children.length>items.length)row.lastChild.remove()
+  if(!tip.hidden&&!row.contains(tip.anchorButton))tip.hidden=true
+  items.forEach((item,i)=>{
+    let btn=row.children[i]
+    if(!btn){
+      btn=document.createElement('button');btn.className='frame'
+      btn.innerHTML='<b></b><small></small>'
+      btn.onmouseenter=btn.onfocus=btn.onclick=()=>{
+        tip.anchorButton=btn
+        tip.firstChild.textContent=btn.dataset.name
+        tip.lastChild.textContent=btn.dataset.desc
+        tip.hidden=false
+        const r=btn.getBoundingClientRect()
+        tip.style.left=Math.max(4,Math.min(innerWidth-tip.offsetWidth-4,r.left+r.width/2-tip.offsetWidth/2))+'px'
+        tip.style.top=Math.max(4,r.top-tip.offsetHeight-6)+'px'
+      }
+      btn.onmouseleave=btn.onblur=()=>{if(tip.anchorButton===btn)tip.hidden=true}
+      row.append(btn)
+    }
+    const desc=(item.status?item.status+' · ':'')+item.desc
+    if(btn.dataset.name!==item.name||btn.dataset.desc!==desc){
+      if(tip.anchorButton===btn)tip.hidden=true
+      btn.dataset.name=item.name;btn.dataset.desc=desc
+      btn.classList.toggle('waiting',!!item.status)
+      btn.style.setProperty('--glow',item.color)
+      btn.firstChild.textContent=item.symbol
+    }
+    if(btn.lastChild.textContent!==item.count){
+      btn.lastChild.textContent=item.count
+    }
+    btn.setAttribute('aria-label',item.name+' '+item.count+' '+desc)
+  })
 }
