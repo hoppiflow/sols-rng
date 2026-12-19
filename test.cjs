@@ -109,9 +109,12 @@ async function test(){
  if(probability<.088||probability>.091||drawPotion(.99)!==-1)throw Error('drop frequency')
  const rare=auraIndex.get('overture')
  prefs.sceneLimit=rare.chance+1
- if(shouldPlayScene(rare,true)||shouldPlayScene(rare,false))throw Error('threshold')
+ if(!shouldPlayScene(rare,true)||shouldPlayScene(rare,false))throw Error('first discovery')
+ byId('playNew').click()
+ if(shouldPlayScene(rare,true))throw Error('threshold')
  prefs.sceneLimit=rare.chance
  if(!shouldPlayScene(rare,true))throw Error('boundary')
+ byId('playNew').click()
  byId('skipAll').click()
  if(shouldPlayScene(rare,true)||shouldPlayScene(rare,false))throw Error('skip all')
  byId('skipAll').click()
