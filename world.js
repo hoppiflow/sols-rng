@@ -120,7 +120,7 @@ function refreshWorld(){
   byId('voids').textContent='◈ '+format(wallet.voids)
   byId('essence').textContent='⬡ '+format(fishingData.points||0)
   tickPotions()
-  byId('boosts').textContent=boostSummary()
+  renderBoosts()
   updateDay()
   byId('region').textContent=b.name+'  ·  '+(b.mult===1?'Base odds':'Boost ×'+b.mult+' for')
   byId('native').textContent=world.index===dreamIndex?'Dreamspace · 1 in 1,000,000 every second · 192s':b.ids.map(id=>auraIndex.get(id).name).join('  ·  ')
