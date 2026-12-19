@@ -71,7 +71,7 @@ function saveGame(){
         return false
       }
     }
-    const profile=JSON.stringify({gear,wallet,wardrobe,inventoryData,autoCraft,fishing:fishingData,rolls:state.rolls,inventory:state.inventory,aura:state.currentAura?.id})
+    const profile=JSON.stringify({goldReset1:true,gear,wallet,wardrobe,inventoryData,autoCraft,fishing:fishingData,rolls:state.rolls,inventory:state.inventory,aura:state.currentAura?.id})
     localStorage.setItem('orbit.v1',profile)
     lastProfile=profile
     return true
@@ -81,7 +81,26 @@ function restoreGame(){
   try{
     lastProfile=localStorage.getItem('orbit.v1')
     const data=JSON.parse(lastProfile)
-    if(!data) return
+    if(!data){
+      // Some existing players have a profile but have never rolled.
+      if(localStorage.getItem('orbit.profile.v1'))inventoryData.potions[11]+=3
+      if(saveGame()&&inventoryData.potions[11])notifyPlayer('Gold reset','Warp Potion ×3 added to Inventory')
+      return
+    }
+    if(!data.goldReset1){
+      // Commit the balance, reward and marker in the same localStorage write.
+      data.wallet??={}
+      data.wallet.gold=0
+      data.inventoryData??={}
+      data.inventoryData.potions??=[]
+      const previous=data.inventoryData.potions[11]
+      data.inventoryData.potions[11]=(Number.isSafeInteger(previous)?previous:0)+3
+      data.goldReset1=true
+      const migrated=JSON.stringify(data)
+      localStorage.setItem('orbit.v1',migrated)
+      lastProfile=migrated
+      notifyPlayer('Gold reset','Warp Potion ×3 added to Inventory')
+    }
     const count=n=>Number.isSafeInteger(n)&&n>0?n:0
     restoreWallet(data.wallet)
     restoreWardrobe(data.wardrobe)
