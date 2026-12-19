@@ -16,7 +16,7 @@ const updates=[{
     'Open either board near the snowy hill to compare playtime and best auras across rooms. Playtime tracking starts with this update.',
     'Your profile stays in this browser. Change your display name in Multiplayer. Returning players sync their records with the server.',
     'Potions bought from Mari and Jester now go to Inventory. Use them whenever you need the boost.',
-    'Type FREEOBLIVION in chat to claim one Oblivion Potion once per profile.'
+    'At 10,000 rolls, type FREEOBLIVION in chat to claim one Oblivion Potion once per profile.'
   ]
 }]
 function rankValue(row,i,short=false){

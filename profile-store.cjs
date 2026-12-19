@@ -56,6 +56,7 @@ module.exports=function profileStore(rarity){
       if(data.code!=='FREEOBLIVION'||!valid(data.request))return end(400)
       // A retry after a lost response must reuse the very same receipt.
       if(row.claim)return end(row.claim===key(data.request)?204:409)
+      if((row.rolls||0)<10000)return end(403)
       row.claim=key(data.request)
     }else{
       const {name,seconds,best,rolls=0}=data

@@ -165,6 +165,7 @@ async function redeemOblivion(){
   redeeming=true
   try{
     if(claimed())return tell(used)
+    if(state.rolls<10000)return tell('FREEOBLIVION unlocks at 10,000 rolls. '+format(10000-state.rolls)+' to go.')
     if(location.protocol==='file:')return tell('Open the online game to redeem this code.')
     let request=localStorage.getItem(key)
     if(!request){
@@ -172,9 +173,12 @@ async function redeemOblivion(){
       localStorage.setItem(key,request)
     }
     await ensureIdentity()
+    // Sync immediately so roll 10,000 counts before the next heartbeat.
+    await playerProfile.publish()
     const r=await fetch('/redeem',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({token:id,code:'FREEOBLIVION',request}),signal:AbortSignal.timeout(12000)})
     if(r.status===409||claimed())return tell(used)
+    if(r.status===403)return tell('10,000 rolls required. Wait for profile sync and try again.')
     if(r.status!==204||id!==profileToken())throw Error()
     if((lastProfile??null)!==localStorage.getItem('orbit.v1'))return tell('Save changed in another tab. Reload and retry.')
     inventoryData.freeOblivion=true

@@ -85,7 +85,7 @@ const playerProfile=(()=>{
     if(!response.ok)throw Error('Leaderboard unavailable')
     return response.json()
   }
-  return {init,stats,leaders,token:identity,roll:a=>{if(consider(a.id))publish()}}
+  return {init,stats,leaders,publish,token:identity,roll:a=>{if(consider(a.id))publish()}}
 })()
 function initProfiles(){playerProfile.init()}
 function profileToken(){return playerProfile.token()}

@@ -377,6 +377,13 @@ async function test(){
  assert(await promo("byId('messages').querySelectorAll('.global').length===1"))
  const before=await promo("inventoryData.potions[4]")
  const submit="openChat(true);byId('chatText').value='FREEOBLIVION';byId('chatSend').click()"
+ await promo('state.rolls=9999;'+submit)
+ await wait(400)
+ assert(await promo("byId('messages').textContent.includes('10,000 rolls')&&!inventoryData.freeOblivion"))
+ assert.equal(await promo('inventoryData.potions[4]'),before)
+ const early=await fetch(url+'redeem',{method:'POST',headers:{'Content-Type':'application/json',Cookie:'orbit_session='+await promo('profileToken()')},body:JSON.stringify({token:await promo('profileToken()'),code:'FREEOBLIVION',rolls:10000,request:'a'.repeat(64)})})
+ assert.equal(early.status,403)
+ await promo('state.rolls=10000')
  await promo(submit+';'+submit)
  for(let n=0;n<30&&!await promo('inventoryData.freeOblivion');n++)await wait(100)
  assert.equal(await promo('inventoryData.potions[4]'),before+1)
