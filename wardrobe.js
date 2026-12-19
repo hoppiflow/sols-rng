@@ -10,14 +10,34 @@ const collections=[
   ['Moon Ninja','#263852','#a1bfff','#11192d'],
   ['Warp Marine','#36584a','#ffc35b','#192e2a'],
   ['Arcade Phantom','#101727','#20f5df','#176475'],
-  ['Whiteout','#ffffff','#fff1ad','#67717b']
+  ['Whiteout','#ffffff','#fff1ad','#67717b'],
+  ['Sky Seraph','#f8fbff','#ffe768','#2761d3'],
+  ['Web Slinger','#c62133','#fffafa','#14447d'],
+  ['Palm Island','#143669','#26d4cf','#007768'],
+  ['Lone Wolf','#9698a0','#dddde4','#494450'],
+  ['Acorn Scout','#a9481c','#ffab49','#552218'],
+  ['Ink Pup','#cdd6d8','#ff7474','#181923'],
+  ['Midnight Maid','#191823','#ffffff','#888aa3']
 ]
+const fitsSlot=(s,id)=>Number.isInteger(id)&&id>0&&id<collections.length&&
+  (![9,10,12].includes(id)||s===0)&&(id!==13||s===2)
+function claimSeraph(){
+  const key='010'
+  if(wardrobe.owned.includes(key))return notifyPlayer('Wardrobe','Sky Seraph already owned.')
+  wardrobe.owned.push(key)
+  if(!saveGame()){
+    wardrobe.owned.pop()
+    return notifyPlayer('Wardrobe','Could not save. Please retry.')
+  }
+  notifyPlayer('Code Redeemed','Sky Seraph unlocked · Wardrobe / Helmet')
+  if(byId('closet').classList.contains('open'))renderWardrobe()
+}
 function restoreWardrobe(data){
   if(!Array.isArray(data?.owned))return
-  wardrobe.owned=[...new Set(data.owned.filter(key=>typeof key==='string'&&/^(0[1-9]|[1-3][1-8])$/.test(key)))]
+  wardrobe.owned=[...new Set(data.owned.filter(key=>typeof key==='string'&&/^[0-3][1-9]\d?$/.test(key)&&fitsSlot(+key[0],+key.slice(1))))]
   wardrobe.worn=wearSlots.map((_,s)=>{
     const id=data.worn?.[s]
-    return Number.isInteger(id)&&wardrobe.owned.includes(''+s+id)?id:0
+    return fitsSlot(s,id)&&wardrobe.owned.includes(''+s+id)?id:0
   })
 }
 function wearPart(c,slot,id,x,y,sx=1,sy=1,side=1){
@@ -32,7 +52,9 @@ function wearPart(c,slot,id,x,y,sx=1,sy=1,side=1){
     c.closePath();c.fill()
   }
   function both(fn){for(const d of [-1,1]){c.save();c.scale(d,1);fn();c.restore()}}
-  if(slot===0&&id===9){
+  if(id>=10){
+    drawCostume(c,slot,id,base,light,dark,ink,box,poly,both)
+  }else if(slot===0&&id===9){
     const shell=c.createRadialGradient(4,-15,1,1,-7,22)
     shell.addColorStop(0,'white');shell.addColorStop(.4,'#f9fcff');shell.addColorStop(.78,'#b8bdc4');shell.addColorStop(1,'#515661')
     both(()=>{
@@ -96,6 +118,136 @@ function wearPart(c,slot,id,x,y,sx=1,sy=1,side=1){
   }
   c.restore()
 }
+function drawCostume(c,s,id,b,l,d,k,box,p,both){
+  const white='#fff',gold='#ffd245'
+  function oval(color,x,y,a,r=a,angle=0){
+    c.beginPath();c.ellipse(x,y,a,r,angle,0,Math.PI*2);c.fillStyle=color;c.fill()
+  }
+  function line(color,width,...points){
+    c.beginPath();c.strokeStyle=color;c.lineWidth=width
+    for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1])
+    c.stroke()
+  }
+  function bow(x,y){
+    p(k,x-5,y-3,x+5,y+3,x+5,y-3,x-5,y+3)
+    oval('#414055',x,y,1.4)
+  }
+  if(id===10){
+    both(()=>{
+      for(let j=0;j<4;j++){
+        p(gold,11,7,23-j*1.6,-7-j*4,17,2-j*2,14,9)
+        line(l,1.6,13,6,22-j*1.6,-6-j*4)
+      }
+    })
+    oval('#a9b5d1',0,-1,16,16);oval(b,0,-3,15.6,16)
+    box(l,-14,-8,28,20);oval(l,0,2,16,11)
+    c.fillStyle=k;c.beginPath();c.roundRect(-13.5,-6,27,16,6);c.fill()
+    line('#424660',1,-11,3,-11,-1,-8,-4,-4,-4)
+    p(gold,0,-25,3,-10,10,-7,3,-5,0,3,-3,-5,-10,-7,-3,-10)
+    p(d,0,-23,2,-9,8,-7,2,-6,0,1,-2,-6,-8,-7,-2,-9)
+    p('#79deff',0,-19,0,-7,-2,-8)
+  }else if(id===12){
+    box(b,-14,-12,28,10);oval(b,0,-11,14,7)
+    for(const y of [-12,-6])line(l,1.4,-14,y,-9,y-2,-4,y,2,y-2,8,y,14,y-2)
+    oval('#ec7140',0,-16,11,3)
+    line('#964933',6,0,-16,-2,-24,0,-32)
+    for(let i=0;i<3;i++)line('#d58b51',1,-4,-20-i*3,1,-21-i*3)
+    both(()=>{
+      oval(gold,4,-30,3,4)
+      for(let j=0;j<3;j++){
+        c.save();c.translate(0,-31);c.rotate(j*.48)
+        p(d,0,0,6,-10,13,-13,22,-12,29,-5,19,-7,21,-4,12,-6,14,-3)
+        line('#16ba96',1.4,0,0,9,-9,17,-11,24,-9);c.restore()
+      }
+    })
+  }else if(id===13){
+    box(b,-7.6,0,15,15);box(d,-7.6,0,15,2)
+    p(d,-7.6,16,-7.6,3,2,1,0,9)
+    p(l,-7.6,16,-5,6,1,3,-2,10)
+    p(k,-6,6,0,4,-3,8);oval(gold,-3.3,6.1,1)
+    oval(k,-7.5,14,2.6,2)
+    box('#f5cd30',-6.5,15,13,9)
+  }else if(id===11){
+    function web(x,y,w,h){
+      for(let i=-2;i<=2;i++)line('#580f26',.65,x,y,x+i*w/2,y-h,x,y,x+i*w/2,y+h)
+      for(const a of [-.8,-.4,.4,.8])line('#650e23',.65,x-w,y+a*h,x,y+a*h*.78,x+w,y+a*h)
+    }
+    if(s===0){
+      oval(b,0,0,15,16);web(0,0,12,12)
+      both(()=>{
+        p(k,1,4,13,-7,11,3,7,7,3,7)
+        p(l,3,4,11,-4,9,3,6,5)
+      })
+    }else if(s===1){
+      box(d,-15,0,30,35);box(b,-15,0,30,9);box(b,-8,7,16,23);box(b,-15,28,30,7)
+      web(0,16,8,16);oval(k,0,13,2.5,5)
+      both(()=>{for(let j=0;j<4;j++)line(k,1,1,13,6,8+j*3,8,4+j*6)})
+    }else if(s===2){
+      box(d,-7,0,14,32);box(b,-7,16,14,16);line('#5382ac',1,5,0,5,16)
+    }else if(s===4){
+      box(d,-6,0,12,23);box(b,-6,0,12,8);box(b,-6,14,12,17);web(0,22,6,8)
+    }else{box(b,-7,-3,15,12);web(0,3,7,6);box(k,-7,8,16,2)}
+  }else if(id===15){
+    const [w,h]=[[30,18],[30,35],[14,32],[16,10],[12,30]][s]
+    const top=s===0?-16:0
+    box(b,-w/2,top,w,h)
+    for(let i=0;i<w*h/16;i++){
+      oval(d,Math.sin(i*37)*(w/2-2),top+h/2+Math.cos(i*13)*(h/2-2),1+i%3,1+i%4,i)
+    }
+    if(s===0){
+      box(b,-12,-4,24,16)
+      both(()=>{
+        oval(d,15,-9,5,11,-.3);oval(l,15,-8,2,6,-.3)
+        p(k,6,-15,9,-23,10,-14)
+        oval(k,6,2,4,5);oval(white,5,0,1.2)
+      })
+      box(k,-2,8,4,1)
+    }
+  }else{
+    const maid=id===16
+    if(s===0){
+      oval(b,0,-9,15,6)
+      if(maid){
+        for(let i=-3;i<=3;i++)oval(white,i*4,-15+i*i*.62,3.8,5,i*.2)
+        bow(0,-11)
+      }else both(()=>{
+        oval(d,11,-15,5,8,-.5);oval(l,11,-15,3,6,-.5)
+        p(b,10,-19,18,-25,15,-17)
+      })
+    }else if(s===1){
+      if(!maid){
+        oval(d,22,13,13,19,.55);oval(b,26,6,11,12);oval(l,29,6,7);oval(d,30,9,5)
+      }
+      box(b,-15,0,30,35)
+      if(maid){
+        box(white,-15,24,30,11)
+        both(()=>{line(white,4,14,0,10,24);line(k,1.5,4,25,-4,29,4,33);bow(11,24)})
+        for(let i=-3;i<=3;i++)oval(white,i*3,6,2,2)
+        bow(0,6)
+      }else{
+        oval(l,0,15,6,8);oval(d,0,10,7,4);line(d,2,0,10,2,4)
+      }
+    }else if(s===4){
+      oval(b,0,7,7,9);box(maid?white:d,-6,12,12,3)
+    }else if(s===2){
+      box(maid?white:'#f5cd30',-6.5,0,13,25)
+      p(b,-8,0,7,0,18,19,10,21,-8,21)
+      for(let i=0;i<4;i++)p(maid?d:l,-7+i*3,0,-6+i*6,20,-9+i*6,20)
+      if(maid){
+        p(white,-8,0,5,0,13,14,-8,16)
+        line(k,1,-8,12,11,11)
+        for(let i=0;i<6;i++)oval(white,-6+i*3.5,15-i*.25,2.3)
+      }
+    }else{
+      box(b,-7,-2,15,11);oval(b,1,5,9,5)
+      if(maid){box(white,-6,0,13,3);bow(1,2)}
+      else{
+        both(()=>{oval(d,5,-2,2,3);oval(k,3,2,1.3)})
+        oval(white,0,6,6,3.5);oval(k,0,4,2)
+      }
+    }
+  }
+}
 function drawClothes(c,w,y,pose,swing){
   const sit=pose==='meditate',h=sit?12:pose==='float'?20:32
   for(const d of [-1,1]){
@@ -122,7 +274,7 @@ function openWardrobe(){
 function renderWardrobe(){
   const worn=wardrobe.worn[wearSlot],key=''+wearSlot+tryId
   const owned=wardrobe.owned.includes(key),price=wearPrice(tryId)
-  const name=collections[tryId][0]+(tryId===9?'': ' '+wearSlots[wearSlot])
+  const name=collections[tryId][0]+([9,10,12].includes(tryId)?'':tryId===13?' Shorts':[14,16].includes(tryId)&&wearSlot===2?' Skirt':' '+wearSlots[wearSlot])
   byId('wearTitle').textContent=name
   byId('wearTitle').style.color=collections[tryId][2]
   byId('wearGold').textContent='Ⓒ '+format(wallet.gold)
@@ -131,7 +283,7 @@ function renderWardrobe(){
   buy.textContent=owned?(worn===tryId?'Unequip':'Equip'):'Buy & equip · Ⓒ '+format(price)
   buy.onclick=()=>{
     if(!owned){
-      if(wallet.gold<price||wardrobe.owned.includes(key))return
+      if(tryId===10||wallet.gold<price||wardrobe.owned.includes(key))return
       wallet.gold-=price;wardrobe.owned.push(key)
     }
     wardrobe.worn[wearSlot]=worn===tryId?0:tryId
@@ -145,15 +297,17 @@ function renderWardrobe(){
   Array.from(byId('wearTabs').children).forEach((el,s)=>el.classList.toggle('active',s===wearSlot))
   const list=byId('wearList')
   list.replaceChildren()
-  for(let id=1;id<=(wearSlot?8:9);id++){
+  for(let id=1;id<collections.length;id++){
+    if(!fitsSlot(wearSlot,id)||(id===10&&!wardrobe.owned.includes('010')))continue
     const b=document.createElement('button'),c=document.createElement('canvas'),text=document.createElement('span'),cost=document.createElement('small')
     b.className='frame'+(tryId===id?' chosen':'')
     b.style.setProperty('--c',collections[id][2])
     c.width=160;c.height=124
     const g=c.getContext('2d')
-    if(wearSlot===0)wearPart(g,0,id,80,68,2.7,2.7)
+    if(id===12)wearPart(g,0,id,80,103,2.2,2.2)
+    else if(wearSlot===0)wearPart(g,0,id,80,68,2.7,2.7)
     else if(wearSlot===1)wearPart(g,1,id,80,9,3,3)
-    else for(const d of [-1,1])wearPart(g,wearSlot,id,80+d*26,wearSlot===2?14:46,3,3,d)
+    else for(const d of [-1,1])wearPart(g,wearSlot,id,80+d*22.5,wearSlot===2?14:46,3,3,d)
     text.textContent=collections[id][0]
     cost.textContent=worn===id?'Equipped':wardrobe.owned.includes(''+wearSlot+id)?'Owned':'Ⓒ '+format(wearPrice(id))
     b.append(c,text,cost)
@@ -163,7 +317,7 @@ function renderWardrobe(){
   const g=byId('wearPreview').getContext('2d'),w=wardrobe.worn.slice()
   w[wearSlot]=tryId
   g.clearRect(0,0,320,420)
-  g.save();g.translate(160,228);g.scale(3.55,3.55)
+  g.save();g.translate(160,248);g.scale(3.1,3.1)
   g.fillStyle='#4d9c38';g.fillRect(-14,14,13,32);g.fillRect(1,14,13,32)
   g.fillStyle='#1d63b8';g.fillRect(-15,-20,30,34)
   g.fillStyle='#f5cd30';g.fillRect(-27,-20,11,32);g.fillRect(16,-20,11,32)
