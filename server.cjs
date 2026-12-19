@@ -6,15 +6,19 @@ const port = Number(process.env.PORT || 8080)
 const files = new Map([['/game.css','game.css'],['/ui.js','ui.js'],['/landscape.js','landscape.js'],['/radiance.js','radiance.js'],['/Goldman-Regular.ttf','Goldman-Regular.ttf'],['/Goldman-Bold.ttf','Goldman-Bold.ttf'],['/world.js','world.js'],['/', 'ol (2).html'], ['/workshop.js','workshop.js'], ['/effects.js','effects.js'], ['/online.js','online.js']])
 const clients = new Map()
 const globalIds=new Set()
+const rarity=new Map()
 const catalog=fs.readFileSync(require('node:path').join(__dirname,'ol (2).html'),'utf8')
 for(const [,id,odds] of catalog.matchAll(/\bid:\s*'([a-z0-9_]+)',\s*name:\s*'[^\n]*?',\s*chance:\s*([\d_]+)/g)){
-  if(Number(odds.replaceAll('_',''))>=100000000)globalIds.add(id)
+  rarity.set(id,Number(odds.replaceAll('_','')))
+  if(rarity.get(id)>=100000000)globalIds.add(id)
 }
 files.set('/potions.js','potions.js')
 files.set('/settings.js','settings.js')
 for(const name of ['mobile-hud.css','mobile-panels.css','touch.css','touch.js'])files.set('/'+name,name)
 for(const name of ['gears.js','cutscenes.js','coins.js','coin-field.js','scenes.js','celestial.js','legends.js'])files.set('/'+name,name)
 const fields = new Map()
+for(const name of ['profiles.js','ranking.js','ranking.css'])files.set('/'+name,name)
+const profiles=require('./profile-store.cjs')(rarity)
 
 function validGear(value) {
   return typeof value === 'string' && /^[a-z0-9_]{0,48}$/.test(value)
@@ -24,6 +28,7 @@ http.createServer(async (req,res)=>{
   const url = new URL('http://game.local'+req.url)
   res.setHeader('Cache-Control','no-store')
   if(req.method==='GET' && url.pathname==='/healthz')return finish(200)
+  if(['/leaders','/profile','/redeem'].includes(url.pathname))return profiles(req,res,url.pathname)
   if(req.method==='GET' && files.has(url.pathname)){
     res.setHeader('Content-Type',url.pathname==='/'?'text/html; charset=utf-8':url.pathname.endsWith('.css')?'text/css':url.pathname.endsWith('.ttf')?'font/ttf':'text/javascript; charset=utf-8')
     fs.createReadStream(require('node:path').join(__dirname,files.get(url.pathname))).on('error',()=>res.destroy()).pipe(res)
@@ -68,7 +73,7 @@ http.createServer(async (req,res)=>{
         }else{
           if(typeof data.text!=='string')return finish(400)
           event.text=data.text.replace(/[\p{Cc}\p{Cf}]/gu,' ').trim()
-          if(!event.text||event.text.length>200)return finish(400)
+          if(!event.text||event.text.length>200||event.text.toUpperCase()==='FREEOBLIVION')return finish(400)
         }
         const key=event.global?'lastGlobal':'lastChat'
         if(Date.now()-client[key]<(event.global?50:600))return finish(429)

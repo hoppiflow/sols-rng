@@ -1,9 +1,7 @@
 let stream,token='',sending=false
 const peers=new Map()
 function networkStatus(message){
-  byId('chatText').disabled=!token
-  byId('chatText').placeholder=token?'Message your room…':'Join Multiplayer to chat'
-  byId('chatSend').disabled=!token
+  byId('chatText').placeholder=token?'Message or code…':'Enter a code or join a room'
   byId('netInfo').textContent=message
   byId('onlineCount').textContent=token?' · '+(peers.size+1):''
 }
@@ -115,10 +113,54 @@ function openChat(open){
   }else byId('chatText').blur()
 }
 byId('chatBtn').onclick=()=>openChat(byId('chat').hidden)
+let redeeming=false
+async function redeemOblivion(){
+  const tell=text=>showMessage({name:'System',text})
+  const used='Already claimed on this profile.'
+  const id=profileToken()
+  if(!id)return tell('Enable browser storage to redeem codes.')
+  const key='orbit.FREEOBLIVION.'+id
+  const claimed=()=>localStorage.getItem(key)==='claimed'||JSON.parse(localStorage.getItem('orbit.v1'))?.inventoryData?.freeOblivion
+  if(redeeming)return
+  redeeming=true
+  try{
+    if(claimed())return tell(used)
+    if(location.protocol==='file:')return tell('Open the online game to redeem this code.')
+    let request=localStorage.getItem(key)
+    if(!request){
+      request=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')
+      localStorage.setItem(key,request)
+    }
+    const r=await fetch('/redeem',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({token:id,code:'FREEOBLIVION',request}),signal:AbortSignal.timeout(12000)})
+    if(r.status===409||claimed())return tell(used)
+    if(r.status!==204||id!==profileToken())throw Error()
+    if((lastProfile??null)!==localStorage.getItem('orbit.v1'))return tell('Save changed in another tab. Reload and retry.')
+    inventoryData.freeOblivion=true
+    inventoryData.potions[4]++
+    if(!saveGame()){
+      inventoryData.potions[4]--
+      delete inventoryData.freeOblivion
+      throw Error()
+    }
+    localStorage.setItem(key,'claimed')
+    tell('Code redeemed! Oblivion Potion ×1 added to Inventory.')
+    notifyPlayer('Code Redeemed','Oblivion Potion ×1')
+    if(byId('bag').classList.contains('open'))renderBag()
+    refreshBar()
+  }catch{tell('Could not confirm redemption. Check your connection and storage, then retry.')}
+  finally{redeeming=false}
+}
 byId('chat').onsubmit=e=>{
   e.preventDefault()
   const text=byId('chatText').value.trim()
-  if(text&&token){postChat({text});byId('chatText').value=''}
+  if(!text)return
+  byId('chatText').value=''
+  if(text.toUpperCase()==='FREEOBLIVION'){
+    if(navigator.locks)navigator.locks.request('orbit.redeem',redeemOblivion)
+    else redeemOblivion()
+  }else if(token)postChat({text})
+  else showMessage({name:'System',text:'Unknown code. Join a room to chat.'})
 }
 byId('chatText').onfocus=()=>Object.keys(keys).forEach(k=>keys[k]=false)
 document.addEventListener('keydown',e=>{

@@ -62,9 +62,18 @@ function finishAutoCraft(){
 let lastProfile
 function saveGame(){
   try{
+    // An older tab must not erase a reward just credited by another tab.
+    if(!inventoryData.freeOblivion){
+      const current=localStorage.getItem('orbit.v1')
+      if(current&&current!==lastProfile&&JSON.parse(current).inventoryData?.freeOblivion){
+        byId('saveInfo').textContent='Another tab redeemed a code. Reload this tab to resume saving.'
+        return false
+      }
+    }
     const profile=JSON.stringify({gear,wallet,inventoryData,autoCraft,rolls:state.rolls,inventory:state.inventory,aura:state.currentAura?.id})
     localStorage.setItem('orbit.v1',profile)
     lastProfile=profile
+    return true
   }catch{byId('saveInfo').textContent='Saving is disabled by this browser.'}
 }
 function restoreGame(){

@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="mobile-hud.css">
   <link rel="stylesheet" href="mobile-panels.css">
   <link rel="stylesheet" href="touch.css">
+  <link rel="stylesheet" href="ranking.css">
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -21,8 +22,8 @@
     </div>
     <form id="chat" class="frame" hidden>
       <div id="messages" role="log" aria-live="polite"></div>
-      <input id="chatText" disabled placeholder="Join Multiplayer to chat" maxlength="200" autocomplete="off" aria-label="Room message">
-      <button id="chatSend" disabled>Send</button>
+      <input id="chatText" placeholder="Enter a code or join a room" maxlength="200" autocomplete="off" aria-label="Room message or code">
+      <button id="chatSend">Send</button>
     </form>
     <aside id="board">
       <button class="frame" aria-label="Toggle leaderboard" onclick="this.parentNode.classList.toggle('fold')">›</button>
@@ -402,6 +403,7 @@
       refreshWorld()
       const result=pickAura()
       state.rolls++
+      recordProfileRoll(result)
       gearReward(result)
       rewardRoll(result)
       rollDrop()
@@ -923,6 +925,7 @@
       if(!catchingUp)updateCooldown()
       if(cutscene){drawCutscene(now);return}
       drawWorld()
+      drawRankings()
       ctx.save()
       const stallScale=Math.min(1,canvas.width/950,canvas.height/650)
       ctx.translate(canvas.width*.245*(1-stallScale),canvas.height*.35*(1-stallScale))
@@ -971,9 +974,12 @@
   <script src="settings.js"></script>
   <script src="cutscenes.js"></script>
   <script src="touch.js"></script>
+  <script src="profiles.js"></script>
+  <script src="ranking.js"></script>
   <script>
     canvas.onclick=e=>{
       if(cutscene)return
+      if(handleRankingClick(e.clientX,e.clientY))return
       if(handleMerchantClick(e.clientX,e.clientY))return
       if(Math.abs(e.clientX-canvas.width*.245)<82 && Math.abs(e.clientY-canvas.height*.35+10)<65) togglePanel('shop')
       else closeModals()
@@ -984,6 +990,8 @@
     updateRollLabel()
     initWorld()
     initUI()
+    initProfiles()
+    initRankings()
     updateHUD()
     loop()
   </script>

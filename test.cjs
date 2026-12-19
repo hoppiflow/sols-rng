@@ -1,7 +1,7 @@
 const {spawn}=require('node:child_process'),fs=require('node:fs'),assert=require('node:assert')
 const wait=n=>new Promise(r=>setTimeout(r,n))
 const url='http://127.0.0.1:18122/'
-const server=spawn(process.execPath,['server.cjs'],{env:{...process.env,PORT:'18122'},windowsHide:true})
+const server=spawn(process.execPath,['server.cjs'],{env:{...process.env,PORT:'18122',PROFILE_DIR:':memory:'},windowsHide:true})
 server.stderr.pipe(process.stderr)
 const edge=spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',['--headless=new','--disable-gpu','--no-first-run','--disable-background-timer-throttling','--disable-renderer-backgrounding','--remote-debugging-port=19344','--user-data-dir='+fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'aura-edge-')),'about:blank'],{windowsHide:true})
 edge.stderr.on('data',d=>{if(/DevTools/.test(d))console.log(String(d))})
@@ -83,6 +83,8 @@ async function test(){
  if(wallet.voids!==5||wallet.gold!==4000)throw Error('limit')
  purchase(0)
  forcedMerchant=2;refreshWorld();purchase(4)
+ if(inventoryData.potions[0]!==1||inventoryData.potions[4]!==1||inventoryData.effects.length)throw Error('merchant inventory')
+ for(const id of [0,4]){inventoryData.potions[id]--;activatePotion(id,1)}
  if(wallet.voids!==0||getCurrentLuck()!==600000)throw Error('trade')
  rewardRoll(AURAS[0])
  if(getCurrentLuck()!==1.25)throw Error('duration')
@@ -362,6 +364,25 @@ async function test(){
    updateCooldown()
    return state.rolls===count
  })()`))
+ const promo=await tab()
+ const before=await promo("inventoryData.potions[4]")
+ const submit="openChat(true);byId('chatText').value='FREEOBLIVION';byId('chatSend').click()"
+ await promo(submit+';'+submit)
+ for(let n=0;n<30&&!await promo('inventoryData.freeOblivion');n++)await wait(100)
+ assert.equal(await promo('inventoryData.potions[4]'),before+1)
+ const again=await tab()
+ await again(submit)
+ await wait(400)
+ assert(await again("byId('messages').textContent.includes('Already claimed')"))
+ assert.equal(await again('inventoryData.potions[4]'),before+1)
+ assert(await again("byId('updateBtn').click();byId('updateLog').classList.contains('open')"))
+ await again("byId('openRanks').click();openRankings(1)")
+ await wait(500)
+ assert(await again("byId('rankings').classList.contains('open')&&rankData.best.length>0&&rankData.time.length>0"))
+ const secret=await again('profileToken()')
+ const duplicate=await fetch(url+'redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:secret,code:'FREEOBLIVION',request:'b'.repeat(64)})})
+ assert.equal(duplicate.status,409)
+ assert(!(await (await fetch(url+'leaders')).text()).includes(secret))
  assert(!errors.length)
  console.log('PASS')
 }

@@ -76,7 +76,9 @@ function drawPotion(sample){
 function rollDrop(){
   const id=drawPotion(Math.random())
   if(id<0)return
-  const count=gear.right==='holo'&&Math.random()<.15?2:1
+  collectPotion(id,gear.right==='holo'&&Math.random()<.15?2:1)
+}
+function collectPotion(id,count=1){
   inventoryData.potions[id]+=count
   notifyPlayer('Item Collected',bottles[id].name+' ×'+count)
 }
