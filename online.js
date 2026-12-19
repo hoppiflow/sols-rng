@@ -1,4 +1,27 @@
 let stream,token='',sending=false
+let identityPromise,globalFeed,joinAttempt=0
+function ensureIdentity(){
+  if(!identityPromise){
+    identityPromise=fetch('/identity',{method:'POST',headers:{'X-Profile':profileToken()},signal:AbortSignal.timeout(10000)})
+      .then(r=>{if(!r.ok)throw Error(r.status===429?'Too many new profiles. Try again in 10 minutes.':'Profile unavailable.')})
+      .catch(e=>{identityPromise=null;throw e})
+  }
+  return identityPromise
+}
+async function initGlobalFeed(){
+  if(location.protocol==='file:')return
+  try{
+    await ensureIdentity()
+    globalFeed=new EventSource('/global-events')
+    globalFeed.addEventListener('chat',e=>showMessage(JSON.parse(e.data)))
+    globalFeed.onerror=()=>{
+      if(globalFeed.readyState===EventSource.CLOSED){
+        identityPromise=null
+        setTimeout(initGlobalFeed,15000)
+      }
+    }
+  }catch{setTimeout(initGlobalFeed,30000)}
+}
 const peers=new Map()
 function networkStatus(message){
   byId('chatText').placeholder=token?'Message or code…':'Enter a code or join a room'
@@ -6,7 +29,8 @@ function networkStatus(message){
   byId('onlineCount').textContent=token?' · '+(peers.size+1):''
 }
 function leaveRoom(){
-  byId('messages').replaceChildren()
+  joinAttempt++
+  byId('messages').querySelectorAll('div:not(.global)').forEach(row=>row.remove())
   byId('chatText').value=''
   byId('chatBtn').classList.remove('unread')
   stream?.close()
@@ -17,7 +41,7 @@ function leaveRoom(){
   peers.clear()
   networkStatus('Single player')
 }
-function joinRoom(){
+async function joinRoom(){
   leaveRoom()
   if(location.protocol==='file:'){
     networkStatus('Run start.cmd and open the server address in your browser.')
@@ -29,8 +53,15 @@ function joinRoom(){
     return
   }
   networkStatus('Connecting…')
+  const attempt=joinAttempt
+  try{await ensureIdentity()}catch(e){networkStatus(e.message);return}
+  if(attempt!==joinAttempt)return
   let firstJoin=true
   stream=new EventSource('/events?room='+room)
+  stream.addEventListener('duplicate',()=>{
+    leaveRoom()
+    networkStatus('This profile is already playing in another tab.')
+  })
   stream.addEventListener('chat',e=>showMessage(JSON.parse(e.data)))
   stream.addEventListener('coins',e=>{roomCoins=JSON.parse(e.data)})
   stream.addEventListener('pickup',e=>addCoin(JSON.parse(e.data)))
@@ -92,11 +123,20 @@ function showMessage({name,text,global}){
   if(byId('chat').hidden)byId('chatBtn').classList.add('unread')
 }
 async function postChat(data){
-  const session=token
-  if(!session){
-    if(data.global)showMessage({...data,name:byId('nickname').value||'Player'})
-    return
+  if(data.global){
+    const name=byId('nickname').value||'Player'
+    if(location.protocol!=='file:'){
+      try{
+        await ensureIdentity()
+        const listening=globalFeed?.readyState===EventSource.OPEN
+        const r=await fetch('/global',{method:'POST',headers:{'X-Aura':data.global,'X-Nickname':encodeURIComponent(name)}})
+        if(r.ok&&listening)return
+      }catch{ /* Always show the drop locally if the service is unreachable. */ }
+    }
+    return showMessage({...data,name})
   }
+  const session=token
+  if(!session)return
   try{
     const r=await fetch('/chat',{method:'POST',headers:{'X-Player':session},body:JSON.stringify(data)})
     if(!r.ok)throw Error(r.status)
@@ -131,6 +171,7 @@ async function redeemOblivion(){
       request=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')
       localStorage.setItem(key,request)
     }
+    await ensureIdentity()
     const r=await fetch('/redeem',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({token:id,code:'FREEOBLIVION',request}),signal:AbortSignal.timeout(12000)})
     if(r.status===409||claimed())return tell(used)

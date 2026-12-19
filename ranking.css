@@ -9,7 +9,8 @@
 #updateLog li::marker{color:var(--tone)}
 #rankProfile{display:grid;grid-template-columns:auto 1fr;gap:7px;font-size:14px;color:#c6d2e0}
 #rankProfile :is(b,strong){text-align:right;color:white;overflow-wrap:anywhere}
-#rankings nav{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#rankings nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#rankings nav .frame{padding:4px;font-size:clamp(11px,3vw,15px)}
 #rankings nav button,#openRanks{min-height:42px}
 #rankList li{display:grid;grid-template-columns:3em 1fr 1.6fr;align-items:center;padding:10px 6px;gap:4px;font-size:14px;overflow-wrap:anywhere}
 #rankList li:nth-child(odd){background:#cedfff0e}

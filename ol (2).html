@@ -951,9 +951,9 @@
         ctx.beginPath(); ctx.ellipse(sw.x, sw.y, sw.r, sw.r * 0.35, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
       });
 
+      drawCoins(now)
       drawPeers()
       drawActor(player.x,player.y,state.currentAura,player,gear)
-      drawCoins(now)
       drawPickups(now)
     }
   </script>
@@ -969,6 +969,8 @@
   <script src="coin-field.js"></script>
   <script src="coins.js"></script>
   <script src="scenes.js"></script>
+  <script src="void-art.js"></script>
+  <script src="relic-art.js"></script>
   <script src="celestial.js"></script>
   <script src="legends.js"></script>
   <script src="settings.js"></script>
@@ -991,6 +993,7 @@
     initWorld()
     initUI()
     initProfiles()
+    initGlobalFeed()
     initRankings()
     updateHUD()
     loop()

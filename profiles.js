@@ -25,7 +25,7 @@ const playerProfile=(()=>{
   }
   function stats(){
     const name=byId('nickname').value.trim().slice(0,16)||'Player'
-    return {name,seconds:Math.floor((elapsed+Math.max(0,Date.now()-lastTick))/1000),best}
+    return {name,seconds:Math.floor((elapsed+Math.max(0,Date.now()-lastTick))/1000),best,rolls:state.rolls}
   }
   function checkpoint(){
     const saved=read(),now=Date.now(),token=identity()
@@ -47,6 +47,7 @@ const playerProfile=(()=>{
     const row=checkpoint(),token=identity()
     if(!online()||!token)return
     try{
+      await ensureIdentity()
       await fetch('/profile',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({token,...row}),keepalive:true,signal:AbortSignal.timeout(8000)})
     }catch{ /* Local play continues. Retry on the next heartbeat. */ }

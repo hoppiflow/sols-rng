@@ -1,6 +1,10 @@
 // Shared stage for the reference auras. Each artist draws its own two layers around the avatar.
 const auraScenes=Object.create(null)
 const sceneStyles={
+  oblivion:{title:'O B L I V I O N',color:'#f5ddff',glow:'#992aff',font:'italic bold 26px Goldman',line:true,y:-68},
+  memory:{title:'M E M O R Y',color:'#fffaff',glow:'#a28dff',font:'italic bold 26px Georgia',line:true,y:-68},
+  neferkhaf:{title:'N E F E R K H A F',color:'#fff2b7',glow:'#ff961a',font:'bold 21px Georgia',line:true,y:-65},
+  crimson_moon:{title:'Fragments of the Crimson Moon',color:'#ffb6c1',glow:'#ff1338',font:'italic bold 21px Georgia',y:-65},
   luminosity:{title:'[ L U M I N O S I T Y ]',color:'#e4faff',glow:'#79abff',font:'italic bold 22px Georgia',subtitle:'The Absolute',y:-64},
   chromatic_genesis:{title:'CHROMATIC : GENESIS',color:'#e7ffff',glow:'#42cfff',font:'italic bold 20px Goldman',tilt:.09},
   starscourge_radiant:{title:'STARSCOURGE : RADIANT',color:'#fcffff',glow:'#84baff',font:'italic bold 19px Goldman'},
@@ -56,7 +60,7 @@ function sceneCaption(style,a,remote,name,y,scale){
 // Small jointed, silver-haired avatar for the high-tier effects.
 function drawSceneAvatar(id,style,t,actor,equipment,size){
   const seated=id==='sovereign', side=id==='ruins'||id==='gargantua'
-  const pale=['symphony','luminosity','starscourge_radiant','chromatic_genesis','ruins'].includes(id)
+  const pale=['memory','symphony','luminosity','starscourge_radiant','chromatic_genesis','ruins'].includes(id)
   const coat=pale?'#dce4f9':'#17172a',shadow=pale?'#7381ae':'#080914'
   const accent=style.color
   const drift=Math.sin(t*2.35)
@@ -130,3 +134,10 @@ function drawFeaturedAura(x,y,a,actor,equipment,name){
 }
 
 const featuredIds=Object.keys(sceneStyles)
+for(const id of ['oblivion','memory','neferkhaf','crimson_moon']){
+  const aura=auraIndex.get(id)
+  auraScenes[id]=(_,remote,front)=>{
+    if(id==='memory'||id==='oblivion')drawVoidArt(aura,0,0,1,front,remote)
+    else if(!front)drawRelicArt(aura,0,0,1)
+  }
+}

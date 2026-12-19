@@ -40,7 +40,7 @@ async function test(){
  console.log(await a(`(()=>{
  const frameBefore=previousFrame
  if(time<0||animationStep(frameBefore-650)!==0||previousFrame!==frameBefore)throw Error('animation clock moved backwards')
- if(featuredIds.length!==17||featuredIds.some(id=>!auraScenes[id]||!auraIndex.has(id)))throw Error('missing scene')
+ if(featuredIds.length!==21||featuredIds.some(id=>!auraScenes[id]||!auraIndex.has(id)))throw Error('missing scene')
  if(byId('adminModal')||byId('toggleAdminBtn')||typeof renderAdmin!=='undefined')throw Error('admin panel')
  if(state.rolls!==0||state.currentAura)throw Error('preview changed player')
  if(regularBiomes.includes(glitchIndex)||regularBiomes.includes(dreamIndex))throw Error('rare biome in regular rotation')
@@ -159,7 +159,7 @@ async function test(){
  joinRoom()
  return [luck,getCurrentLuck(),bonus('speed'),gear]
  })()`))
- const b=await tab()
+ const b=await tab(url.replace('127.0.0.1','localhost'))
  await b("player.x=800;joinRoom()")
  await wait(1100)
  console.log(await b("[time,peers.size,Array.from(peers.values())[0]?.aura?.id]"))
@@ -185,6 +185,9 @@ async function test(){
  await b("byId('room').value='other';joinRoom();prefs.sceneLimit=Number.MAX_SAFE_INTEGER;prefs.playNew=false;startRoll()")
  await wait(1800)
  assert(await a('peers.size===0'))
+ await a("postChat({global:'luminosity'});void 0")
+ await wait(500)
+ assert(await b("byId('messages').querySelectorAll('.global').length===1"))
  assert(await b('!state.isCoolingDown&&state.history.length===1'))
  assert(await b(`(()=>{
    prefs.sceneLimit=1000
@@ -365,6 +368,13 @@ async function test(){
    return state.rolls===count
  })()`))
  const promo=await tab()
+ console.log('Checking duplicate logins and single-player announcements')
+ await promo("joinRoom();void 0")
+ await wait(500)
+ assert(await promo("!token&&byId('netInfo').textContent.includes('another tab')"))
+ await b("postChat({global:'luminosity'});void 0")
+ await wait(600)
+ assert(await promo("byId('messages').querySelectorAll('.global').length===1"))
  const before=await promo("inventoryData.potions[4]")
  const submit="openChat(true);byId('chatText').value='FREEOBLIVION';byId('chatSend').click()"
  await promo(submit+';'+submit)
@@ -376,12 +386,13 @@ async function test(){
  assert(await again("byId('messages').textContent.includes('Already claimed')"))
  assert.equal(await again('inventoryData.potions[4]'),before+1)
  assert(await again("byId('updateBtn').click();byId('updateLog').classList.contains('open')"))
- await again("byId('openRanks').click();openRankings(1)")
+ await again("byId('openRanks').click();openRankings(2)")
  await wait(500)
- assert(await again("byId('rankings').classList.contains('open')&&rankData.best.length>0&&rankData.time.length>0"))
+ assert(await again("byId('rankings').classList.contains('open')&&rankData.best.length>0&&rankData.time.length>0&&rankData.rolls.length>0"))
  const secret=await again('profileToken()')
- const duplicate=await fetch(url+'redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:secret,code:'FREEOBLIVION',request:'b'.repeat(64)})})
+ const duplicate=await fetch(url+'redeem',{method:'POST',headers:{'Content-Type':'application/json',Cookie:'orbit_session='+secret},body:JSON.stringify({token:'a'.repeat(64),code:'FREEOBLIVION',request:'b'.repeat(64)})})
  assert.equal(duplicate.status,409)
+ assert((await (await fetch(url+'leaders')).json()).rolls[0].rolls>0)
  assert(!(await (await fetch(url+'leaders')).text()).includes(secret))
  assert(!errors.length)
  console.log('PASS')

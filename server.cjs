@@ -5,6 +5,9 @@ const CoinField = require('./coin-field.js')
 const port = Number(process.env.PORT || 8080)
 const files = new Map([['/game.css','game.css'],['/ui.js','ui.js'],['/landscape.js','landscape.js'],['/radiance.js','radiance.js'],['/Goldman-Regular.ttf','Goldman-Regular.ttf'],['/Goldman-Bold.ttf','Goldman-Bold.ttf'],['/world.js','world.js'],['/', 'ol (2).html'], ['/workshop.js','workshop.js'], ['/effects.js','effects.js'], ['/online.js','online.js']])
 const clients = new Map()
+const announcements=new Set()
+const lastGlobal=new Map()
+const {bindProfile}=require('./identity.cjs')
 const globalIds=new Set()
 const rarity=new Map()
 const catalog=fs.readFileSync(require('node:path').join(__dirname,'ol (2).html'),'utf8')
@@ -17,6 +20,8 @@ files.set('/settings.js','settings.js')
 for(const name of ['mobile-hud.css','mobile-panels.css','touch.css','touch.js'])files.set('/'+name,name)
 for(const name of ['gears.js','cutscenes.js','coins.js','coin-field.js','scenes.js','celestial.js','legends.js'])files.set('/'+name,name)
 const fields = new Map()
+files.set('/void-art.js','void-art.js')
+files.set('/relic-art.js','relic-art.js')
 for(const name of ['profiles.js','ranking.js','ranking.css'])files.set('/'+name,name)
 const profiles=require('./profile-store.cjs')(rarity)
 
@@ -28,6 +33,32 @@ http.createServer(async (req,res)=>{
   const url = new URL('http://game.local'+req.url)
   res.setHeader('Cache-Control','no-store')
   if(req.method==='GET' && url.pathname==='/healthz')return finish(200)
+  const profile=req.headers.cookie?.match(/(?:^|;\s*)orbit_session=([a-f0-9]{64})(?:;|$)/)?.[1]
+  if(url.pathname==='/identity')return bindProfile(req,res,profile)
+  if(['/redeem','/profile','/events','/global-events','/global'].includes(url.pathname)){
+    if(!profile)return finish(401)
+    req.profileToken=profile
+  }
+  if(req.method==='GET'&&url.pathname==='/global-events'){
+    if(announcements.size>=500)return finish(503)
+    res.writeHead(200,{'Content-Type':'text/event-stream','X-Accel-Buffering':'no'})
+    res.write(': connected\n\n')
+    announcements.add(res)
+    res.on('close',()=>announcements.delete(res))
+    return
+  }
+  if(req.method==='POST'&&url.pathname==='/global'){
+    const aura=req.headers['x-aura']
+    if(!globalIds.has(aura))return finish(400)
+    if(Date.now()-(lastGlobal.get(profile)||0)<150)return finish(429)
+    let name
+    try{name=decodeURIComponent(req.headers['x-nickname']||'').replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,16)||'Player'}
+    catch{return finish(400)}
+    lastGlobal.set(profile,Date.now())
+    const msg='event: chat\ndata: '+JSON.stringify({name,global:aura})+'\n\n'
+    for(const peer of announcements)if(!peer.writableNeedDrain)peer.write(msg)
+    return finish(204)
+  }
   if(['/leaders','/profile','/redeem'].includes(url.pathname))return profiles(req,res,url.pathname)
   if(req.method==='GET' && files.has(url.pathname)){
     res.setHeader('Content-Type',url.pathname==='/'?'text/html; charset=utf-8':url.pathname.endsWith('.css')?'text/css':url.pathname.endsWith('.ttf')?'font/ttf':'text/javascript; charset=utf-8')
@@ -37,6 +68,11 @@ http.createServer(async (req,res)=>{
   if(req.method==='GET' && url.pathname==='/events'){
     const room = url.searchParams.get('room')
     if(!/^[a-z0-9_-]{1,24}$/.test(room||'')) return finish(400)
+    for(const player of clients.values()){
+      if(player.profile!==profile)continue
+      res.writeHead(200,{'Content-Type':'text/event-stream'})
+      return res.end('event: duplicate\ndata: {}\n\n')
+    }
     if(clients.size>=80 || [...clients.values()].filter(c=>c.room===room).length>=8) return finish(503)
     const token = randomUUID()
     const used=new Set([...clients.values()].filter(c=>c.room===room).map(c=>c.slot))
@@ -45,7 +81,7 @@ http.createServer(async (req,res)=>{
     res.writeHead(200,{'Content-Type':'text/event-stream','X-Accel-Buffering':'no'})
     res.write('event: welcome\ndata: '+JSON.stringify({token,slot,now:Date.now()})+'\n\n')
     if(!fields.has(room))fields.set(room,new CoinField())
-    clients.set(token,{room,res,slot,id:randomUUID(),last:0})
+    clients.set(token,{room,res,slot,id:randomUUID(),last:0,profile})
     res.on('close',()=>{
       clients.delete(token)
       if(![...clients.values()].some(c=>c.room===room))fields.delete(room)
@@ -67,19 +103,16 @@ http.createServer(async (req,res)=>{
       if(url.pathname==='/chat'){
         if(!client.actor||!clients.has(req.headers['x-player']))return finish(403)
         const event={name:client.actor.name}
-        if(data.global){
-          if(!globalIds.has(data.global))return finish(400)
-          event.global=data.global
-        }else{
+        if(data.global)return finish(400)
+        {
           if(typeof data.text!=='string')return finish(400)
           event.text=data.text.replace(/[\p{Cc}\p{Cf}]/gu,' ').trim()
           if(!event.text||event.text.length>200||event.text.toUpperCase()==='FREEOBLIVION')return finish(400)
         }
-        const key=event.global?'lastGlobal':'lastChat'
-        if(Date.now()-client[key]<(event.global?50:600))return finish(429)
-        client[key]=Date.now()
+        if(Date.now()-client.lastChat<600)return finish(429)
+        client.lastChat=Date.now()
         for(const peer of clients.values()){
-          if((event.global||peer.room===client.room)&&!peer.res.writableNeedDrain)
+          if(peer.room===client.room&&!peer.res.writableNeedDrain)
             peer.res.write('event: chat\ndata: '+JSON.stringify(event)+'\n\n')
         }
         return finish(204)
@@ -102,6 +135,10 @@ http.createServer(async (req,res)=>{
   for(const list of Object.values(require('node:os').networkInterfaces()))
     for(const net of list) if(net.family==='IPv4'&&!net.internal) console.log('LAN  http://'+net.address+':'+port)
 })
+setInterval(()=>{
+  for(const res of announcements)if(!res.writableNeedDrain)res.write(': alive\n\n')
+  for(const [id,at] of lastGlobal)if(Date.now()-at>60000)lastGlobal.delete(id)
+},15000)
 setInterval(()=>{
   const now=Date.now()
   for(const [room,field] of fields){

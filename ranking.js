@@ -1,8 +1,16 @@
-const rankKinds=['time','best']
-const rankTitles=['Playtime','Best Aura']
-const rankColors=['#78e9ff','#ffdb81']
+const rankKinds=['time','best','rolls']
+const rankTitles=['Playtime','Best Aura','Rolls']
+const rankColors=['#78e9ff','#ffdb81','#bc9aff']
 let rankData,rankTab=0,rankLoading=false,rankOffline=false
 const updates=[{
+  title:'Aura Reworks & Roll Rankings',
+  changes:[
+    'Oblivion, Memory, Neferkhaf and Fragments of the Crimson Moon have new visual effects.',
+    'Global aura announcements now reach every room.',
+    'Compare total rolls on the new purple leaderboard. Your existing rolls count too.',
+    'Improved profile matching helps prevent duplicate entries on the leaderboards.'
+  ]
+},{
   title:'Profiles & Leaderboards',
   changes:[
     'Open either board near the snowy hill to compare playtime and best auras across rooms. Playtime tracking starts with this update.',
@@ -12,7 +20,8 @@ const updates=[{
   ]
 }]
 function rankValue(row,i,short=false){
-  if(i){
+  if(i===2)return (row.rolls||0).toLocaleString('en-US')
+  if(i===1){
     const aura=auraIndex.get(row.best)
     return aura?aura.name+(short?'':' · 1 in '+aura.chance.toLocaleString('en-US')):'No aura yet'
   }
@@ -27,6 +36,7 @@ function renderRankings(){
   byId('rankName').textContent=me.name
   byId('myPlaytime').textContent=rankValue(me,0)
   byId('myBest').textContent=rankValue(me,1)
+  byId('myRolls').textContent=rankValue(me,2)
   const list=byId('rankList')
   list.replaceChildren()
   const rows=rankData?.[rankKinds[rankTab]]||[]
@@ -77,8 +87,9 @@ function initRankings(){
         <small>MY PROFILE</small><strong id="rankName"></strong>
         <span>Playtime</span><b id="myPlaytime"></b>
         <span>Best Aura</span><b id="myBest"></b>
+        <span>Rolls</span><b id="myRolls"></b>
       </div>
-      <nav><button class="frame">Playtime</button><button class="frame">Best Aura</button></nav>
+      <nav>${rankTitles.map(title=>'<button class="frame">'+title+'</button>').join('')}</nav>
       <small id="rankStatus"></small><ol id="rankList"></ol>
     </section>`)
   updates.forEach((entry,index)=>{
@@ -93,15 +104,21 @@ function initRankings(){
   byId('rankings').querySelectorAll('nav button').forEach((el,i)=>el.onclick=()=>openRankings(i))
   refreshRankings()
   setInterval(()=>{if(!document.hidden)refreshRankings()},30000)
-  setInterval(()=>{if(byId('rankings').classList.contains('open'))byId('myPlaytime').textContent=rankValue(profileStats(),0)},1000)
+  setInterval(()=>{
+    if(!byId('rankings').classList.contains('open'))return
+    const me=profileStats()
+    byId('myPlaytime').textContent=rankValue(me,0)
+    byId('myBest').textContent=rankValue(me,1)
+    byId('myRolls').textContent=rankValue(me,2)
+  },1000)
 }
 function rankingBounds(i){
-  const w=Math.min(196,canvas.width*.208,Math.max(108,canvas.height*.235))
+  const w=Math.min(196,canvas.width*.18,Math.max(108,canvas.height*.235))
   const h=Math.min(Math.max(44,w*.58),canvas.height*.17)
-  return {x:Math.round(canvas.width*.635+(i?4:-w-4)),y:Math.round(canvas.height*.302-h),w,h}
+  return {x:Math.round(canvas.width*.635-w/2+(i-1)*(w+7)),y:Math.round(canvas.height*.302-h),w,h}
 }
 function handleRankingClick(x,y){
-  for(let i=0;i<2;i++){
+  for(let i=0;i<rankKinds.length;i++){
     const r=rankingBounds(i)
     if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h){
       openRankings(i)
@@ -111,7 +128,7 @@ function handleRankingClick(x,y){
   return false
 }
 function drawRankings(){
-  for(let i=0;i<2;i++){
+  for(let i=0;i<rankKinds.length;i++){
     const {x,y,w,h}=rankingBounds(i)
     const color=rankColors[i], small=w<128||h<73
     ctx.save()
