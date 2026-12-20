@@ -62,10 +62,12 @@ for(const a of awards.filter(a=>a.title)){
 }
 const biomeAuras=new Set(biomes.flatMap(b=>b.ids))
 const titlePotions=[10,8,4,7]
-const achievements={rewards:{},earned:[],title:'',breaks:0,previous:false,double:false}
+const achievements={plusGiftProcessed:true,rewards:{},earned:[],title:'',breaks:0,previous:false,double:false}
 let awardLuck=0
 function restoreAwards(saved){
   const ids=new Set(Array.isArray(saved?.earned)?saved.earned.map(id=>String(id).toLowerCase()):[])
+  // Only pre-update saves lack the marker. Normal title receipts handle the potion.
+  if(!saved?.plusGiftProcessed)ids.add('plus')
   achievements.earned=awards.filter(a=>ids.has(a.id)).map(a=>a.id)
   achievements.rewards={}
   for(const id of achievements.earned){
