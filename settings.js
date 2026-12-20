@@ -5,14 +5,14 @@ function shouldPlayScene(a,fresh){
   return a.chance>=1000&&(!prefs.skipLow||a.chance>=prefs.sceneLimit)
 }
 function savePreferences(){
-  try{localStorage.setItem('orbit.settings',JSON.stringify(prefs))}catch{}
+  try{gameStorage.setItem('orbit.settings',JSON.stringify(prefs))}catch{}
 }
 function initSettings(){
   try{
-    const old=localStorage.getItem('orbit.cutscene.minimum')
+    const old=gameStorage.getItem('orbit.cutscene.minimum')
     if(old==='0'){prefs.sceneLimit=Number.MAX_SAFE_INTEGER;prefs.playNew=false}
     else if(Number(old)>0){prefs.sceneLimit=Number(old);prefs.playNew=false}
-    const saved=JSON.parse(localStorage.getItem('orbit.settings'))
+    const saved=JSON.parse(gameStorage.getItem('orbit.settings'))
     for(const key of Object.keys(prefs)){
       if(saved?.[key]!=null&&typeof saved[key]===typeof prefs[key])prefs[key]=saved[key]
     }
