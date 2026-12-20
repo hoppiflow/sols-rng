@@ -3,6 +3,12 @@ const rankTitles=['Playtime','Best Aura','Rolls','Fish Caught','Challenge','Chal
 const rankColors=['#78e9ff','#ffdb81','#bc9aff','#85ffcb','#ffb573','#ff7397']
 let rankData,rankTab=0,rankLoading=false,rankOffline=false
 const updates=[{
+  title:'Twilight Rebalance',
+  changes:[
+    'Twilight rarity increased from 1 in 6,000,000 to 1 in 600,000,000.',
+    'We found two spare zeroes and finally gave them a home.'
+  ]
+},{
   title:'Eclipse',
   changes:[
     'Lunar gets ×10 odds by day and Solar gets ×10 at night.',
