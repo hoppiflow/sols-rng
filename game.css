@@ -57,9 +57,10 @@ svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-wi
 #hotbar button{height:var(--unit);width:var(--unit);font-size:calc(var(--unit)*.6);line-height:1;color:var(--c)}
 #hotbar small{position:absolute;bottom:2px;right:2px;font-size:11px;color:white}
 #hotbar svg{padding:4px}
-#boosts{display:flex;gap:2px;max-width:32vw;overflow:auto;scrollbar-width:thin}
+#boosts{--buff:max(42px,var(--unit));display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px;width:32vw;max-height:calc(3 * var(--buff) + 4px);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+#beachGoods{overflow-y:auto;min-height:0;max-height:60dvh}
 #boosts:empty{display:none}
-#boosts button{flex:none;width:max(42px,var(--unit));aspect-ratio:1;background-color:#02050ad9}
+#boosts button{flex:none;width:var(--buff);height:var(--buff);background-color:#02050ad9}
 #boosts button.waiting{opacity:.64;filter:grayscale(.85)}
 #boosts b{display:block;color:var(--glow);font: bold 32px/1 Arial;filter:drop-shadow(0 0 5px currentColor)}
 #boosts small{position:absolute;right:2px;bottom:2px;color:white;font:bold clamp(9px,.61vw,12px) Arial;text-shadow:0 1px 2px black,0 0 3px black;white-space:nowrap}
