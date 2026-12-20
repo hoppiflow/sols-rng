@@ -88,6 +88,7 @@ function chessReward(awarded=false){
   if(!inventoryData.seen.includes(a.id))inventoryData.seen.push(a.id)
   grantAura(a,true,true)
   recordProfileRoll(a);updateHUD();playerProfile.publish()
+  revealDream()
   notifyPlayer('Chess reward','Illusionary · 1 in 10,000,000')
   return true
 }
@@ -334,8 +335,13 @@ function openChess(match=null){
     header.innerHTML='<strong></strong><div role="log" style="height:min(25vh,220px);overflow:auto;overflow-wrap:anywhere;background:#040819;padding:8px;margin:8px 0"></div><form style="display:flex"><input maxlength="200" class="frame" style="min-width:0;flex:1" placeholder="Private match chat" autocomplete="off"><button class="frame">Send</button></form>'
     header.firstChild.textContent='vs '+match.name+' · You play '+(side==='w'?'White':'Black')
     const log=header.querySelector('[role=log]'),form=header.querySelector('form'),input=form.querySelector('input')
-    function line(text){
-      const p=document.createElement('p');p.textContent=text;log.append(p)
+    function line(text,name,title){
+      const p=document.createElement('p');if(name){
+        const label=document.createElement('b')
+        label.textContent=name;displayTitle(label,title,name)
+        p.append(label,': ',text)
+      }else p.textContent=text
+      log.append(p)
       if(log.children.length>80)log.firstChild.remove()
       log.scrollTop=log.scrollHeight
     }
@@ -444,7 +450,7 @@ function openChess(match=null){
       game=new chessLibrary.Chess();selected='';last=null;ready=true
       if(match){
         match.receive=e=>{
-          if(e.type==='text')return match.line(e.name+': '+e.text)
+          if(e.type==='text')return match.line(e.text,e.name,e.title)
           if(e.type!=='move'||e.ply!==game.history().length)return
           last=game.move({from:e.from,to:e.to,promotion:e.promotion})
           if(e.reward&&last.color===side)winner=chessReward(true)
@@ -457,4 +463,38 @@ function openChess(match=null){
   }
   byId('dreamReset').onclick=()=>start()
   start()
+}
+
+function revealDream(){
+  const layer=document.createElement('canvas'),c=layer.getContext('2d')
+  layer.width=800;layer.height=600
+  layer.style.cssText='position:fixed;inset:0;margin:auto;width:min(100vw,120vh);height:auto;pointer-events:none;z-index:9999'
+  const room=byId('dreamRoom')||document.body
+  room.append(layer)
+  const start=performance.now(),still=matchMedia('(prefers-reduced-motion: reduce)').matches
+  function frame(now){
+    const t=(now-start)/1000
+    if(t>3.2||!layer.isConnected){layer.remove();return}
+    layer.style.opacity=Math.min(1,t*6,(3.2-t)*2)
+    c.clearRect(0,0,800,600)
+    c.save();c.translate(400,350)
+    const halo=c.createRadialGradient(0,-70,50,0,-70,300)
+    halo.addColorStop(0,'#03062aff');halo.addColorStop(1,'#02042000')
+    c.fillStyle=halo;c.fillRect(-400,-350,800,600)
+    const phase=still?1:t
+    for(let i=0;i<48;i++){
+      const angle=i*2.4,r=60+(phase*85+i*41)%220
+      c.fillStyle=i%2?'#9ebaff':'#465bff'
+      c.fillRect(Math.cos(angle)*r,-70+Math.sin(angle)*r,3,3)
+    }
+    paintDream(c,phase,false);paintDream(c,phase,true)
+    c.textAlign='center';c.shadowColor='#1427ff';c.shadowBlur=14
+    c.fillStyle='#fff';c.strokeStyle='#030529';c.lineWidth=6
+    c.font='bold 46px Georgia'
+    c.strokeText('I L L U S I O N A R Y',0,145);c.fillText('I L L U S I O N A R Y',0,145)
+    c.font='bold 22px Georgia'
+    c.strokeText('Chess reward  ·  1 in 10,000,000',0,184);c.fillText('Chess reward  ·  1 in 10,000,000',0,184)
+    c.restore();requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame)
 }
