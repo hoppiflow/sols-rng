@@ -3,6 +3,15 @@ const rankTitles=['Playtime','Best Aura','Rolls','Fish Caught','Challenge','Chal
 const rankColors=['#78e9ff','#ffdb81','#bc9aff','#85ffcb','#ffb573','#ff7397']
 let rankData,rankTab=0,rankLoading=false,rankOffline=false
 const updates=[{
+  title:'Tides & Titles',
+  changes:[
+    'Leviathan is now Challenge. Keep your first catch and earn 1,000 FP per duplicate. Existing extras convert on login.',
+    'Every new Leviathan catch also gives one Heavenly, Godlike, Oblivion or Transcendent Potion.',
+    'Unlock Auto Fishing for 50,000 FP in the Beach Shop. Toggle it in Fish. Whirlpool catches remain manual.',
+    'Jester sells a Transcendent Potion for 50 Void Coins per visit.',
+    'Discover Glitched and Dreamspace for two new achievements. Title effects now cover the player card.'
+  ]
+},{
   title:'Achievements & Titles',
   changes:['Open the trophy menu to track achievements and equip titles. Titles appear in the player list and chat.', 'Earn permanent luck at 10, 20 and 30 achievements. The 40 milestone is reserved for a future update.', 'Breakthrough and consecutive global tracking starts now. Illusionary has a new chess reward animation.']
 },{
