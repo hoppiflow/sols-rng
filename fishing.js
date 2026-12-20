@@ -13,7 +13,7 @@ const fishTable=[
   ['Royal Marlin',1.8,30,70,'#ffcb51'],['Rift Eel',.5,60,120,'#e08aff'],
   ['Void Leviathan',.1,100,250,'#ff72c3']
 ]
-const beachGoods=[[10,1,1500,3],[0,1,3,100],[8,1,5000,1]]
+const beachGoods=[[10,1,1500,3],[0,1,3,100],[8,1,5000,1],...runeIds.map(id=>[id,1,bottles[id].biome===-1?2500:500,Infinity])]
 const fp=n=>format(n)+' FP'
 function restoreFishing(data){
   const count=n=>Number.isSafeInteger(n)&&n>=0?n:0
@@ -57,11 +57,11 @@ function updateBeachShop(force=false){
   list.replaceChildren()
   beachGoods.forEach(([id,count,cost,limit],i)=>{
     const p=bottles[id]
-    list.insertAdjacentHTML('beforeend',`<div class="fishRow" style="color:${p.color}"><div>${p.name} ×${count}<small>${limit-f.bought[i]} / ${limit} left</small></div><button class="frame" ${f.bought[i]>=limit||f.points<cost?'disabled':''}>${fp(cost)}</button></div>`)
+    list.insertAdjacentHTML('beforeend',`<div class="fishRow" style="color:${p.color}"><div>${p.name} ×${count}<small>${Number.isFinite(limit)?(limit-f.bought[i])+' / '+limit+' left':'10 min · One active rune'}</small></div><button class="frame" ${f.bought[i]>=limit||f.points<cost?'disabled':''}>${fp(cost)}</button></div>`)
     list.lastElementChild.querySelector('button').onclick=()=>{
       if(area!=='cove'||period!==Math.floor((Date.now()+clockOffset)/10800000))return updateBeachShop(true)
       if(f.bought[i]>=limit||f.points<cost)return
-      f.bought[i]++
+      if(Number.isFinite(limit))f.bought[i]++
       f.points-=cost
       collectPotion(id,count)
       saveGame()
