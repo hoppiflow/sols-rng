@@ -165,17 +165,17 @@ async function redeemCode(code){
   const id=profileToken()
   if(!id)return tell('Enable browser storage to redeem codes.')
   const key='orbit.'+code+'.'+id
-  const claimed=()=>localStorage.getItem(key)==='claimed'||JSON.parse(localStorage.getItem('orbit.v1'))?.inventoryData?.[flag]
+  const claimed=()=>gameStorage.getItem(key)==='claimed'||JSON.parse(gameStorage.getItem('orbit.v1'))?.inventoryData?.[flag]
   if(redeeming)return
   redeeming=true
   try{
     if(claimed())return tell(used)
     if(!ice&&state.rolls<10000)return tell('FREEOBLIVION unlocks at 10,000 rolls. '+format(10000-state.rolls)+' to go.')
     if(location.protocol==='file:')return tell('Open the online game to redeem this code.')
-    let request=localStorage.getItem(key)
+    let request=gameStorage.getItem(key)
     if(!request){
       request=Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join('')
-      localStorage.setItem(key,request)
+      gameStorage.setItem(key,request)
     }
     await ensureIdentity()
     // Sync immediately so roll 10,000 counts before the next heartbeat.
@@ -185,7 +185,7 @@ async function redeemCode(code){
     if(r.status===409||claimed())return tell(used)
     if(r.status===403)return tell('10,000 rolls required. Wait for profile sync and try again.')
     if(r.status!==204||id!==profileToken())throw Error()
-    if((lastProfile??null)!==localStorage.getItem('orbit.v1'))return tell('Save changed in another tab. Reload and retry.')
+    if((lastProfile??null)!==gameStorage.getItem('orbit.v1'))return tell('Save changed in another tab. Reload and retry.')
     inventoryData[flag]=true
     inventoryData.potions[potion]++
     if(ice)gear.owned.frozen=1
@@ -195,7 +195,7 @@ async function redeemCode(code){
       delete inventoryData[flag]
       throw Error()
     }
-    localStorage.setItem(key,'claimed')
+    gameStorage.setItem(key,'claimed')
     tell('Code redeemed! '+reward+' added to Inventory.')
     notifyPlayer('Code Redeemed',reward)
     if(byId('bag').classList.contains('open'))renderBag()
