@@ -7,7 +7,7 @@ const biomes=[
   ['Hell','#521822','#ff8353',6,'rage ash hellfire diaboli undead_devil hades bloodlust'],
   ['Corruption','#361248','#ed86ff',5,'corrosive hazard parasite impeached nightshade'],
   ['Null','#202433','#c5c6e2',8,'undefined nihility lostsoul'],
-  ['Heaven','#463728','#ffe38a',5,'divinus divinus_angel celestial archangel luminosity icarus prophecy'],
+  ['Heaven','#463728','#ffe38a',5,'divinus divinus_angel celestial archangel icarus prophecy'],
   ['Glitched','#15203c','#66ffda',12,'fault content_deleted buggify glitch_aura oppression matrix_overdrive'],
   ['Dreamspace','#bd65a2','#ffc9ff',1,'']
 ].map(([name,sky,color,mult,ids])=>({name,sky,color,mult,ids:ids.split(' ').filter(id=>auraIndex.has(id))}))
