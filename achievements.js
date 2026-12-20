@@ -16,6 +16,8 @@ function badge(stat,name,unit,title){
 }
 badge('challenge','Rise to the Challenge','Find a Challenge aura',['Challenger','✥','#c585ff'])
 badge('plus','Beyond the Challenge','Find a Challenge+ aura',['Ascendant','✵','#ff647a'])
+badge('metGlitch','System Error','Encounter Glitched for the first time')
+badge('metDream','Lucid Dream','Encounter Dreamspace for the first time')
 badge('double','Back to Back','Roll two 100M+ auras in a row')
 milestones('total',[10,20,30,40],['First Decade','Collector','Hall of Fame','Perfect Record'],
  [,,['Paragon','❖','#74ffd2'],['Completionist','✪','#ffe687']],'achievements')
@@ -75,7 +77,7 @@ function trackRoll(a){
 function awardStats(){
   const stats=profileStats(),seen=new Set(inventoryData.seen)
   if(stats.best)seen.add(stats.best)
-  const result={rolls:state.rolls,seconds:stats.seconds,breaks:achievements.breaks,double:+achievements.double,rarity:0}
+  const result={metGlitch:+(world.index===glitchIndex),metDream:+(world.index===dreamIndex),rolls:state.rolls,seconds:stats.seconds,breaks:achievements.breaks,double:+achievements.double,rarity:0}
   for(const id of seen){
     if(!auraIndex.has(id))continue
     result[id]=1
@@ -100,6 +102,32 @@ function checkAwards(silent=false){
   }
   if(byId('achievements').classList.contains('open'))renderAwards(stats)
 }
+const cardThemes={
+  deal:['♠ ♢','Fall',45],coronation:['✧ ♛','Stars',105],forge:['⚙ ✦','Pulse',60],
+  tick:['╎ ◷','Pulse',90],loop:['∞ ·','Wave',15],bolt:['ϟ ϟ','Pulse',119],
+  portal:['◎ ⋆','Wave',-45],nova:['✦ ·','Stars',0],orbit:['✧ ♚','Stars',28],
+  duel:['✥ ×','Pulse',-35],rise:['❯ ✧','Fall',-65],prism:['◇ ❖','Stars',45],
+  medal:['★ ✦','Stars',130],eclipse:['☾ ·','Wave',14],sun:['☥ △','Fall',60],
+  snow:['❅ ·','Fall',-25],rupture:['✠ ▪','Pulse',90],tide:['≈ ♆','Wave',8],
+  sink:['◈ ⋄','Stars',-60],knight:['♞ ♟','Wave',45]
+}
+function styleTitleCard(row,fx,color,period){
+  const [trail,drift,angle]=cardThemes[fx]
+  row.classList.add('titleCard')
+  const prop=(key,val)=>row.style.setProperty('--'+key,val)
+  prop('tint',color);prop('mist',color+'32');prop('light',color+'65')
+  prop('trail','"'+(trail+' ').repeat(12)+'"')
+  prop('period',period+'ms');prop('phase',-(performance.now()%period)+'ms')
+  prop('flow',angle<0||fx==='rise'?'reverse':'normal')
+  prop('drift','card'+drift)
+  const size=fx==='knight'?32:48+Math.abs(angle)%36
+  prop('tile',size+'px '+size+'px')
+  const stripe='linear-gradient('+angle+'deg,transparent 44%,var(--mist) 46%,transparent 49%)'
+  const pattern=fx==='knight'?'conic-gradient(var(--mist) 25%,transparent 0 50%,var(--mist) 0 75%,transparent 0)':
+    drift==='Stars'?'radial-gradient(circle at 30% 45%,var(--tint) 1px,var(--mist) 2px,transparent 8px)':
+    drift==='Wave'?'repeating-radial-gradient(ellipse at 50% 100%,transparent 0 9px,var(--mist) 10px,transparent 12px)':stripe
+  prop('pattern',pattern)
+}
 function displayTitle(el,id,name,board=false){
   const title=titleCatalog.get(id)
   if(!title)return
@@ -108,6 +136,7 @@ function displayTitle(el,id,name,board=false){
   el.replaceChildren()
   if(!board){el.textContent=icon+' '+name;el.style.textShadow='none';return}
   el.className='titled'
+  styleTitleCard(el.parentElement,fx,color,period)
   const mark=document.createElement('i'),text=document.createElement('div'),caption=document.createElement('small')
   // Board rows are recreated as player stats change. Keep the same animation phase.
   mark.style.setProperty('--phase',-(performance.now()%period)+'ms')
