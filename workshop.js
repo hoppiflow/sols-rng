@@ -83,7 +83,10 @@ function restoreGame(){
     const data=JSON.parse(lastProfile)
     if(!data){
       // Some existing players have a profile but have never rolled.
-      if(gameStorage.getItem('orbit.profile.v1'))inventoryData.potions[11]+=3
+      if(gameStorage.getItem('orbit.profile.v1')){
+        inventoryData.potions[11]+=3
+        restoreAwards()
+      }
       if(saveGame()&&inventoryData.potions[11])notifyPlayer('Gold reset','Warp Potion ×3 added to Inventory')
       return
     }
