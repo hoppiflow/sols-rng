@@ -99,9 +99,16 @@ function rewardRoll(a){
   if(prefs.buffs)for(const k of ['lucky','fast','oblivion','large','tiny']) if(wallet[k]) wallet[k]--
   refreshWorld()
 }
-function nativeBoost(a){
-  const b=biomes[world.index]
-  return b.ids.includes(a.id)?b.mult:1
+const runeBonuses=new Map()
+for(const i of regularBiomes)for(const id of biomes[i].ids)
+  runeBonuses.set(id,Math.max(runeBonuses.get(id)||1,biomes[i].mult))
+function activeRune(){
+  return prefs.buffs?inventoryData.effects.find(e=>bottles[e.id].group==='rune')?.id:undefined
+}
+function nativeBoost(a,rune=activeRune()){
+  const b=biomes[world.index],index=bottles[rune]?.biome
+  const extra=index===-1?runeBonuses.get(a.id):biomes[index]?.ids.includes(a.id)?biomes[index].mult:1
+  return Math.max(b.ids.includes(a.id)?b.mult:1,extra||1)
 }
 function refreshWorld(){
   const next=worldAt(Math.floor((Date.now()+clockOffset)/1000),worldSeed)
