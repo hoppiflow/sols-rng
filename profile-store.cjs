@@ -58,7 +58,7 @@ module.exports=function profileStore(rarity){
     if(!prev&&rows.size>=50000)return end(503)
     const row=prev?{...prev}:{id,name:'Player',seconds:0,best:'',rolls:0}
     if(route==='/redeem'){
-      const field=data.code==='FREEOBLIVION'?'claim':data.code==='HAPPIHI1234'?'iceClaim':null
+      const field=data.code==='FREEOBLIVION'?'claim':null
       if(!field||!valid(data.request))return end(400)
       // A retry after a lost response must reuse the very same receipt.
       if(row[field])return end(row[field]===key(data.request)?204:409)
