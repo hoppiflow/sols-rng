@@ -8,6 +8,7 @@ const clients = new Map()
 const duel=require('./duel.cjs')
 files.set('/accounts.js','accounts.js')
 files.set('/illusionary.js','illusionary.js')
+files.set('/achievements.js','achievements.js')
 const accounts=require('./accounts.cjs')()
 for(const name of ['wardrobe.js','wardrobe.css'])files.set('/'+name,name)
 const announcements=new Set()
@@ -68,7 +69,7 @@ http.createServer(async (req,res)=>{
     try{name=decodeURIComponent(req.headers['x-nickname']||'').replace(/[^\p{L}\p{N} _-]/gu,'').trim().slice(0,16)||'Player'}
     catch{return finish(400)}
     lastGlobal.set(profile,Date.now())
-    const msg='event: chat\ndata: '+JSON.stringify({name,global:aura})+'\n\n'
+    const msg='event: chat\ndata: '+JSON.stringify({name,global:aura,title:validGear(req.headers['x-title'])?req.headers['x-title']:''})+'\n\n'
     for(const peer of announcements)if(!peer.writableNeedDrain)peer.write(msg)
     return finish(204)
   }
@@ -121,7 +122,7 @@ http.createServer(async (req,res)=>{
       if(url.pathname==='/duel')return await duel.handle(clients,client,data,finish)
       if(url.pathname==='/chat'){
         if(!client.actor||!clients.has(req.headers['x-player']))return finish(403)
-        const event={name:client.actor.name}
+        const event={name:client.actor.name,title:client.actor.title}
         if(data.global)return finish(400)
         {
           if(typeof data.text!=='string')return finish(400)
@@ -139,7 +140,7 @@ http.createServer(async (req,res)=>{
       const {x,y,name,aura,left,right,rolls,size,width,height}=data
       if(![x,y].every(n=>Number.isFinite(n)&&n>=0&&n<=1) ||
         typeof name!=='string'|| ![aura,left,right].every(validGear)) return finish(400)
-      client.actor={id:client.id,x,y,size:[.65,1.35].includes(size)?size:1,name:name.replace(/[^\p{L}\p{N} _-]/gu,'').slice(0,16)||'Player',rolls:Number.isSafeInteger(rolls)&&rolls>=0?rolls:0,aura,left,right}
+      client.actor={id:client.id,title:validGear(data.title)?data.title:'',x,y,size:[.65,1.35].includes(size)?size:1,name:name.replace(/[^\p{L}\p{N} _-]/gu,'').slice(0,16)||'Player',rolls:Number.isSafeInteger(rolls)&&rolls>=0?rolls:0,aura,left,right}
       client.last=Date.now()
       if(Array.isArray(data.outfit)&&data.outfit.length===4&&data.outfit.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=18&&(![9,10,12].includes(n)||i===0)&&(![13,17].includes(n)||i===2)&&(n!==18||i===1)))client.actor.outfit=data.outfit
       client.actor.area=['cove','cave'].includes(data.area)?data.area:'town'
