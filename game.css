@@ -243,3 +243,22 @@ body.cinema :is(.panel-modal,#hud ){visibility:hidden}
   #recipes .craftActions{min-width:75px}
   #recipes .btn-mini{padding:5px}
 }
+
+#achievements{width:min(650px,95vw);max-height:86dvh;padding:14px}
+#awardCount{color:#ffdf89}
+#awardList{overflow:auto;min-height:0;scrollbar-color:#779197 #10191c}
+#awardList>div{display:flex;align-items:center;justify-content:space-between;margin:5px 4px;gap:8px}
+#awardList>div.earned{background:#11312daa;color:#8effdb}
+#awardList p{margin:4px 0}
+#awardList progress{height:6px;max-width:100%;accent-color:#58efd4}
+#awardList button{width:34%;font-size:13px;flex:none;line-height:1.5}
+#awardList button[hidden]{display:none}
+#players b.titled div{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#players b.titled small{display:block;color:inherit;font-size:.73em;overflow:hidden;text-overflow:ellipsis}
+#players .titled i{animation:titleGlow 1.8s ease-in-out infinite alternate}
+#players .fx1 i{animation-name:titleFloat}
+#players .fx2 i{animation-name:titleTilt}
+@keyframes titleGlow{to{text-shadow:0 0 3px white,0 0 14px currentColor;transform:scale(1.16)}}
+@keyframes titleFloat{to{transform:translateY(-3px);filter:brightness(1.6)}}
+@keyframes titleTilt{to{transform:rotate(22deg);filter:brightness(1.5)}}
+@media(prefers-reduced-motion:reduce){#players .titled i{animation:none}}
