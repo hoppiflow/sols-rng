@@ -1,3 +1,47 @@
+const clientBuild=document.querySelector('meta[name="game-build"]')?.content
+function offerUpdate(build){
+  if(!clientBuild||!build||build===clientBuild||byId('updatePrompt'))return
+  if(state.autoRoll)autoBtn.click()
+  Object.keys(keys).forEach(k=>keys[k]=false)
+  const account=byId('accountPanel')
+  if(account?.open){
+    account.addEventListener('close',()=>offerUpdate(build),{once:true})
+    return
+  }
+  const box=document.createElement('dialog')
+  box.id='updatePrompt';box.className='frame'
+  box.style.cssText='position:fixed;margin:auto;width:min(360px,94vw);padding:20px;text-align:center;background-color:#050d19;color:white;--c:#8df2ff;box-shadow:0 0 0 100vmax #010715cc'
+  box.innerHTML='<strong>Update required</strong><p style="margin:12px">Refresh the game to continue playing.</p><button class="frame" style="padding:10px;color:#91ffb5">Save &amp; refresh</button>'
+  document.body.append(box)
+  box.oncancel=e=>e.preventDefault()
+  box.onkeydown=e=>e.stopPropagation()
+  box.showModal()
+  const refresh=box.querySelector('button')
+  refresh.onclick=async()=>{
+    refresh.disabled=true
+    try{
+      if(state.pendingRoll||redeeming)throw Error('Finishing your action. Try again in a moment.')
+      if(lastProfile!==gameStorage.getItem('orbit.v1'))return location.reload()
+      if(!saveGame())throw Error('Save unavailable. Please retry.')
+      await saveBeforeUpdate()
+      location.reload()
+    }catch(e){
+      box.querySelector('p').textContent=e.message
+      refresh.disabled=false
+    }
+  }
+}
+if(clientBuild){
+  async function checkBuild(){
+    if(document.hidden||byId('updatePrompt'))return
+    try{
+      const r=await fetch('/version',{cache:'no-store',signal:AbortSignal.timeout(8000)})
+      if(r.ok)offerUpdate((await r.text()).trim())
+    }catch{}
+  }
+  setInterval(checkBuild,60000)
+  document.addEventListener('visibilitychange',checkBuild)
+}
 let stream,token='',sending=false
 let identityPromise,globalFeed,joinAttempt=0
 function ensureIdentity(){
@@ -12,7 +56,8 @@ async function initGlobalFeed(){
   if(location.protocol==='file:')return
   try{
     await ensureIdentity()
-    globalFeed=new EventSource('/global-events')
+    globalFeed=new EventSource('/global-events?build='+clientBuild)
+    globalFeed.addEventListener('build',e=>offerUpdate(e.data))
     globalFeed.addEventListener('chat',e=>showMessage(JSON.parse(e.data)))
     globalFeed.onerror=()=>{
       if(globalFeed.readyState===EventSource.CLOSED){
@@ -158,8 +203,8 @@ function openChat(open){
 byId('chatBtn').onclick=()=>openChat(byId('chat').hidden)
 let redeeming=false
 async function redeemCode(code){
-  const ice=code==='HAPPIHI1234',flag=ice?'iceClaim':'freeOblivion',potion=ice?46:4
-  const reward=ice?'Icez Potion ×1 and Frozen Glove':'Oblivion Potion ×1'
+  if(code!=='FREEOBLIVION')return
+  const flag='freeOblivion',potion=4,reward='Oblivion Potion ×1'
   const tell=text=>showMessage({name:'System',text})
   const used='Already claimed on this profile.'
   const id=profileToken()
@@ -170,7 +215,7 @@ async function redeemCode(code){
   redeeming=true
   try{
     if(claimed())return tell(used)
-    if(!ice&&state.rolls<10000)return tell('FREEOBLIVION unlocks at 10,000 rolls. '+format(10000-state.rolls)+' to go.')
+    if(state.rolls<10000)return tell('FREEOBLIVION unlocks at 10,000 rolls. '+format(10000-state.rolls)+' to go.')
     if(location.protocol==='file:')return tell('Open the online game to redeem this code.')
     let request=gameStorage.getItem(key)
     if(!request){
@@ -188,10 +233,8 @@ async function redeemCode(code){
     if((lastProfile??null)!==gameStorage.getItem('orbit.v1'))return tell('Save changed in another tab. Reload and retry.')
     inventoryData[flag]=true
     inventoryData.potions[potion]++
-    if(ice)gear.owned.frozen=1
     if(!saveGame()){
       inventoryData.potions[potion]--
-      if(ice)delete gear.owned.frozen
       delete inventoryData[flag]
       throw Error()
     }
@@ -209,7 +252,7 @@ byId('chat').onsubmit=e=>{
   if(!text)return
   byId('chatText').value=''
   if(text.toUpperCase()==='WERTYHUESOS')return claimSeraph()
-  if(['FREEOBLIVION','HAPPIHI1234'].includes(text.toUpperCase())){
+  if(text.toUpperCase()==='FREEOBLIVION'){
     const redeemOblivion=()=>redeemCode(text.toUpperCase())
     if(navigator.locks)navigator.locks.request('orbit.redeem',redeemOblivion)
     else redeemOblivion()
