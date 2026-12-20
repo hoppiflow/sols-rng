@@ -16,8 +16,8 @@ function badge(stat,name,unit,title){
 }
 badge('challenge','Rise to the Challenge','Find a Challenge aura',['Challenger','✥','#c585ff'])
 badge('plus','Beyond the Challenge','Find a Challenge+ aura',['Ascendant','✵','#ff647a'])
-badge('metGlitch','System Error','Encounter Glitched for the first time')
-badge('metDream','Lucid Dream','Encounter Dreamspace for the first time')
+badge('metglitch','System Error','Encounter Glitched for the first time',['Data Ghost','▥','#54ffe2'])
+badge('metdream','Lucid Dream','Encounter Dreamspace for the first time',['Dreamweaver','☽','#efb2ff'])
 badge('double','Back to Back','Roll two 100M+ auras in a row')
 milestones('total',[10,20,30,40],['First Decade','Collector','Hall of Fame','Perfect Record'],
  [,,['Paragon','❖','#74ffd2'],['Completionist','✪','#ffe687']],'achievements')
@@ -51,6 +51,8 @@ const titleStyles={
   oppression:['UnifrakturCook','rupture','✠',3100],
   leviathan:['Righteous','tide','≈',2700],
   oblivion:['Space Mono','sink','◈',3600],
+  metglitch:['VT323','signal','▦',1950],
+  metdream:['Courgette','lullaby','✦',3700],
   illusionary:['Cormorant Garamond','knight','♟',3350]
 }
 const titleCatalog=new Map()
@@ -59,10 +61,17 @@ for(const a of awards.filter(a=>a.title)){
   titleCatalog.set(a.id,{data:a.title,font:'"'+family+'",Goldman,sans-serif',fx,spark,period})
 }
 const biomeAuras=new Set(biomes.flatMap(b=>b.ids))
-const achievements={earned:[],title:'',breaks:0,previous:false,double:false}
+const titlePotions=[10,8,4,7]
+const achievements={rewards:{},earned:[],title:'',breaks:0,previous:false,double:false}
 let awardLuck=0
 function restoreAwards(saved){
-  achievements.earned=awards.filter(a=>saved?.earned?.includes?.(a.id)).map(a=>a.id)
+  const ids=new Set(Array.isArray(saved?.earned)?saved.earned.map(id=>String(id).toLowerCase()):[])
+  achievements.earned=awards.filter(a=>ids.has(a.id)).map(a=>a.id)
+  achievements.rewards={}
+  for(const id of achievements.earned){
+    const potion=saved?.rewards?.[id]
+    if(titleCatalog.has(id)&&titlePotions.includes(potion))achievements.rewards[id]=potion
+  }
   achievements.title=achievements.earned.includes(saved?.title)&&titleCatalog.has(saved.title)?saved.title:''
   achievements.breaks=Number.isSafeInteger(saved?.breaks)?Math.max(0,saved.breaks):0
   achievements.previous=saved?.previous===true
@@ -77,7 +86,7 @@ function trackRoll(a){
 function awardStats(){
   const stats=profileStats(),seen=new Set(inventoryData.seen)
   if(stats.best)seen.add(stats.best)
-  const result={metGlitch:+(world.index===glitchIndex),metDream:+(world.index===dreamIndex),rolls:state.rolls,seconds:stats.seconds,breaks:achievements.breaks,double:+achievements.double,rarity:0}
+  const result={metglitch:+(world.index===glitchIndex),metdream:+(world.index===dreamIndex),rolls:state.rolls,seconds:stats.seconds,breaks:achievements.breaks,double:+achievements.double,rarity:0}
   for(const id of seen){
     if(!auraIndex.has(id))continue
     result[id]=1
@@ -95,9 +104,20 @@ function checkAwards(silent=false){
   }
   stats.total=earned.length
   awardLuck=awards.reduce((sum,a)=>sum+(earned.includes(a.id)?a.bonus||0:0),0)
-  if(added.length){
+  // Receipts and inventory are written together, including titles from earlier saves.
+  const prizes=[]
+  for(const id of earned){
+    if(!titleCatalog.has(id)||Object.hasOwn(achievements.rewards,id))continue
+    const potion=titlePotions[Math.floor(Math.random()*titlePotions.length)]
+    achievements.rewards[id]=potion
+    inventoryData.potions[potion]++
+    prizes.push(bottles[potion].name)
+  }
+  if(added.length||prizes.length){
     if(lastProfile===gameStorage.getItem('orbit.v1'))saveGame()
-    if(!silent)notifyPlayer('Achievement unlocked',added.join(' · '))
+    if(prizes.length&&byId('bag').classList.contains('open'))renderBag()
+    if(prizes.length)notifyPlayer(prizes.length===1?'Title reward':'Title rewards',prizes.length===1?prizes[0]:prizes.length+' potions added · See Achievements')
+    else if(!silent)notifyPlayer('Achievement unlocked',added.join(' · '))
     updateRollStats()
   }
   if(byId('achievements').classList.contains('open'))renderAwards(stats)
@@ -109,6 +129,7 @@ const cardThemes={
   duel:['✥ ×','Pulse',-35],rise:['❯ ✧','Fall',-65],prism:['◇ ❖','Stars',45],
   medal:['★ ✦','Stars',130],eclipse:['☾ ·','Wave',14],sun:['☥ △','Fall',60],
   snow:['❅ ·','Fall',-25],rupture:['✠ ▪','Pulse',90],tide:['≈ ♆','Wave',8],
+  signal:['01 ▦','Pulse',92],lullaby:['☽ ✧','Stars',12],
   sink:['◈ ⋄','Stars',-60],knight:['♞ ♟','Wave',45]
 }
 function styleTitleCard(row,fx,color,period){
@@ -177,6 +198,8 @@ function renderAwards(stats){
     const info=a.goal===1?a.unit:a.stat==='rarity'?'Find an aura · 1 in '+format(a.goal)+' or rarer':value+' / '+format(a.goal/scale)+' '+a.unit
     row.querySelector('p').textContent=(owned?'✓ ':'')+info+(a.bonus?' · +'+a.bonus+'% luck':'')+(a.goal===40?' · Future update':'')
     if(a.title){
+      const prize=achievements.rewards[a.id]
+      row.querySelector('p').textContent+=' · '+(owned?bottles[prize].name+' ✓':'Random potion ×1')
       btn.disabled=!owned
       displayTitle(btn,a.id,a.title[0])
       btn.append(document.createElement('br'),!owned?'Locked':achievements.title===a.id?'Unequip':'Equip')
