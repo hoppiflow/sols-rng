@@ -46,19 +46,29 @@ function auraFont(a){
   return 'bold 1.12em Georgia,serif'
 }
 function challengeTier(id){
-  if(['memory','neferkhaf','crimson_moon'].includes(id))return 'Challenge'
-  if(['oppression','leviathan','oblivion'].includes(id))return 'Challenge+'
+  if(['memory','neferkhaf','crimson_moon','leviathan'].includes(id))return 'Challenge'
+  if(['oppression','oblivion'].includes(id))return 'Challenge+'
   return ''
 }
 function awardLeviathan(){
   const aura=auraIndex.get('leviathan')
+  const duplicate=inventoryData.seen.includes(aura.id)||state.inventory.leviathan>0
   if(!inventoryData.seen.includes(aura.id))inventoryData.seen.push(aura.id)
-  if(!state.inventory.leviathan&&usedSlots()>=inventoryData.limit)inventoryData.limit++
-  grantAura(aura,true,true)
+  const potion=[10,8,4,7][Math.floor(Math.random()*4)]
+  collectPotion(potion)
+  if(duplicate){
+    fishingData.points+=1000
+    saveGame()
+  }else{
+    if(usedSlots()>=inventoryData.limit)inventoryData.limit++
+    grantAura(aura,true,true)
+  }
   postChat({global:aura.id})
   updateHUD()
   playerProfile.publish()
-  notifyPlayer('Challenge+','LEVIATHAN added to Aura Storage')
+  const reward=(duplicate?'+1,000 FP':'LEVIATHAN unlocked')+' · '+bottles[potion].name
+  notifyPlayer('Challenge · Leviathan',reward)
+  return reward
 }
 function auraWord(el,a){
   el.textContent=a.name
