@@ -66,8 +66,7 @@ potion(45,'Raid Potion',1500,'#ff93b9',300,100)
 const potionIds=bottles.map((p,i)=>i).filter(i=>bottles[i].odds).sort((a,b)=>bottles[b].odds-bottles[a].odds)
 
 // One distribution per roll. The unused probability means no item.
-warp(46,'Icez Potion',0,10000,'#9afcff')
-const usablePotions=[...potionIds,46]
+const usablePotions=potionIds
 function drawPotion(sample){
   for(const id of potionIds){
     sample-=1/bottles[id].odds
