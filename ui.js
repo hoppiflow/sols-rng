@@ -224,7 +224,7 @@ function openPotionMix(){
     max.disabled=!selected.length
     return selected
   }
-  for(const i of [...usablePotions].reverse()){
+  for(const i of [...potionIds].reverse()){
     const owned=inventoryData.potions[i]
     if(!owned)continue
     const row=document.createElement('div')
@@ -272,7 +272,7 @@ function renderBag(){
   if(bagTab==='gears'){
     for(const [id,g] of Object.entries(recipes))if(g.hand)entries.push({id,name:g.name,color:g.color,type:hands[g.hand]+' Hand',count:gear.owned[id]||0,symbol:'glove',info:(g.tier?'Tier '+g.tier+' · ':'')+gearInfo(g)})
   }else{
-    for(const i of usablePotions)entries.push({id:'p'+i,type:'Potion',name:bottles[i].name,color:bottles[i].color||tones[i],count:inventoryData.potions[i],info:bottles[i].desc+(bottles[i].odds?"<br>Drop odds · 1 in "+format(bottles[i].odds)+" per roll":"<br>Exclusive"),symbol:'potion',i})
+    for(const i of usablePotions)entries.push({id:'p'+i,type:runeIds.includes(i)?'Rune':'Potion',name:bottles[i].name,color:bottles[i].color||tones[i],count:inventoryData.potions[i],info:bottles[i].desc+(bottles[i].odds?"<br>Drop odds · 1 in "+format(bottles[i].odds)+" per roll":"<br>Exclusive"),symbol:'potion',i})
     entries.push({id:'catalyst',type:'Material',name:'Singularity Catalyst',color:'#ffbb58',count:gear.owned.catalyst||0,info:'Used to craft the Singularity Device.',symbol:'crystal'},
       {id:'base',type:'Material',name:'Gear Basing',color:tones[1],count:gear.base,info:'Used for crafting gloves at Jake’s Workshop.',symbol:'crystal'},
       {id:'voids',type:'Currency',name:'Void Coin',color:tones[3],count:wallet.voids,info:'Trade with Jester.',symbol:'coin'},
@@ -309,7 +309,7 @@ function renderBag(){
   label.style.color=item.color
   label.innerHTML=icon(item.symbol)+'<span>'+item.name+'</span>'
   info.innerHTML='<b>'+item.type+'</b><p>'+item.info+'</p><p>Owned ×'+format(item.count)+'</p>'
-  if(item.type==='Potion'){
+  if(item.type==='Potion'||item.type==='Rune'){
     use.disabled=qty.disabled=!item.count
     qty.max=item.count
     use.onclick=()=>{
@@ -400,11 +400,11 @@ function initUI(){
   byId('multiUse').onclick=openPotionMix
   byId('mixBack').onclick=()=>{togglePanel('bag');renderBag()}
   byId('bagQuery').oninput=renderBag
-  for(const [i,[name,symbol]] of [['Potion','potion'],['Material','crystal'],['Currency','coin'],['Left Hand','glove'],['Right Hand','glove']].entries()){
+  for(const [i,[name,symbol]] of [['Potion','potion'],['Material','crystal'],['Currency','coin'],['Left Hand','glove'],['Right Hand','glove'],['Rune','crystal']].entries()){
     const b=document.createElement('button')
     b.className='frame';b.title=name;b.innerHTML=icon(symbol)
     b.style.setProperty('--c',tones[i])
-    b.onclick=()=>{openBag(i<3?'items':'gears');category=name;renderBag()}
+    b.onclick=()=>{openBag(i<3||name==='Rune'?'items':'gears');category=name;renderBag()}
     byId('categories').append(b)
   }
   document.addEventListener('keydown',e=>{
