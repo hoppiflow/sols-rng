@@ -5,6 +5,7 @@ const gameStorage={
   getItem(k){return localStorage.getItem(this.key(k))},
   setItem(k,v){localStorage.setItem(this.key(k),v)}
 }
+let saveBeforeUpdate=async()=>{}
 function initAccounts(){
   if(location.protocol==='file:')return
   const button=document.createElement('button')
@@ -155,6 +156,11 @@ function initAccounts(){
     }catch(e){error(e);pending=false}
   }
   const autosave=()=>{if(!pending)sync().catch(error)}
+  saveBeforeUpdate=async()=>{
+    if(failed||pending)throw Error('Check your account before refreshing.')
+    if(flight)await flight
+    await sync()
+  }
   setInterval(autosave,15000)
   document.addEventListener('visibilitychange',()=>{if(document.hidden)autosave()})
   window.addEventListener('pagehide',autosave)
