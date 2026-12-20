@@ -1,0 +1,130 @@
+const awards=[]
+function milestones(stat,goals,names,titles,unit){
+  goals.forEach((goal,i)=>awards.push({id:stat+goal,stat,goal,name:names[i],title:titles[i],unit}))
+}
+milestones('rolls',[1000,10000,50000,100000,1000000,10000000],
+ ['First Thousand','On a Roll','High Stakes','Six Figures','Million Club','Beyond Chance'],
+ [,,,['High Roller','♠','#ffe081'],['Millionaire','♛','#ffae49'],['Fate Architect','⚜','#ff567b']],'rolls')
+milestones('seconds',[1,10,100,200].map(n=>n*3600),['First Hour','Night Shift','Time Flies','Eternal Watch'],
+ [,,['Timekeeper','◷','#80e4ff'],['Timeless','∞','#be9aff']],'hours played')
+milestones('breaks',[1000,10000,100000,1000000],['Across Borders','Against the Odds','Shattered Limits','Beyond the Veil'],
+ [,,['Limit Breaker','ϟ','#8fffc1'],['World Walker','✧','#ffc1ef']],'breakthroughs')
+milestones('rarity',[1e6,2e7,1e8,5e8],['One in a Million','Stargazer','Global Debut','Half a Billion'],
+ [,,['Starborn','✶','#94c4ff'],['Cosmic Sovereign','♚','#ffe878']],'rarity')
+function badge(stat,name,unit,title){
+  awards.push({id:stat,stat,goal:1,name,unit,title})
+}
+badge('challenge','Rise to the Challenge','Find a Challenge aura',['Challenger','✥','#c585ff'])
+badge('plus','Beyond the Challenge','Find a Challenge+ aura',['Ascendant','✵','#ff647a'])
+badge('double','Back to Back','Roll two 100M+ auras in a row')
+milestones('total',[10,20,30,40],['First Decade','Collector','Hall of Fame','Perfect Record'],
+ [,,['Paragon','❖','#74ffd2'],['Completionist','✪','#ffe687']],'achievements')
+awards.filter(a=>a.stat==='total').forEach(a=>a.bonus=a.goal/2)
+for(const [id,title,icon,color] of [
+ ['crimson_moon','Blood Moon','☾','#ff4068'],['neferkhaf','Pharaoh','☥','#ffd57e'],
+ ['memory','Remembrance','❄','#b7caff'],['oppression','Oppressor','✠','#f3f5ff'],
+ ['leviathan','Abyssal Lord','♆','#52fff1'],['oblivion','Voidwalker','◈','#af7dff'],
+ ['illusionary','Dream Knight','♞','#91adff']
+]){
+  const name=auraIndex.get(id).name
+  badge(id,name,'Obtain '+name,[title,icon,color])
+}
+const titleCatalog=new Map(awards.filter(a=>a.title).map((a,i)=>[a.id,{data:a.title,font:['Georgia,serif','Goldman','Consolas,monospace','Impact,sans-serif','Trebuchet MS,sans-serif'][i%5],fx:i%3}]))
+const biomeAuras=new Set(biomes.flatMap(b=>b.ids))
+const achievements={earned:[],title:'',breaks:0,previous:false,double:false}
+let awardLuck=0
+function restoreAwards(saved){
+  achievements.earned=awards.filter(a=>saved?.earned?.includes?.(a.id)).map(a=>a.id)
+  achievements.title=achievements.earned.includes(saved?.title)&&titleCatalog.has(saved.title)?saved.title:''
+  achievements.breaks=Number.isSafeInteger(saved?.breaks)?Math.max(0,saved.breaks):0
+  achievements.previous=saved?.previous===true
+  achievements.double=saved?.double===true
+}
+function trackRoll(a){
+  if(biomeAuras.has(a.id)&&nativeBoost(a)===1)achievements.breaks++
+  const global=a.chance>=1e8
+  if(global&&achievements.previous)achievements.double=true
+  achievements.previous=global
+}
+function awardStats(){
+  const stats=profileStats(),seen=new Set(inventoryData.seen)
+  if(stats.best)seen.add(stats.best)
+  const result={rolls:state.rolls,seconds:stats.seconds,breaks:achievements.breaks,double:+achievements.double,rarity:0}
+  for(const id of seen){
+    if(!auraIndex.has(id))continue
+    result[id]=1
+    result.rarity=Math.max(result.rarity,auraIndex.get(id).chance)
+    if(challengeTier(id)==='Challenge')result.challenge=1
+    if(challengeTier(id)==='Challenge+')result.plus=1
+  }
+  return result
+}
+function checkAwards(silent=false){
+  const stats=awardStats(),earned=achievements.earned,added=[]
+  for(const a of [...awards.filter(a=>a.stat!=='total'),...awards.filter(a=>a.stat==='total')]){
+    stats.total=earned.length
+    if(!earned.includes(a.id)&&(stats[a.stat]||0)>=a.goal){earned.push(a.id);added.push(a.name)}
+  }
+  stats.total=earned.length
+  awardLuck=awards.reduce((sum,a)=>sum+(earned.includes(a.id)?a.bonus||0:0),0)
+  if(added.length){
+    if(lastProfile===gameStorage.getItem('orbit.v1'))saveGame()
+    if(!silent)notifyPlayer('Achievement unlocked',added.join(' · '))
+    updateRollStats()
+  }
+  if(byId('achievements').classList.contains('open'))renderAwards(stats)
+}
+function displayTitle(el,id,name,board=false){
+  const title=titleCatalog.get(id)
+  if(!title)return
+  const {data:[label,icon,color],font,fx}=title
+  el.style.fontFamily=font;el.style.color=color;el.title=label
+  el.replaceChildren()
+  if(!board){el.textContent=icon+' '+name;el.style.textShadow='none';return}
+  el.className='titled fx'+fx
+  const mark=document.createElement('i'),text=document.createElement('div'),caption=document.createElement('small')
+  mark.style.animationDelay=-performance.now()+'ms';mark.textContent=icon;caption.textContent=label
+  text.append(name,caption);el.append(mark,text)
+}
+function openAwards(){
+  togglePanel('achievements')
+  checkAwards()
+}
+function renderAwards(stats){
+  byId('awardCount').textContent=stats.total+' / '+awards.length+' unlocked · +'+awardLuck+'% permanent luck'
+  const list=byId('awardList')
+  for(const a of awards){
+    const owned=achievements.earned.includes(a.id),amount=stats[a.stat]||0
+    let row=byId('award-'+a.id)
+    if(!row){
+      row=document.createElement('div');row.id='award-'+a.id;row.className='frame'
+      row.innerHTML='<div><strong></strong><p></p><progress></progress></div><button class="frame"></button>'
+      row.querySelector('strong').textContent=a.name
+      const btn=row.querySelector('button')
+      btn.hidden=!a.title
+      btn.onclick=()=>{
+        if(!achievements.earned.includes(a.id))return
+        achievements.title=achievements.title===a.id?'':a.id
+        saveGame();boardUpdate();sendPosition();checkAwards()
+      }
+      list.append(row)
+    }
+    const bar=row.querySelector('progress'),btn=row.querySelector('button')
+    bar.max=a.goal;bar.value=owned?a.goal:Math.min(amount,a.goal)
+    row.classList.toggle('earned',owned)
+    const scale=a.stat==='seconds'?3600:1
+    const value=format(Math.floor(amount/scale*100)/100)
+    const info=a.goal===1?a.unit:a.stat==='rarity'?'Find an aura · 1 in '+format(a.goal)+' or rarer':value+' / '+format(a.goal/scale)+' '+a.unit
+    row.querySelector('p').textContent=(owned?'✓ ':'')+info+(a.bonus?' · +'+a.bonus+'% luck':'')+(a.goal===40?' · Future update':'')
+    if(a.title){
+      btn.disabled=!owned
+      displayTitle(btn,a.id,a.title[0])
+      btn.append(document.createElement('br'),!owned?'Locked':achievements.title===a.id?'Unequip':'Equip')
+    }
+  }
+}
+function initAwards(){
+  checkAwards(true)
+  setInterval(()=>checkAwards(),1000)
+}
+
