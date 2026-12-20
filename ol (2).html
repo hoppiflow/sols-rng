@@ -386,11 +386,13 @@
 
     function getCurrentLuck() { return potionLuck((1+bonus('luck')/100)*rollMultiplier()) }
     function pickAura() {
+      const fixed=auraIndex.get('luminosity')
+      if(Math.random()<1/fixed.chance)return fixed
       const exclusive=potionAura()
       if(exclusive)return exclusive
       const luck = getCurrentLuck();
       const sorted = rollPool();
-      for (let a of sorted) { if (Math.random() * Math.max(1, a.chance / (luck*nativeBoost(a))) < 1) return a; }
+      for (let a of sorted) { if (a!==fixed && Math.random() * Math.max(1, a.chance / (luck*nativeBoost(a))) < 1) return a; }
       return AURAS[0];
     }
     function startRoll(started=performance.now(),background=false){
