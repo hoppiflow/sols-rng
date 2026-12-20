@@ -70,9 +70,14 @@ const potionIds=bottles.map((p,i)=>i).filter(i=>bottles[i].odds).sort((a,b)=>bot
 const runeIds=[1,2,3,4,5,6,7,8,-1].map((biome,i)=>{
   const id=47+i,b=biomes[biome]
   potion(id,'Rune of '+(b?.name||'Everything'),0,b?.color||'#ffd58f',600,0,0,'rune',
-    {biome,desc:(b?b.name+' aura odds':'All regular biome odds except Glitched and Dreamspace')+' for 10m. One rune active at a time.'})
+    {biome,desc:(b?b.name+' aura odds':'All regular biome odds plus Lunar and Solar ×10 (excludes Glitched and Dreamspace)')+' for 10m. One rune active at a time.'})
   return id
 })
+// Append after Everything so existing rune counts and active effects keep their IDs.
+const eclipseRune=56
+potion(eclipseRune,'Rune of Eclipse',0,'#e3acff',600,0,0,'rune',
+  {desc:'Lunar and Solar ×10 for 10m, day or night. Does not stack with time of day. One rune active at a time.'})
+runeIds.push(eclipseRune)
 const usablePotions=[...potionIds,...runeIds]
 function prioritizeEffects(){
   // Only compare tiers within a family. Tied and incomparable effects stay FIFO.
