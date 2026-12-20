@@ -113,7 +113,8 @@ function openChess(){
   #dreamRoom footer{display:flex;justify-content:space-between;margin-top:12px;gap:8px}
   #dreamRoom .frame{padding:10px;font-size:clamp(11px,1vw,16px)}
   #dreamRoom output{display:block;color:#9ebfff;min-height:44px;text-align:center;padding:6px}
-  #dreamGrid{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;box-shadow:0 0 32px #2449ff59;outline:2px solid #7789ff;container-type:inline-size}
+  #dreamGrid{display:grid;grid-template:repeat(8,minmax(0,1fr))/repeat(8,minmax(0,1fr));width:100%;aspect-ratio:1;box-shadow:0 0 32px #2449ff59;outline:2px solid #7789ff;container-type:inline-size}
+  #dreamGrid button{min-width:0;min-height:0;padding:0;display:grid;place-items:center}
   #dreamGrid button{position:relative;font:10cqw/1 "Segoe UI Symbol","DejaVu Sans",serif;color:#080e32;background:#b8c9fb;text-shadow:0 1px 1px #fff9}
   #dreamGrid .dark{background:#465b9e}
   #dreamGrid .ivory{color:white;text-shadow:0 2px 3px #010619;-webkit-text-stroke:.2cqw #16215d}
@@ -137,7 +138,7 @@ function openChess(){
   document.body.append(room);room.showModal()
   room.onkeydown=e=>e.stopPropagation()
   const grid=byId('dreamGrid'),status=room.querySelector('output'),art=room.querySelector('canvas').getContext('2d')
-  let bot,game,selected='',last,ready=false,winner=false,generation=0,urls=[],timer
+  let game,selected='',last,ready=false,winner=false,generation=0,controller
   function frame(ms){
     if(!room.open)return
     art.setTransform(2,0,0,2,420,506)
@@ -148,8 +149,7 @@ function openChess(){
   }
   requestAnimationFrame(frame)
   function dispose(){
-    clearTimeout(timer);bot?.terminate();bot=null;ready=false
-    urls.forEach(url=>URL.revokeObjectURL(url));urls=[]
+    controller?.abort();ready=false
   }
   room.onclose=()=>{generation++;dispose();room.remove()}
   byId('dreamExit').onclick=()=>room.close()
@@ -177,56 +177,55 @@ function openChess(){
           draw()
           if(!game.isGameOver()){
             const moves=game.history({verbose:true}).map(m=>m.from+m.to+(m.promotion||''))
-            bot.postMessage('position startpos moves '+moves.join(' '))
-            bot.postMessage('go movetime 5000')
+            reply(moves,generation)
           }
         }else{selected=piece?.color==='w'&&selected!==sq?sq:'';draw()}
       }
       grid.append(b)
     })
     const msg=game.isCheckmate()?(game.turn()==='w'?'Checkmate · Stockfish wins':'Checkmate · You win'):
-      game.isDraw()?'Draw':game.turn()==='b'?'Stockfish 19 is thinking…':(game.isCheck()?'Check · ':'')+'Your move · White'
+      game.isDraw()?'Draw':game.turn()==='b'?'Stockfish 3 is thinking…':(game.isCheck()?'Check · ':'')+'Your move · White'
     status.textContent=(winner?'Illusionary unlocked! · ':'')+msg
   }
-  async function start(lite=false){
+  async function reply(moves,ticket){
+    controller=new AbortController()
+    try{
+      for(let attempt=0;attempt<80&&ticket===generation;attempt++){
+        const response=await fetch('/chess',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({moves}),signal:controller.signal})
+        if(ticket!==generation)return
+        if(response.status===503||response.status===429){
+          status.textContent=response.status===503?'Starting Stockfish 3…':'Waiting for Stockfish 3…'
+          await new Promise(resolve=>setTimeout(resolve,1500))
+          continue
+        }
+        if(!response.ok)throw Error()
+        const {move}=await response.json()
+        if(ticket!==generation)return
+        last=game.move({from:move.slice(0,2),to:move.slice(2,4),promotion:move[4]})
+        draw()
+        return
+      }
+      throw Error()
+    }catch{
+      if(ticket!==generation)return
+      status.replaceChildren()
+      const retry=document.createElement('button')
+      retry.className='frame';retry.textContent='Retry Stockfish 3'
+      retry.onclick=()=>{draw();reply(moves,ticket)}
+      status.append(retry)
+    }
+  }
+  async function start(){
     dispose()
     const ticket=++generation
-    const retry=()=>{
-      if(ticket!==generation||!room.open)return
-      if(!lite){start(true);return}
-      generation++;dispose();status.textContent='Engine unavailable · New game to retry'
-    }
     try{
-      status.textContent='Loading Stockfish 19'+(lite?' Lite…':' · 99 MB…')
+      status.textContent='Loading chess…'
       chessLibrary??=await import(await chessAsset('chess.js@1.4.0/dist/esm/chess.js','dsfDTw4umrB2Uhpdb+eGqczlN7sbbynTKpyZcLWyMtI=','text/javascript'))
       if(ticket!==generation)return
-      game=new chessLibrary.Chess();selected='';last=null
-      draw();status.textContent='Loading Stockfish 19'+(lite?' Lite…':' · 99 MB…')
-      const base='stockfish@19.0.2/bin/stockfish-19-'+(lite?'lite-':'')+'single.'
-      const assets=await Promise.all([
-        chessAsset(base+'js',lite?'Lsuod1DcTb1HCFwZdWEJgPDO26h+urLkepH0O6XDQEw=':'4OfYQNQ/3TBw/5A5BXPcdfif82eYrJS52vHlqDND/Qg=','text/javascript'),
-        chessAsset(base+'wasm',lite?'7k8RW9stMsrflsraEEoFtewlfXrW9XWCGQtJvHHwlt4=':'mRvt4vJT67CP8B/MSCcPS5yOZrEtW9X41vUus+Ozp0A=','application/wasm')
-      ])
-      if(ticket!==generation||!room.open){assets.forEach(v=>URL.revokeObjectURL(v));return}
-      urls=assets
-      bot=new Worker(urls[0]+'#'+encodeURIComponent(urls[1]))
-      bot.onerror=retry
-      timer=setTimeout(retry,30000)
-      bot.onmessage=e=>{
-        if(ticket!==generation)return
-        const msg=String(e.data)
-        if(msg==='uciok'){
-          for(const cmd of ['setoption name Skill Level value 20','setoption name UCI_LimitStrength value false','setoption name Hash value 64','ucinewgame','isready'])bot.postMessage(cmd)
-        }
-        if(msg==='readyok'){clearTimeout(timer);ready=true;draw()}
-        if(msg.startsWith('bestmove ')&&game.turn()==='b'){
-          const u=msg.split(' ')[1]
-          last=game.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]})
-          draw()
-        }
-      }
-      bot.postMessage('uci')
-    }catch{retry()}
+      game=new chessLibrary.Chess();selected='';last=null;ready=true
+      draw()
+    }catch{status.textContent='Chess unavailable · New game to retry'}
   }
   byId('dreamReset').onclick=()=>start()
   start()
