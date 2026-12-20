@@ -6,10 +6,10 @@ const updates=[{
   title:'Tides & Titles',
   changes:[
     'Leviathan is now Challenge. Keep your first catch and earn 1,000 FP per duplicate. Existing extras convert on login.',
-    'Every new Leviathan catch also gives one Heavenly, Godlike, Oblivion or Transcendent Potion.',
+    'Each title achievement grants one random potion, including previously earned titles. Heavenly, Godlike, Oblivion and Transcendent each have a 25% chance.',
     'Unlock Auto Fishing for 50,000 FP in the Beach Shop. Toggle it in Fish. Whirlpool catches remain manual.',
     'Jester sells a Transcendent Potion for 50 Void Coins per visit.',
-    'Discover Glitched and Dreamspace for two new achievements. Title effects now cover the player card.'
+    'Encounter Glitched for the Data Ghost title and Dreamspace for Dreamweaver. Title effects now cover the player card.'
   ]
 },{
   title:'Achievements & Titles',
