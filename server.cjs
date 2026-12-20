@@ -29,6 +29,8 @@ files.set('/void-art.js','void-art.js')
 files.set('/relic-art.js','relic-art.js')
 for(const name of ['profiles.js','ranking.js','ranking.css'])files.set('/'+name,name)
 const profiles=require('./profile-store.cjs')(rarity)
+const build=process.env.RENDER_GIT_COMMIT||require('node:crypto').createHash('sha256')
+  .update([...files.values(), 'server.cjs'].map(file=>fs.readFileSync(require('node:path').join(__dirname,file),'base64')).join()).digest('hex')
 
 function validGear(value) {
   return typeof value === 'string' && /^[a-z0-9_]{0,48}$/.test(value)
@@ -37,6 +39,7 @@ http.createServer(async (req,res)=>{
   const finish = code => res.writeHead(code).end()
   const url = new URL('http://game.local'+req.url)
   res.setHeader('Cache-Control','no-store')
+  if(req.method==='GET'&&url.pathname==='/version')return res.end(build)
   if(url.pathname==='/account')return accounts(req,res)
   if(req.method==='GET' && url.pathname==='/healthz')return finish(200)
   const profile=req.headers.cookie?.match(/(?:^|;\s*)orbit_session=([a-f0-9]{64})(?:;|$)/)?.[1]
@@ -49,6 +52,8 @@ http.createServer(async (req,res)=>{
     if(announcements.size>=500)return finish(503)
     res.writeHead(200,{'Content-Type':'text/event-stream','X-Accel-Buffering':'no'})
     res.write(': connected\n\n')
+    res.write('event: build\ndata: '+build+'\n\n')
+    if(!url.searchParams.has('build'))res.write('event: chat\ndata: {"name":"System","text":"Game update available! Refresh the page to play the latest version."}\n\n')
     announcements.add(res)
     res.on('close',()=>announcements.delete(res))
     return
@@ -67,6 +72,10 @@ http.createServer(async (req,res)=>{
   }
   if(['/leaders','/profile','/redeem'].includes(url.pathname))return profiles(req,res,url.pathname)
   if(req.method==='GET' && files.has(url.pathname)){
+    if(url.pathname==='/'){
+      res.setHeader('Content-Type','text/html; charset=utf-8')
+      return res.end(catalog.replace('<head>','<head><meta name="game-build" content="'+build+'">'))
+    }
     res.setHeader('Content-Type',url.pathname==='/'?'text/html; charset=utf-8':url.pathname.endsWith('.css')?'text/css':url.pathname.endsWith('.ttf')?'font/ttf':'text/javascript; charset=utf-8')
     fs.createReadStream(require('node:path').join(__dirname,files.get(url.pathname))).on('error',()=>res.destroy()).pipe(res)
     return
@@ -113,7 +122,7 @@ http.createServer(async (req,res)=>{
         {
           if(typeof data.text!=='string')return finish(400)
           event.text=data.text.replace(/[\p{Cc}\p{Cf}]/gu,' ').trim()
-          if(!event.text||event.text.length>200||['FREEOBLIVION','HAPPIHI1234','WERTYHUESOS'].includes(event.text.toUpperCase()))return finish(400)
+          if(!event.text||event.text.length>200||['FREEOBLIVION','WERTYHUESOS'].includes(event.text.toUpperCase()))return finish(400)
         }
         if(Date.now()-client.lastChat<600)return finish(429)
         client.lastChat=Date.now()
