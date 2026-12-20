@@ -347,13 +347,14 @@ function revealAura(a,rolling,skipped=false,deposited=false){
 function boardUpdate(){
   const list=byId('players')
   list.replaceChildren()
-  const self={self:true,name:byId('nickname').value||'Player',rolls:state.rolls,aura:state.currentAura}
+  const self={self:true,title:achievements.title,name:byId('nickname').value||'Player',rolls:state.rolls,aura:state.currentAura}
   for(const p of [self,...peers.values()].sort((a,b)=>b.rolls-a.rolls)){
     const row=document.createElement('div')
     row.className='frame'
     row.innerHTML='<b><i>✦</i></b><span></span>'
     row.firstChild.firstChild.style.color=p.aura?.color||'#bc9cff'
     row.firstChild.append(p.name)
+    displayTitle(row.firstChild,p.title,p.name,true)
     if(p.self)row.lastChild.id='rollCount'
     row.lastChild.textContent=format(p.rolls||0)
     list.append(row)
