@@ -16,8 +16,8 @@ module.exports=function profileStore(rarity){
       catch{console.warn('Unreadable profile skipped')}
     }
   }
-  const challenge=['memory','neferkhaf','crimson_moon']
-  const challengePlus=['oppression','leviathan','oblivion']
+  const challenge=['memory','neferkhaf','crimson_moon','leviathan']
+  const challengePlus=['oppression','oblivion']
   const allowed=[...challenge,...challengePlus]
   let cached,cloud=[],lastFetch=0,flight
   async function refreshCloud(){
