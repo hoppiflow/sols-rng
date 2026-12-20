@@ -96,7 +96,127 @@ async function chessAsset(file,hash,type){
   if(!res.ok)throw Error('Asset unavailable')
   return URL.createObjectURL(new Blob([await res.arrayBuffer()],{type}))
 }
-let chessLibrary,duelSession
+// Dream Knight uses the pinned chess.js 1.4.0 board for move generation only.
+// Runs in a dedicated worker so searching never blocks rolls or input.
+function dreamKnight(){
+  const price={p:100,n:325,b:342,r:510,q:955,k:20000}
+  const square=i=>'abcdefgh'[i&7]+(8-(i>>4))
+  const key=m=>m.from*128+m.to
+  const book={
+    e2e4:'c7c5',d2d4:'g8f6',c2c4:'e7e5',g1f3:'g8f6',
+    'e2e4 c7c5 g1f3':'d7d6','e2e4 c7c5 b1c3':'b8c6',
+    'e2e4 c7c5 g1f3 d7d6 d2d4':'c5d4',
+    'e2e4 c7c5 g1f3 d7d6 d2d4 c5d4 f3d4':'g8f6',
+    'd2d4 g8f6 c2c4':'e7e6','d2d4 g8f6 g1f3':'d7d5',
+    'd2d4 g8f6 c2c4 e7e6 b1c3':'f8b4'
+  }
+  function evaluate(g){
+    let score=0,phase=0,king=0,bw=0,bb=0
+    const pawns=new Int8Array(20)
+    for(let i=0;i<120;i++){
+      if(i&8){i+=7;continue}
+      const p=g._board[i]
+      if(!p)continue
+      const x=i&7,y=i>>4,s=p.color==='w'?1:-1,r=s===1?7-y:y
+      const center=7-Math.abs(x-3.5)-Math.abs(y-3.5)
+      let v=price[p.type]
+      switch(p.type){
+        case 'p':
+          pawns[x+1+(s===1?0:10)]++
+          v+=r*r*3+center*3+(x===3||x===4?r*4:0)
+          break
+        case 'n':v+=center*12-(r===0?12:0);phase++;break
+        case 'b':v+=center*5+(r?10:0);phase++;if(s===1)bw++;else bb++;break
+        case 'r':v+=r===6?26:0;phase+=2;break
+        case 'q':v+=center*2;phase+=4;break
+        case 'k':{
+          let safety=(x<=2||x>=6?32:0)-r*18
+          for(const d of [-1,0,1]){
+            const a=g._board[i-s*16+d]
+            if(a?.type==='p'&&a.color===p.color)safety+=10
+          }
+          king+=s*(safety-center*10);v+=center*10
+        }
+      }
+      score+=s*v
+    }
+    for(let i=1;i<=8;i++)for(const off of [0,10]){
+      const n=pawns[i+off]
+      if(!n)continue
+      const j=i+10-off
+      score+=(off?-1:1)*((!pawns[j-1]&&!pawns[j]&&!pawns[j+1]?26:0)-14*(n-1)-(!pawns[i+off-1]&&!pawns[i+off+1]?12:0))
+    }
+    score+=Math.round(king*Math.min(24,phase)/24)+(bw>1?32:0)-(bb>1?32:0)
+    return (g._turn==='w'?score:-score)+8
+  }
+  function choose(g,ms){
+    const table=new Map(),path=new Set(),killers=[],history=new Int32Array(16384)
+    const timeout={},end=performance.now()+ms
+    let nodes=0,best=g._moves()[0]
+    function search(depth,alpha,beta,ply){
+      if((++nodes&127)===0&&performance.now()>end)throw timeout
+      const hash=g._hash
+      if(path.has(hash)||g._halfMoves>=100)return 0
+      const saved=table.get(hash),start=alpha,check=g.isCheck()
+      if(saved&&saved.depth>=depth&&ply&&(saved.bound===0||saved.bound===1&&saved.score>=beta||saved.bound===-1&&saved.score<=alpha))return saved.score
+      const quiet=depth<=0&&!check
+      if(quiet){
+        const stand=evaluate(g)
+        if(stand>=beta)return stand
+        alpha=Math.max(alpha,stand)
+      }
+      if(ply>=26)return evaluate(g)
+      let moves=g._moves({legal:false})
+      if(quiet)moves=moves.filter(m=>m.captured||m.promotion)
+      for(const m of moves){
+        const id=key(m)
+        m.order=id===saved?.id?1e7:m.promotion?50000+price[m.promotion]:m.captured?30000+price[m.captured]*12-price[m.piece]:killers[ply]===id?22000:Math.min(history[id],19000)
+      }
+      moves.sort((a,b)=>b.order-a.order)
+      let count=0,chosen,scoreBest=-1e6
+      path.add(hash)
+      for(const m of moves){
+        g._makeMove(m)
+        if(g._isKingAttacked(m.color)){g._undoMove();continue}
+        count++
+        let value
+        if(count===1)value=-search(depth-1,-beta,-alpha,ply+1)
+        else{
+          const reduce=depth>=3&&count>5&&!check&&!m.captured&&!m.promotion&&!g.isCheck()?1:0
+          value=-search(depth-1-reduce,-alpha-1,-alpha,ply+1)
+          if(value>alpha&&(reduce||value<beta))value=-search(depth-1,-beta,-alpha,ply+1)
+        }
+        g._undoMove()
+        if(value>scoreBest){chosen=m;scoreBest=value}
+        alpha=Math.max(alpha,value)
+        if(alpha>=beta){
+          if(!m.captured&&depth>0){killers[ply]=key(m);history[key(m)]+=depth*depth}
+          break
+        }
+      }
+      path.delete(hash)
+      if(!count&&!quiet)return check?-100000+ply:0
+      if(depth>0&&chosen){
+        table.set(hash,{id:key(chosen),depth,score:alpha,bound:alpha>=beta?1:alpha<=start?-1:0})
+        if(!ply)best=chosen
+      }
+      return alpha
+    }
+    try{
+      for(let d=1;d<=12;d++)if(search(d,-110000,110000,0)>99000)break
+    }catch(e){if(e!==timeout)throw e}
+    return square(best.from)+square(best.to)+(best.promotion||'')
+  }
+  self.onmessage=async({data})=>{
+    try{
+      const opening=book[data.moves.join(' ')]
+      if(opening)return self.postMessage(opening)
+      const {Chess}=await import(data.library)
+      self.postMessage(choose(new Chess(data.fen),650))
+    }catch{self.postMessage(null)}
+  }
+}
+let chessLibrary,chessRulesURL,duelSession
 async function duelSend(action,fields={}){
   const r=await fetch('/duel',{method:'POST',headers:{'X-Player':token,'Content-Type':'application/json'},
     body:JSON.stringify({action,id:duelSession?.id,...fields})})
@@ -237,7 +357,7 @@ function openChess(match=null){
   }
   if(!match)requestAnimationFrame(frame)
   function dispose(){
-    controller?.abort();ready=false
+    controller?.terminate();ready=false
   }
   room.onclose=()=>{
     clearInterval(counter)
@@ -286,44 +406,40 @@ function openChess(match=null){
       grid.append(b)
     })
     const msg=game.isCheckmate()?(game.turn()===side?'Checkmate · You lose':'Checkmate · You win'):
-      game.isDraw()?'Draw':game.turn()!==side?(match?'Opponent’s move':'Stockfish 3 is thinking…'):(game.isCheck()?'Check · ':'')+'Your move · '+(side==='w'?'White':'Black')
+      game.isDraw()?'Draw':game.turn()!==side?(match?'Opponent’s move':'Dream Knight is thinking…'):(game.isCheck()?'Check · ':'')+'Your move · '+(side==='w'?'White':'Black')
     status.textContent=(winner?'Illusionary unlocked! · ':'')+msg
   }
-  async function reply(moves,ticket){
-    controller=new AbortController()
-    try{
-      for(let attempt=0;attempt<80&&ticket===generation;attempt++){
-        const response=await fetch('/chess',{method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({moves}),signal:controller.signal})
-        if(ticket!==generation)return
-        if(response.status===503||response.status===429){
-          status.textContent=response.status===503?'Starting Stockfish 3…':'Waiting for Stockfish 3…'
-          await new Promise(resolve=>setTimeout(resolve,1500))
-          continue
-        }
-        if(!response.ok)throw Error()
-        const {move}=await response.json()
-        if(ticket!==generation)return
-        last=game.move({from:move.slice(0,2),to:move.slice(2,4),promotion:move[4]})
-        draw()
-        return
-      }
-      throw Error()
-    }catch{
+  function reply(moves,ticket){
+    const url=URL.createObjectURL(new Blob(['('+dreamKnight.toString()+')()'],{type:'text/javascript'}))
+    function fail(){
       if(ticket!==generation)return
-      status.replaceChildren()
+      controller?.terminate()
       const retry=document.createElement('button')
-      retry.className='frame';retry.textContent='Retry Stockfish 3'
+      retry.className='frame';retry.textContent='Retry Dream Knight'
       retry.onclick=()=>{draw();reply(moves,ticket)}
-      status.append(retry)
+      status.replaceChildren(retry)
     }
+    try{
+      controller=new Worker(url,{type:'module'})
+      controller.onerror=fail
+      controller.onmessage=({data:move})=>{
+        if(ticket!==generation)return
+        controller.terminate()
+        try{last=game.move({from:move.slice(0,2),to:move.slice(2,4),promotion:move[4]})}
+        catch{return fail()}
+        draw()
+      }
+      controller.postMessage({moves,fen:game.fen(),library:chessRulesURL})
+    }catch{fail()}
+    finally{URL.revokeObjectURL(url)}
   }
   async function start(){
     dispose()
     const ticket=++generation
     try{
       status.textContent='Loading chess…'
-      chessLibrary??=await import(await chessAsset('chess.js@1.4.0/dist/esm/chess.js','dsfDTw4umrB2Uhpdb+eGqczlN7sbbynTKpyZcLWyMtI=','text/javascript'))
+      chessRulesURL??=await chessAsset('chess.js@1.4.0/dist/esm/chess.js','dsfDTw4umrB2Uhpdb+eGqczlN7sbbynTKpyZcLWyMtI=','text/javascript')
+      chessLibrary??=await import(chessRulesURL)
       if(ticket!==generation)return
       game=new chessLibrary.Chess();selected='';last=null;ready=true
       if(match){
