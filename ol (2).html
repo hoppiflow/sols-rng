@@ -156,6 +156,7 @@
     <button class="frame green" onclick="joinRoom()">Join Room</button>
     <button class="frame" onclick="leaveRoom()">Disconnect</button>
     <span id="netInfo">Single player</span>
+    <div id="duelList" hidden style="max-height:24dvh;overflow:auto"></div>
     <small>Up to 8 players. Use the same server and room code.</small>
   </section>
   <section class="panel-modal" id="market">
@@ -437,7 +438,7 @@
       if(deposited){finishAutoCraft();renderWorkshop()}
       if(result.chance>=100000000||challengeTier(result.id))postChat({global:result.id})
       updateHUD()
-      if(shouldPlayScene(result,fresh))beginCutscene(result)
+      if(!byId('dreamRoom')&&shouldPlayScene(result,fresh))beginCutscene(result)
       else revealAura(result,false,skipped,deposited)
     }
     function grantAura(aura,addHist,wear=true,skip=false) {
