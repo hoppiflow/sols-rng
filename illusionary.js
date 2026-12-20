@@ -81,8 +81,8 @@ function paintDream(c,t,front,remote=false){
   c.restore()
 }
 
-function chessReward(){
-  if(Math.random()>=1/10000000)return false
+function chessReward(awarded=false){
+  if(!awarded&&Math.random()>=1/10000000)return false
   const a=auraIndex.get('illusionary')
   if(!state.inventory[a.id]&&usedSlots()>=inventoryData.limit)inventoryData.limit++
   if(!inventoryData.seen.includes(a.id))inventoryData.seen.push(a.id)
@@ -96,10 +96,68 @@ async function chessAsset(file,hash,type){
   if(!res.ok)throw Error('Asset unavailable')
   return URL.createObjectURL(new Blob([await res.arrayBuffer()],{type}))
 }
-let chessLibrary
-function openChess(){
+let chessLibrary,duelSession
+async function duelSend(action,fields={}){
+  const r=await fetch('/duel',{method:'POST',headers:{'X-Player':token,'Content-Type':'application/json'},
+    body:JSON.stringify({action,id:duelSession?.id,...fields})})
+  if(!r.ok)throw Error(r.status===429?'Please slow down':'Player busy or unavailable')
+}
+function refreshDuelList(){
+  const list=byId('duelList')
+  const key=JSON.stringify([...peers].map(([id,p])=>[id,p.name]))
+  if(key===list.dataset.key)return
+  list.dataset.key=key;list.hidden=!token
+  list.textContent=peers.size?'Chess · Challenge a player':'Chess · Waiting for another player'
+  for(const [target,p] of peers){
+    const b=document.createElement('button')
+    b.className='frame';b.style.cssText='display:block;width:100%;padding:9px;margin:5px 0;color:#afceff'
+    b.textContent='♞  '+p.name
+    b.onclick=()=>duelSend('invite',{target}).catch(e=>notifyPlayer('Chess',e.message))
+    list.append(b)
+  }
+}
+function clearDuel(){
+  byId('duelInvite')?.remove()
+  duelSession?.room?.close()
+  duelSession=null
+  const list=byId('duelList')
+  list.hidden=true;delete list.dataset.key
+}
+function receiveDuel(e){
+  if(e.type==='wait'||e.type==='invite'){
+    if(byId('dreamRoom')||document.querySelector('dialog[open]')){
+      duelSend('leave',{id:e.id}).catch(()=>{});return
+    }
+    duelSession={id:e.id,queue:[]}
+    const modal=document.createElement('dialog')
+    modal.id='duelInvite';modal.className='frame'
+    modal.style.cssText='position:fixed;margin:auto;width:min(340px,90vw);text-align:center;padding:24px;color:white;background:#080e27'
+    modal.innerHTML='<strong>Chess</strong><p style="margin:15px"></p><button class="frame" style="padding:10px">Accept</button> <button class="frame" style="padding:10px">Decline</button>'
+    const [yes,no]=modal.querySelectorAll('button')
+    const inviting=e.type==='wait'
+    modal.querySelector('p').textContent=inviting?'Waiting for '+e.name+'…':e.name+' invited you to play chess.'
+    yes.hidden=inviting
+    if(inviting)no.textContent='Cancel'
+    yes.onclick=()=>{yes.disabled=true;duelSend('accept').catch(()=>{yes.disabled=false})}
+    no.onclick=()=>duelSend('leave').catch(clearDuel)
+    modal.oncancel=ev=>{ev.preventDefault();no.click()}
+    document.body.append(modal);modal.showModal()
+    return
+  }
+  const d=duelSession
+  if(!d||e.id!==d.id)return
+  if(e.type==='end'){clearDuel();notifyPlayer('Chess',e.reason);return}
+  if(e.type==='start'){
+    byId('duelInvite')?.remove()
+    closeModals()
+    Object.assign(d,e);openChess(d)
+  }else if(d.receive)d.receive(e)
+  else d.queue.push(e)
+}
+function openChess(match=null){
   if(byId('dreamRoom'))return
-  if(state.autoRoll)autoBtn.click()
+  const wasRolling=state.autoRoll
+  if(!wasRolling&&!autoBtn.disabled&&!inventoryData.pending&&!cutscene)autoBtn.click()
   for(const key in keys)keys[key]=false
   const room=document.createElement('dialog')
   room.id='dreamRoom'
@@ -131,13 +189,43 @@ function openChess(){
     #dreamRoom h2{letter-spacing:.08em}
   }</style>
   <header><canvas width="840" height="680"></canvas><div><h2>Illusionary</h2><small>1 IN 10,000,000 · PER MOVE</small></div></header>
-  <section><output role="status">Loading chess…</output><div id="dreamGrid"></div>
+  <section><button id="matchRolls" class="frame" style="width:100%;padding:5px;color:#99ffc2"></button><output role="status">Loading chess…</output><div id="dreamGrid"></div>
   <footer><button class="frame" id="dreamExit">‹ Return</button>
   <select class="frame" aria-label="Promote pawn to"><option value="q">Queen</option><option value="r">Rook</option><option value="b">Bishop</option><option value="n">Knight</option></select>
   <button class="frame" id="dreamReset">New game</button></footer></section>`
   document.body.append(room);room.showModal()
   room.onkeydown=e=>e.stopPropagation()
   const grid=byId('dreamGrid'),status=room.querySelector('output'),art=room.querySelector('canvas').getContext('2d')
+  const side=match?.color||'w'
+  const rollControl=byId('matchRolls')
+  function showRolls(){
+    rollControl.disabled=autoBtn.disabled||!!inventoryData.pending
+    rollControl.textContent=format(state.rolls)+' rolls · '+(inventoryData.pending?'Storage full':autoBtn.disabled?'Auto at 100 rolls':'Auto '+(state.autoRoll?'ON':'OFF'))
+  }
+  rollControl.onclick=()=>{autoBtn.click();showRolls()}
+  showRolls()
+  const counter=setInterval(showRolls,300)
+  if(match){
+    match.room=room
+    byId('dreamReset').hidden=true
+    byId('dreamExit').textContent='Leave match'
+    const header=room.querySelector('header')
+    header.style.cssText='display:block;width:min(340px,90vw);text-align:left'
+    header.innerHTML='<strong></strong><div role="log" style="height:min(25vh,220px);overflow:auto;overflow-wrap:anywhere;background:#040819;padding:8px;margin:8px 0"></div><form style="display:flex"><input maxlength="200" class="frame" style="min-width:0;flex:1" placeholder="Private match chat" autocomplete="off"><button class="frame">Send</button></form>'
+    header.firstChild.textContent='vs '+match.name+' · You play '+(side==='w'?'White':'Black')
+    const log=header.querySelector('[role=log]'),form=header.querySelector('form'),input=form.querySelector('input')
+    function line(text){
+      const p=document.createElement('p');p.textContent=text;log.append(p)
+      if(log.children.length>80)log.firstChild.remove()
+      log.scrollTop=log.scrollHeight
+    }
+    form.onsubmit=ev=>{
+      ev.preventDefault()
+      const text=input.value.trim()
+      if(text)duelSend('text',{text}).then(()=>{if(input.value.trim()===text)input.value=''}).catch(e=>line(e.message))
+    }
+    match.line=line
+  }
   let game,selected='',last,ready=false,winner=false,generation=0,controller
   function frame(ms){
     if(!room.open)return
@@ -147,16 +235,24 @@ function openChess(){
     paintDream(art,ms/1000,true)
     requestAnimationFrame(frame)
   }
-  requestAnimationFrame(frame)
+  if(!match)requestAnimationFrame(frame)
   function dispose(){
     controller?.abort();ready=false
   }
-  room.onclose=()=>{generation++;dispose();room.remove()}
+  room.onclose=()=>{
+    clearInterval(counter)
+    if(!wasRolling&&state.autoRoll)autoBtn.click()
+    generation++;dispose();room.remove()
+    if(match&&duelSession===match){duelSend('leave').catch(()=>{});duelSession=null}
+  }
   byId('dreamExit').onclick=()=>room.close()
   function draw(){
     const choices=selected?game.moves({square:selected,verbose:true}):[]
     grid.replaceChildren()
-    game.board().flat().forEach((piece,i)=>{
+    const board=game.board().flat()
+    if(side==='b')board.reverse()
+    board.forEach((piece,i)=>{
+      if(side==='b')i=63-i
       const sq='abcdefgh'[i%8]+(8-Math.floor(i/8))
       const b=document.createElement('button')
       b.classList.toggle('dark',!!((i+Math.floor(i/8))%2))
@@ -169,8 +265,14 @@ function openChess(){
         b.classList.toggle('ivory',piece.color==='w')
       }
       b.onclick=()=>{
-        if(!ready||game.turn()!=='w'||game.isGameOver())return
+        if(!ready||game.turn()!==side||game.isGameOver())return
         if(choices.some(m=>m.to===sq)){
+          if(match){
+            ready=false
+            duelSend('move',{from:selected,to:sq,promotion:room.querySelector('select').value,ply:game.history().length})
+              .catch(e=>{ready=true;match.line(e.message)})
+            return
+          }
           last=game.move({from:selected,to:sq,promotion:room.querySelector('select').value})
           selected=''
           if(chessReward())winner=true
@@ -179,12 +281,12 @@ function openChess(){
             const moves=game.history({verbose:true}).map(m=>m.from+m.to+(m.promotion||''))
             reply(moves,generation)
           }
-        }else{selected=piece?.color==='w'&&selected!==sq?sq:'';draw()}
+        }else{selected=piece?.color===side&&selected!==sq?sq:'';draw()}
       }
       grid.append(b)
     })
-    const msg=game.isCheckmate()?(game.turn()==='w'?'Checkmate · Stockfish wins':'Checkmate · You win'):
-      game.isDraw()?'Draw':game.turn()==='b'?'Stockfish 3 is thinking…':(game.isCheck()?'Check · ':'')+'Your move · White'
+    const msg=game.isCheckmate()?(game.turn()===side?'Checkmate · You lose':'Checkmate · You win'):
+      game.isDraw()?'Draw':game.turn()!==side?(match?'Opponent’s move':'Stockfish 3 is thinking…'):(game.isCheck()?'Check · ':'')+'Your move · '+(side==='w'?'White':'Black')
     status.textContent=(winner?'Illusionary unlocked! · ':'')+msg
   }
   async function reply(moves,ticket){
@@ -224,6 +326,16 @@ function openChess(){
       chessLibrary??=await import(await chessAsset('chess.js@1.4.0/dist/esm/chess.js','dsfDTw4umrB2Uhpdb+eGqczlN7sbbynTKpyZcLWyMtI=','text/javascript'))
       if(ticket!==generation)return
       game=new chessLibrary.Chess();selected='';last=null;ready=true
+      if(match){
+        match.receive=e=>{
+          if(e.type==='text')return match.line(e.name+': '+e.text)
+          if(e.type!=='move'||e.ply!==game.history().length)return
+          last=game.move({from:e.from,to:e.to,promotion:e.promotion})
+          if(e.reward&&last.color===side)winner=chessReward(true)
+          selected='';ready=true;draw()
+        }
+        match.queue.splice(0).forEach(match.receive)
+      }
       draw()
     }catch{status.textContent='Chess unavailable · New game to retry'}
   }
