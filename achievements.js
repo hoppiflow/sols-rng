@@ -29,7 +29,33 @@ for(const [id,title,icon,color] of [
   const name=auraIndex.get(id).name
   badge(id,name,'Obtain '+name,[title,icon,color])
 }
-const titleCatalog=new Map(awards.filter(a=>a.title).map((a,i)=>[a.id,{data:a.title,font:['Georgia,serif','Goldman','Consolas,monospace','Impact,sans-serif','Trebuchet MS,sans-serif'][i%5],fx:i%3}]))
+const titleStyles={
+  rolls100000:['Playfair Display','deal','♢',2400],
+  rolls1000000:['Russo One','coronation','✦',2900],
+  rolls10000000:['Goldman','forge','⚙',5200],
+  seconds360000:['Orbitron','tick','◌',1000],
+  seconds720000:['Comfortaa','loop','∞',3100],
+  breaks100000:['Bangers','bolt','ϟ',2250],
+  breaks1000000:['Exo 2','portal','◎',3400],
+  rarity100000000:['Audiowide','nova','✧',2750],
+  rarity500000000:['Cinzel','orbit','✦',3250],
+  challenge:['Black Ops One','duel','╳',2300],
+  plus:['Oswald','rise','⟪',2100],
+  total30:['Montserrat Alternates','prism','◇',3900],
+  total40:['Unbounded','medal','✧',2900],
+  crimson_moon:['Pirata One','eclipse','●',4300],
+  neferkhaf:['Marcellus','sun','☼',3800],
+  memory:['Lobster','snow','❅',3200],
+  oppression:['UnifrakturCook','rupture','✠',3100],
+  leviathan:['Righteous','tide','≈',2700],
+  oblivion:['Space Mono','sink','◈',3600],
+  illusionary:['Cormorant Garamond','knight','♟',3350]
+}
+const titleCatalog=new Map()
+for(const a of awards.filter(a=>a.title)){
+  const [family,fx,spark,period]=titleStyles[a.id]
+  titleCatalog.set(a.id,{data:a.title,font:'"'+family+'",Goldman,sans-serif',fx,spark,period})
+}
 const biomeAuras=new Set(biomes.flatMap(b=>b.ids))
 const achievements={earned:[],title:'',breaks:0,previous:false,double:false}
 let awardLuck=0
@@ -77,13 +103,18 @@ function checkAwards(silent=false){
 function displayTitle(el,id,name,board=false){
   const title=titleCatalog.get(id)
   if(!title)return
-  const {data:[label,icon,color],font,fx}=title
+  const {data:[label,icon,color],font,fx,spark,period}=title
   el.style.fontFamily=font;el.style.color=color;el.title=label
   el.replaceChildren()
   if(!board){el.textContent=icon+' '+name;el.style.textShadow='none';return}
-  el.className='titled fx'+fx
+  el.className='titled'
   const mark=document.createElement('i'),text=document.createElement('div'),caption=document.createElement('small')
-  mark.style.animationDelay=-performance.now()+'ms';mark.textContent=icon;caption.textContent=label
+  // Board rows are recreated as player stats change. Keep the same animation phase.
+  mark.style.setProperty('--phase',-(performance.now()%period)+'ms')
+  mark.style.setProperty('--period',period+'ms')
+  mark.style.setProperty('--spark','"'+spark+'"')
+  mark.style.setProperty('--motion',fx)
+  mark.textContent=icon;caption.textContent=label
   text.append(name,caption);el.append(mark,text)
 }
 function openAwards(){
