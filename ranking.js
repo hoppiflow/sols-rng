@@ -3,6 +3,13 @@ const rankTitles=['Playtime','Best Aura','Rolls','Fish Caught','Challenge','Chal
 const rankColors=['#78e9ff','#ffdb81','#bc9aff','#85ffcb','#ffb573','#ff7397']
 let rankData,rankTab=0,rankLoading=false,rankOffline=false
 const updates=[{
+  title:'Eclipse',
+  changes:[
+    'Lunar gets ×10 odds by day and Solar gets ×10 at night.',
+    'Rune of Eclipse · 500 FP at the Beach Shop. Boost both auras to ×10 for 10 minutes.',
+    'Rune of Everything includes Eclipse. The time bonus and rune bonus do not stack.'
+  ]
+},{
   title:'Tides & Titles',
   changes:[
     'Leviathan is now Challenge. Keep your first catch and earn 1,000 FP per duplicate. Existing extras convert on login.',
