@@ -66,7 +66,25 @@ potion(45,'Raid Potion',1500,'#ff93b9',300,100)
 const potionIds=bottles.map((p,i)=>i).filter(i=>bottles[i].odds).sort((a,b)=>bottles[b].odds-bottles[a].odds)
 
 // One distribution per roll. The unused probability means no item.
-const usablePotions=potionIds
+// Slot 46 belongs to a retired potion and must never be reused.
+const runeIds=[1,2,3,4,5,6,7,8,-1].map((biome,i)=>{
+  const id=47+i,b=biomes[biome]
+  potion(id,'Rune of '+(b?.name||'Everything'),0,b?.color||'#ffd58f',600,0,0,'rune',
+    {biome,desc:(b?b.name+' aura odds':'All regular biome odds except Glitched and Dreamspace')+' for 10m. One rune active at a time.'})
+  return id
+})
+const usablePotions=[...potionIds,...runeIds]
+function prioritizeEffects(){
+  // Only compare tiers within a family. Tied and incomparable effects stay FIFO.
+  const tiers=[[0,30,31],[1,32,33],[21, 26,28,24,29,23],[25,22,27],[37,38,39],[18,15],[42,43],[11,7]]
+  const list=inventoryData.effects
+  for(const ids of tiers){
+    const positions=[]
+    list.forEach((e,i)=>{if(ids.includes(e.id))positions.push(i)})
+    const sorted=positions.map(i=>list[i]).sort((a,b)=>ids.indexOf(b.id)-ids.indexOf(a.id))
+    positions.forEach((at,i)=>list[at]=sorted[i])
+  }
+}
 function drawPotion(sample){
   for(const id of potionIds){
     sample-=1/bottles[id].odds
@@ -88,6 +106,7 @@ function restorePotions(saved){
   if(!Array.isArray(saved))return
   inventoryData.effects=saved.filter(e=>e&&usablePotions.includes(e.id)&&Number.isFinite(e.left)&&e.left>0&&
     (!bottles[e.id].random||bottles[e.id].random[e.variant]))
+  prioritizeEffects()
 }
 function activatePotion(id,count){
   tickPotions()
@@ -96,6 +115,7 @@ function activatePotion(id,count){
   const existing=list.find(e=>e.id===id)
   if(existing)existing.left+=left
   else list.push({id,left,variant:p.random?Math.floor(Math.random()*p.random.length):0})
+  prioritizeEffects()
 }
 function activeEffects(){
   if(!prefs.buffs)return []
@@ -204,7 +224,7 @@ function renderBoosts(){
   const items=inventoryData.effects.map(e=>{
     const p=bottles[e.id],stats=p.random?.[e.variant]
     const desc=stats?stats.map((n,i)=>(n>0?'+':'')+n+(i?'% Roll Speed':'% Luck')).join(' · '):p.desc
-    const symbol=p.rolls?'»':p.random?'?':p.size?'↕':p.power?'✦':p.speed&&!p.luck?'ϟ':p.speed?'✧':'♣'
+    const symbol=p.group==='rune'?'ᛟ':p.rolls?'»':p.random?'?':p.size?'↕':p.power?'✦':p.speed&&!p.luck?'ϟ':p.speed?'✧':'♣'
     return {name:p.name,color:p.color,symbol,desc,status:!prefs.buffs?'Paused':active.includes(e)?'':'Queued',
       count:p.seconds?buffTime(e.left):'×'+format(e.left)}
   })
