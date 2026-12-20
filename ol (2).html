@@ -36,6 +36,7 @@
       <div id="players"></div>
     </aside>
     <nav id="rail">
+      <button class="frame" aria-label="Achievements" onclick="openAwards()">🏆</button>
       <button class="frame" id="toggleInvBtn" data-icon="aura" aria-label="Aura Storage"></button>
       <button class="frame" data-icon="bag" aria-label="Inventory" onclick="openBag()"></button>
       <button class="frame" aria-label="Wardrobe" onclick="openWardrobe()"><svg viewBox="0 0 24 24"><path d="M8 3Q12 10 16 3L22 7 19 12 17 11V21H7V11L5 12 2 7Z"/></svg></button>
@@ -149,6 +150,7 @@
     <div id="recipes"></div>
     <small id="saveInfo">Progress is saved in this browser.</small>
   </section>
+  <section class="panel-modal" id="achievements"><div class="panel-header">Achievements</div><strong id="awardCount"></strong><small>Breakthroughs count when you roll a biome aura outside its biome without a rune bonus.</small><div id="awardList"></div></section>
   <section class="panel-modal" id="online">
     <div class="panel-header">Multiplayer</div>
     <label>Display name<input id="nickname" maxlength="16" value="Player"></label>
@@ -388,7 +390,7 @@
 
     function closeModals() { document.querySelectorAll('.panel-modal').forEach(el=>el.classList.remove('open')) }
 
-    function getCurrentLuck() { return potionLuck((1+bonus('luck')/100)*rollMultiplier()) }
+    function getCurrentLuck() { return potionLuck((1+(bonus('luck')+awardLuck)/100)*rollMultiplier()) }
     function pickAura() {
       const fixed=auraIndex.get('luminosity')
       if(Math.random()<1/fixed.chance)return fixed
@@ -423,6 +425,7 @@
     function completeRollResult(){
       refreshWorld()
       const result=pickAura()
+      trackRoll(result)
       state.rolls++
       recordProfileRoll(result)
       gearReward(result)
@@ -1034,6 +1037,7 @@
   <script src="cave.js"></script>
   <script src="illusionary.js"></script>
   <script src="fishing.js"></script>
+  <script src="achievements.js"></script>
   <script>
     canvas.onclick=e=>{
       if(cutscene)return
@@ -1055,6 +1059,7 @@
     initCave()
     initTravel()
     initProfiles()
+    initAwards()
     initGlobalFeed()
     initRankings()
     initAccounts()
