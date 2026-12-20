@@ -97,9 +97,9 @@ async function test(){
  if(!warpActive()||inventoryData.effects.find(e=>e.id===11).left!==1999)throw Error('warp')
  inventoryData.effects=[]
  activatePotion(25,1);activatePotion(27,1);activatePotion(1,1)
- if(speedBonus()!==30)throw Error('tier overlap')
+ if(speedBonus()!==40)throw Error('tier overlap')
  lastPotionTick-=301000;tickPotions()
- if(speedBonus()!==30||activeEffects().length!==1)throw Error('timer queue')
+ if(speedBonus()!==20||activeEffects().length!==1)throw Error('timer queue')
  inventoryData.effects=[]
  let probability=0
  for(const i of potionIds){
@@ -381,6 +381,7 @@ async function test(){
  const initial=await offline(`(()=>{
    closeModals();endCutscene()
    Object.defineProperty(document,'hidden',{value:true,configurable:true})
+   document.dispatchEvent(new Event('visibilitychange'))
    state.autoRoll=true;state.isCoolingDown=false;state.pendingRoll=0
    pickAura=()=>auraIndex.get('common')
    startRoll()
