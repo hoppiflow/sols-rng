@@ -120,6 +120,13 @@ function restoreGame(){
       if(!gear.owned[id]||!g.hand)continue
       if(data.gear[g.hand]===id) gear[g.hand]=id
     }
+    // Persist both sides of the exchange in the same profile snapshot.
+    if(state.inventory.leviathan>1){
+      const credit=(state.inventory.leviathan-1)*1000
+      state.inventory.leviathan=1
+      fishingData.points+=credit
+      if(saveGame())notifyPlayer('Leviathan exchange','+'+fp(credit))
+    }
   }catch{byId('saveInfo').textContent='Could not load progress.'}
 }
 function available(id){
