@@ -72,6 +72,7 @@ function stellaPosition(){
   return {x:canvas.width*.5,y:canvas.height*.49,k:Math.min(1.35,canvas.width/390,canvas.height/490)}
 }
 function handleCaveClick(x,y){
+  if(Math.hypot(x-canvas.width*.19,y-canvas.height*.58)<19){openChess();return true}
   const p=stellaPosition()
   if(x<p.x-172*p.k||x>p.x+155*p.k||y<p.y-209*p.k||y>p.y+12*p.k)return false
   openCauldron()
@@ -128,6 +129,14 @@ function drawCave(){
     disk(x,y,w*(.007+.04*(i%4)/4),h*.003,i%3?'#5c85a41a':'#01081d88')
     if(i%7===0)nova(x,y,2,'#90fff8')
   }
+  ctx.save()
+  ctx.translate(w*.19,h*.58)
+  ctx.rotate(-.27)
+  for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+    ctx.fillStyle=(i+j)%2?'#869ddd38':'#080d2838'
+    ctx.fillRect(i*3-6,j*3-6,3,3)
+  }
+  ctx.restore()
   const p=stellaPosition()
   ctx.translate(p.x,p.y);ctx.scale(p.k,p.k)
   disk(0,3,179,25,'#060719ac')
