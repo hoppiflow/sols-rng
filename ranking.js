@@ -3,6 +3,13 @@ const rankTitles=['Playtime','Best Aura','Rolls','Fish Caught','Challenge','Chal
 const rankColors=['#78e9ff','#ffdb81','#bc9aff','#85ffcb','#ffb573','#ff7397']
 let rankData,rankTab=0,rankLoading=false,rankOffline=false
 const updates=[{
+  title:'Lobby Chess',
+  changes:[
+    'Challenge another player in Multiplayer. White moves first. Match chat is private to both players.',
+    'Auto roll runs during chess after 100 rolls. Toggle it above the board. Full storage pauses rolling.',
+    'Each legal move you play has a 1 in 10,000,000 chance to unlock Illusionary.'
+  ]
+},{
   title:'Illusionary · The Dream Board',
   changes:[
     'Challenge Stockfish 3 in a hidden chess room. All rows stay square. Return to the world at any time.',
