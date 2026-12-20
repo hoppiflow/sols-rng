@@ -41,7 +41,7 @@ function initAccounts(){
   const form=byId('cloudForm'),mode=form.querySelector('select'),status=byId('accountStatus')
   const close=byId('cloudClose'),logout=byId('cloudLogout'),save=byId('cloudSave')
   const fields={game:'orbit.v1',profile:'orbit.profile.v1',settings:'orbit.settings',chimes:'orbit.chimes',identity:'orbit.profile.token'}
-  let pending=false,locked=false,failed=false,flight
+  let pending=false,locked=false,failed=false,flight,refreshing=false
   function snapshot(){
     const result={}
     for(const [field,key] of Object.entries(fields)){
@@ -76,7 +76,17 @@ function initAccounts(){
     message(e.message)
     if(!cloudState)return
     button.textContent='⚠'
-    if([401,409].includes(e.status)){
+    if(e.status===409){
+      failed=true
+      save.textContent='Load cloud save · Keep local backup'
+      save.onclick=async()=>{
+        try{activate(await request('resume'));location.reload()}catch(err){message(err.message)}
+      }
+      message('Another save was detected. Load the cloud copy to continue.')
+      if(!panel.open)panel.showModal()
+      return
+    }
+    if(e.status===401){
       failed=true
       save.hidden=true
       logout.textContent='Return to guest · Keep local backup'
@@ -88,10 +98,33 @@ function initAccounts(){
     if(!cloudState||failed)return
     if(flight)return flight
     const version=cloudState.version
-    flight=request('save',{version,snapshot:snapshot()}).then(data=>{
+    const payload=snapshot()
+    const marker=cloudState.prefix+'pendingSync'
+    const prior=localStorage.getItem(marker)
+    payload.writeId=crypto.randomUUID()
+    localStorage.setItem(marker,payload.writeId)
+    flight=request('save',{version,snapshot:payload}).catch(async e=>{
+      if(e.status!==409)throw e
+      const remote=await request('resume')
+      if(remote.name!==cloudState.name||remote.snapshot.identity!==payload.identity)throw e
+      const previous=remote.snapshot.writeId
+      const ownWrite=previous&&previous===prior
+      const canonical=game=>JSON.stringify(game,function(key,value){
+        if(this===game.inventory&&value===0)return undefined
+        if(key==='left'&&typeof this.id==='number'&&typeof value==='number')return undefined
+        if(!value||typeof value!=='object'||Array.isArray(value))return value
+        return Object.fromEntries(Object.keys(value).sort().map(k=>[k,value[k]]))
+      })
+      const sameProgress=canonical(remote.snapshot.game)===canonical(payload.game)&&
+        (payload.game.inventoryData.effects||[]).every((item,i)=>item.left<=remote.snapshot.game.inventoryData.effects[i].left)
+      if(!ownWrite&&!sameProgress)throw e
+      if(remote.snapshot.game.rolls>payload.game.rolls)throw e
+      return request('save',{version:remote.version,snapshot:payload})
+    }).then(data=>{
       if(JSON.parse(localStorage.getItem('orbit.cloud'))?.prefix!==cloudState.prefix)throw Error('Account changed.')
       cloudState.version=data.version
       localStorage.setItem('orbit.cloud',JSON.stringify(cloudState))
+      if(localStorage.getItem(marker)===payload.writeId)localStorage.removeItem(marker)
       button.textContent='☁'
       message(cloudState.name+' · Saved '+new Date().toLocaleTimeString())
     }).finally(()=>{flight=null})
@@ -155,11 +188,14 @@ function initAccounts(){
       location.reload()
     }catch(e){error(e);pending=false}
   }
-  const autosave=()=>{if(!pending)sync().catch(error)}
+  const autosave=()=>{if(!pending&&!refreshing)sync().catch(error)}
   saveBeforeUpdate=async()=>{
     if(failed||pending)throw Error('Check your account before refreshing.')
-    if(flight)await flight
-    await sync()
+    refreshing=true
+    try{
+      if(flight)await flight
+      await sync()
+    }catch(e){refreshing=false;throw e}
   }
   setInterval(autosave,15000)
   document.addEventListener('visibilitychange',()=>{if(document.hidden)autosave()})
