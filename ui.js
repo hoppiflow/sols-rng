@@ -20,7 +20,6 @@ const grades=['#9660ff','#ee4651','#ffb43c','#c092ff','#63baff','#86f883']
 const inventoryData={locked:[],favorites:[],limit:8,seen:[],pending:null,effects:[],potions:Array(bottles.length).fill(0)}
 const format=n=>Number(n).toLocaleString('en-US')
 function restoreInventory(data){
-  if(data?.iceClaim===true)inventoryData.iceClaim=true
   if(!data)return
   if(data.freeOblivion===true)inventoryData.freeOblivion=true
   for(const key of ['locked','favorites'])inventoryData[key]=(data[key]||[]).filter(id=>state.inventory[id])
