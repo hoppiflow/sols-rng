@@ -35,11 +35,11 @@ function playChimes(scene){
 }
 function initCutscenes(){
   try{
-    byId('chimes').checked=localStorage.getItem('orbit.chimes')!=='off'
+    byId('chimes').checked=gameStorage.getItem('orbit.chimes')!=='off'
   }catch{}
   byId('chimes').onchange=()=>{
     enableChimes()
-    try{localStorage.setItem('orbit.chimes',byId('chimes').checked?'on':'off')}catch{}
+    try{gameStorage.setItem('orbit.chimes',byId('chimes').checked?'on':'off')}catch{}
   }
   window.addEventListener('pointerdown',enableChimes,{passive:true})
   window.addEventListener('keydown',enableChimes)
