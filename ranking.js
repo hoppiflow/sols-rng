@@ -3,6 +3,14 @@ const rankTitles=['Playtime','Best Aura','Rolls','Fish Caught','Challenge','Chal
 const rankColors=['#78e9ff','#ffdb81','#bc9aff','#85ffcb','#ffb573','#ff7397']
 let rankData,rankTab=0,rankLoading=false,rankOffline=false
 const updates=[{
+  title:'Illusionary · The Dream Board',
+  changes:[
+    'Challenge Stockfish 19 at full skill in a hidden chess room. Return to the world at any time.',
+    'Every legal move you play has a 1 in 10,000,000 chance to unlock Illusionary. Bot moves do not count.',
+    'Illusionary surrounds you with a floating chessboard, orbiting clocks and a radiant white king.',
+    'Update refreshes now wait for cloud saves and avoid duplicate writes on exit.'
+  ]
+},{
   title:'Runes & Background Rolls',
   changes:[
     'Buy 10-minute runes in the Beach Shop. One rune runs at a time. Everything excludes Glitched and Dreamspace.',
