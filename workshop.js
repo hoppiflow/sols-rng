@@ -64,7 +64,7 @@ function saveGame(){
   try{
     // An older tab must not erase a reward just credited by another tab.
     if(!inventoryData.freeOblivion||!inventoryData.iceClaim){
-      const current=localStorage.getItem('orbit.v1')
+      const current=gameStorage.getItem('orbit.v1')
       const other=current&&current!==lastProfile&&JSON.parse(current).inventoryData
       if(other&&['freeOblivion','iceClaim'].some(k=>other[k]&&!inventoryData[k])){
         byId('saveInfo').textContent='Another tab redeemed a code. Reload this tab to resume saving.'
@@ -72,18 +72,18 @@ function saveGame(){
       }
     }
     const profile=JSON.stringify({goldReset1:true,gear,wallet,wardrobe,inventoryData,autoCraft,fishing:fishingData,rolls:state.rolls,inventory:state.inventory,aura:state.currentAura?.id})
-    localStorage.setItem('orbit.v1',profile)
+    gameStorage.setItem('orbit.v1',profile)
     lastProfile=profile
     return true
   }catch{byId('saveInfo').textContent='Saving is disabled by this browser.'}
 }
 function restoreGame(){
   try{
-    lastProfile=localStorage.getItem('orbit.v1')
+    lastProfile=gameStorage.getItem('orbit.v1')
     const data=JSON.parse(lastProfile)
     if(!data){
       // Some existing players have a profile but have never rolled.
-      if(localStorage.getItem('orbit.profile.v1'))inventoryData.potions[11]+=3
+      if(gameStorage.getItem('orbit.profile.v1'))inventoryData.potions[11]+=3
       if(saveGame()&&inventoryData.potions[11])notifyPlayer('Gold reset','Warp Potion ×3 added to Inventory')
       return
     }
@@ -97,7 +97,7 @@ function restoreGame(){
       data.inventoryData.potions[11]=(Number.isSafeInteger(previous)?previous:0)+3
       data.goldReset1=true
       const migrated=JSON.stringify(data)
-      localStorage.setItem('orbit.v1',migrated)
+      gameStorage.setItem('orbit.v1',migrated)
       lastProfile=migrated
       notifyPlayer('Gold reset','Warp Potion ×3 added to Inventory')
     }
