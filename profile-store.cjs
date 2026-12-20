@@ -19,7 +19,24 @@ module.exports=function profileStore(rarity){
   const challenge=['memory','neferkhaf','crimson_moon']
   const challengePlus=['oppression','leviathan','oblivion']
   const allowed=[...challenge,...challengePlus]
-  let cached
+  let cached,cloud=[],lastFetch=0,flight
+  async function refreshCloud(){
+    const {SUPABASE_URL:url,SUPABASE_PUBLISHABLE_KEY:apikey}=process.env
+    if(!url||!apikey||Date.now()-lastFetch<15000)return
+    if(flight)return flight
+    flight=(async()=>{
+      const next=[]
+      for(;;){
+        const r=await fetch(url+'/rest/v1/orbit_rankings?order=id&limit=500&offset='+next.length,{headers:{apikey},signal:AbortSignal.timeout(6000)})
+        if(!r.ok)throw Error('Scoreboard unavailable')
+        const page=await r.json()
+        next.push(...page)
+        if(page.length<500)break
+      }
+      cloud=next;cached=null
+    })().catch(()=>console.warn('Using last scoreboard')).finally(()=>{lastFetch=Date.now();flight=null})
+    return flight
+  }
   function save(row){
     if(dir!==':memory:'){
       const file=path.join(dir,row.id)
@@ -32,14 +49,23 @@ module.exports=function profileStore(rarity){
   function leaders(){
     if(cached)return cached
     const list=Array.from(rows.values(),({id,name,seconds,best,rolls=0,caught=0,owned=[]})=>({id,name,seconds,best,rolls,caught,owned}))
-    const top=score=>list.filter(score).sort((a,b)=>score(b)-score(a)||a.id.localeCompare(b.id)).slice(0,50)
-    const owners=ids=>top(p=>p.owned.filter(id=>ids.includes(id)).length)
+    const merged=new Map(list.map(row=>[row.id,row]))
+    for(const row of cloud){
+      const local=merged.get(row.id)
+      merged.set(row.id,local&&local.rolls>=row.rolls?{...local,name:row.name,seconds:Math.max(local.seconds,row.seconds)}:row)
+    }
+    const top=score=>Array.from(merged.values()).sort((a,b)=>(score(b)||0)-(score(a)||0)||a.id.localeCompare(b.id))
+    const owners=ids=>top(p=>p.owned.filter(id=>ids.includes(id)).length).filter(p=>p.owned.some(id=>ids.includes(id)))
     return cached=JSON.stringify({time:top(p=>p.seconds),best:top(p=>rarity.get(p.best)),rolls:top(p=>p.rolls),
       fish:top(p=>p.caught),challenge:owners(challenge),challengePlus:owners(challengePlus)})
   }
   return async(req,res,route)=>{
     const end=(status,body)=>res.writeHead(status,{'Content-Type':'application/json'}).end(body)
-    if(route==='/leaders')return req.method==='GET'?end(200,leaders()):end(405)
+    if(route==='/leaders'){
+      if(req.method!=='GET')return end(405)
+      await refreshCloud()
+      return end(200,leaders())
+    }
     if(req.method!=='POST')return end(405)
     if(!req.headers['content-type']?.startsWith('application/json'))return end(415)
     let data
