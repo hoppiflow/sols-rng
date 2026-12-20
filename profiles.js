@@ -5,17 +5,17 @@ const playerProfile=(()=>{
   let best='',elapsed=0,lastTick=0,started=false
   function identity(){
     try{
-      let token=localStorage.getItem(identityKey)
+      let token=gameStorage.getItem(identityKey)
       if(!/^[a-f0-9]{64}$/.test(token)){
         token=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('')
-        localStorage.setItem(identityKey,token)
+        gameStorage.setItem(identityKey,token)
       }
-      return localStorage.getItem(identityKey)||''
+      return gameStorage.getItem(identityKey)||''
     }catch{return ''}
   }
   const online=()=>['http:','https:'].includes(location.protocol)
   function read(){
-    try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}
+    try{return JSON.parse(gameStorage.getItem(key))||{}}catch{return {}}
   }
   function consider(id){
     const aura=auraIndex.get(id)
@@ -41,7 +41,7 @@ const playerProfile=(()=>{
     elapsed+=Math.max(0,now-lastTick)
     lastTick=now
     const row=stats()
-    try{localStorage.setItem(key,JSON.stringify({token,...row,elapsed,at:now}))}catch{}
+    try{gameStorage.setItem(key,JSON.stringify({token,...row,elapsed,at:now}))}catch{}
     return row
   }
   async function publish(){
@@ -65,7 +65,7 @@ const playerProfile=(()=>{
     inventoryData.seen.forEach(consider)
     input.addEventListener('change',publish)
     window.addEventListener('storage',e=>{
-      if(e.key!==key)return
+      if(e.key!==gameStorage.key(key))return
       const current=read()
       if(current.token===identity()){
         consider(current.best)
