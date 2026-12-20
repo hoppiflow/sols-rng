@@ -21,6 +21,7 @@ function restoreFishing(data){
   fishingData.xp=count(data?.xp)
   fishingData.caught=count(data?.caught)
   fishingData.points=count(data?.points)
+  fishingData.autoUnlocked=data?.autoUnlocked===true
   fishingData.kraken=count(data?.kraken)
   fishingData.shopPeriod=count(data?.shopPeriod)
   fishingData.bought=beachGoods.map((_,i)=>count(data?.bought?.[i]))
@@ -55,6 +56,23 @@ function updateBeachShop(force=false){
   byId('beachBalance').textContent='Fish Points · '+fp(f.points)
   const list=byId('beachGoods')
   list.replaceChildren()
+  const unlock=document.createElement('div')
+  unlock.className='fishRow'
+  unlock.style.color='#81ffcf'
+  unlock.innerHTML='<div>Auto Fishing<small>Permanent · Normal catches at Finn’s pier</small></div><button class="frame"></button>'
+  const buy=unlock.lastElementChild
+  buy.textContent=f.autoUnlocked?'Owned':fp(50000)
+  buy.disabled=f.autoUnlocked||f.points<50000
+  buy.onclick=()=>{
+    if(area!=='cove'||f.autoUnlocked||f.points<50000)return
+    f.points-=50000
+    f.autoUnlocked=true
+    if(!saveGame()){f.points+=50000;f.autoUnlocked=false;return}
+    updateBeachShop(true)
+    refreshWorld()
+    notifyPlayer('Auto Fishing','Unlocked · Open Fish at Finn’s pier')
+  }
+  list.append(unlock)
   beachGoods.forEach(([id,count,cost,limit],i)=>{
     const p=bottles[id]
     list.insertAdjacentHTML('beforeend',`<div class="fishRow" style="color:${p.color}"><div>${p.name} ×${count}<small>${Number.isFinite(limit)?(limit-f.bought[i])+' / '+limit+' left':'10 min · One active rune'}</small></div><button class="frame" ${f.bought[i]>=limit||f.points<cost?'disabled':''}>${fp(cost)}</button></div>`)
@@ -102,9 +120,9 @@ function initFishing(){
     <path d="M10 12Q18 3 26 6L34 11L26 18Q18 21 10 12L2 19L4 12L2 5Z M15 8L22 2L25 7M15 16L22 22L24 17" fill="currentColor"/>
     <path d="M10 12L22 15L33 12M23 7Q20 11 24 17" stroke="#052740" opacity=".55"/>
     <circle cx="27" cy="10" r="2" fill="#06101f" stroke="white" stroke-width="1"/></svg>`
-  let cast=null,held=false,tab=0,frame
+  let cast=null,held=false,tab=0,frame,auto=false,recast
   function stop(){
-    cast=null;held=false;cancelAnimationFrame(frame)
+    clearTimeout(recast);auto=false;cast=null;held=false;cancelAnimationFrame(frame)
   }
   new MutationObserver(()=>{if(!panel.classList.contains('open'))stop()}).observe(panel,{attributes:true,attributeFilter:['class']})
   function draw(next=tab,message=''){
@@ -147,6 +165,16 @@ function initFishing(){
         <div role="status">${message||'Ready to cast'}</div></div>
         <button class="frame fishAction" id="fishCast">Cast line</button>
         <p>Keep the fish inside the green zone. Hold the button or Space to move right. Release to move left.</p>`
+      if(f.autoUnlocked){
+        body.insertAdjacentHTML('beforeend','<button class="frame fishAction" id="fishAuto">Auto Fishing · OFF</button>')
+        byId('fishAuto').onclick=()=>{
+          if(auto)return draw(0,'Auto Fishing stopped')
+          if(area!=='cove'||cast?.kind)return
+          auto=true
+          byId('fishAuto').textContent='Auto Fishing · ON'
+          if(!cast)start()
+        }
+      }
       const button=byId('fishCast')
       button.addEventListener('whirlpool',e=>start(e.detail))
       button.onclick=()=>{if(!cast)start()}
@@ -159,6 +187,8 @@ function initFishing(){
     }
   }
   function start(kind=''){
+    clearTimeout(recast)
+    if(kind&&byId('fishAuto'))byId('fishAuto').hidden=true
     const perks=fishingBonus()
     const bonus=(1+f.rod*.2)*perks.rare
     const weights=fishTable.map((fish,i)=>fish[1]*(i>=4?bonus:1))
@@ -182,16 +212,18 @@ function initFishing(){
     const c=cast,dt=Math.max(0,Math.min(.06,(now-c.last)/1000))
     c.last=now
     frame=requestAnimationFrame(step)
+    if(auto&&area!=='cove')return draw(0)
     if(cutscene||document.hidden)return
     if(c.wait>0){
       c.wait-=dt
       if(c.wait>0)return
-      byId('fishCast').textContent='Hold to reel →'
+      byId('fishCast').textContent=auto?'Auto reeling…':'Hold to reel →'
       body.querySelector('[role=status]').textContent='Hooked! Track the fish'
     }
     c.elapsed+=dt
     const t=c.elapsed*[1.6+c.index*.09,2.4,2.48][c.tier]*c.perks.fishSpeed
     const target=.5+.26*Math.sin(t)+.11*Math.sin(2.4*t+c.phase)+.055*Math.sin(4.1*t-c.phase)
+    if(auto&&!c.kind)held=target>c.zone
     c.zone=Math.min(1-c.width/2,Math.max(c.width/2,c.zone+(held?1:-1)*(.87+.09*c.tier)*dt))
     const inside=Math.abs(target-c.zone)<c.width/2
     const gain=[.2,.11,.1][c.tier]*(1+f.rod*.1)*c.perks.speed
@@ -203,7 +235,7 @@ function initFishing(){
     body.querySelector('progress').value=c.progress
     if(c.progress>=1)return land(c.index)
     if(c.progress<=0){
-      if(!c.rescue)return draw(0,'The fish got away')
+      if(!c.rescue)return finishCast('The fish got away')
       c.rescue=false;c.progress=.45;c.zone=target
       body.querySelector('[role=status]').textContent='Master rescue! Keep reeling'
     }
@@ -213,9 +245,9 @@ function initFishing(){
       const leviathan=cast.kind==='leviathan'
       if(!leviathan)f.kraken++
       f.caught++
+      if(leviathan)return draw(0,awardLeviathan())
       saveGame()
-      draw(0,leviathan?'Leviathan caught!':'Kraken caught · Sell for 250 FP')
-      if(leviathan)awardLeviathan()
+      draw(0,'Kraken caught · Sell for 250 FP')
       return
     }
     const perks=cast.perks
@@ -230,7 +262,18 @@ function initFishing(){
     const level=f.level
     while(f.xp>=need()){f.xp-=need();f.level++}
     saveGame()
-    draw(0,(special?'✦ ':'')+name+' ×'+count+' · +'+xp+' XP'+(points?' · +'+fp(points):'')+(level!==f.level?' · Level up!':''))
+    finishCast((special?'✦ ':'')+name+' ×'+count+' · +'+xp+' XP'+(points?' · +'+fp(points):'')+(level!==f.level?' · Level up!':''))
+  }
+  function finishCast(message){
+    const repeat=auto
+    draw(0,message)
+    if(repeat){
+      auto=true
+      byId('fishAuto').textContent='Auto Fishing · ON'
+      recast=setTimeout(()=>{
+        if(auto&&!cast&&isFishingBusy()&&area==='cove'&&tab===0)start()
+      },850)
+    }
   }
   Array.from(tabs.children).forEach((el,i)=>el.onclick=()=>{
     if(i===3){stop();openFishingSkills()}
