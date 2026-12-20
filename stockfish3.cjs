@@ -18,9 +18,61 @@ async function compile(){
   await run('g++',['-std=gnu++11','-O2','-DNDEBUG','-DIS_64BIT','-pthread','-include','cstdint','-include','cstdlib','-include','cstring',...files,'-o',exe],{cwd,timeout:180000})
   return exe
 }
-let engine,building,busy=false
+let engine,building,worker,current,ready=false
+const queue=[]
+const cache=new Map()
+function pump(){
+  if(current||!ready||!worker)return
+  while(queue.length){
+    const job=queue.shift()
+    if(job.res.destroyed)continue
+    if(cache.has(job.position)){job.reply(200,cache.get(job.position));continue}
+    current=job
+    const p=worker
+    job.timer=setTimeout(()=>p.kill('SIGKILL'),5000)
+    p.stdin.write('position startpos moves '+job.position+'\ngo movetime 200\n')
+    return
+  }
+}
+function start(){
+  if(worker)return
+  const p=worker=spawn(engine,[],{stdio:['pipe','pipe','ignore']})
+  const timeout=setTimeout(()=>p.kill('SIGKILL'),12000)
+  let name='Stockfish 3'
+  p.stdin.on('error',()=>p.kill())
+  p.on('error',()=>{})
+  require('node:readline').createInterface({input:p.stdout}).on('line',line=>{
+    if(worker!==p)return
+    if(line.startsWith('Stockfish '))name=line.slice(0,80)
+    if(line==='uciok')p.stdin.write('setoption name Threads value 1\nsetoption name Hash value 32\nisready\n')
+    if(line==='readyok'){clearTimeout(timeout);ready=true;pump()}
+    if(!current||!line.startsWith('bestmove '))return
+    const job=current
+    current=null
+    clearTimeout(job.timer)
+    const m=line.match(/^bestmove ([a-h][1-8][a-h][1-8][qrbn]?)(?:\s|$)/)
+    if(m){
+      const result={move:m[1],engine:name}
+      if(cache.size>=1024)cache.delete(cache.keys().next().value)
+      cache.set(job.position,result)
+      if(!job.res.destroyed)job.reply(200,result)
+    }else if(!job.res.destroyed)job.reply(400)
+    pump()
+  })
+  p.on('close',()=>{
+    clearTimeout(timeout)
+    worker=null;ready=false
+    if(current){
+      clearTimeout(current.timer)
+      if(!current.res.destroyed)current.reply(503)
+      current=null
+    }
+    if(queue.length)setTimeout(start,250)
+  })
+  p.stdin.write('uci\n')
+}
 function prepare(){
-  if(!building)building=compile().then(file=>{engine=file;console.log('Stockfish 3 ready')}).catch(e=>{
+  if(!building)building=compile().then(file=>{engine=file;start();console.log('Stockfish 3 ready')}).catch(e=>{
     console.error('Stockfish 3 build failed',String(e.stderr||e.message).slice(0,1200))
     setTimeout(()=>{building=null},60000).unref()
   })
@@ -38,25 +90,10 @@ module.exports=async function chess(req,res){
     if(!Array.isArray(moves)||moves.length>600||moves.length%2!==1||moves.some(m=>typeof m!=='string'||!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m)))return reply(400)
   }catch{return reply(400)}
   if(!engine){prepare();return reply(503)}
-  if(busy)return reply(429)
-  busy=true
-  const p=spawn(engine,[],{stdio:['pipe','pipe','ignore']})
-  const timer=setTimeout(()=>p.kill('SIGKILL'),10000)
-  let output=''
-  p.stdin.on('error',()=>{})
-  p.on('error',()=>{})
-  res.on('close',()=>p.kill())
-  p.stdout.on('data',chunk=>{
-    output+=chunk
-    const m=output.match(/bestmove ([a-h][1-8][a-h][1-8][qrbn]?)\s/)
-    if(m&&!res.writableEnded){
-      reply(200,{move:m[1],engine:output.split('\n')[0].slice(0,80)})
-      p.kill()
-    }
-  })
-  p.on('close',()=>{
-    clearTimeout(timer);busy=false
-    if(!res.writableEnded)reply(502)
-  })
-  p.stdin.write('uci\nsetoption name Threads value 1\nsetoption name Hash value 32\nisready\nposition startpos moves '+moves.join(' ')+'\ngo movetime 2000\n')
+  const position=moves.join(' ')
+  if(cache.has(position))return reply(200,cache.get(position))
+  if(queue.length>=20)return reply(429)
+  queue.push({position,res,reply})
+  start()
+  pump()
 }
