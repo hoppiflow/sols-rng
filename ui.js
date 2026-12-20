@@ -54,8 +54,6 @@ function awardLeviathan(){
   const aura=auraIndex.get('leviathan')
   const duplicate=inventoryData.seen.includes(aura.id)||state.inventory.leviathan>0
   if(!inventoryData.seen.includes(aura.id))inventoryData.seen.push(aura.id)
-  const potion=[10,8,4,7][Math.floor(Math.random()*4)]
-  collectPotion(potion)
   if(duplicate){
     fishingData.points+=1000
     saveGame()
@@ -66,7 +64,7 @@ function awardLeviathan(){
   postChat({global:aura.id})
   updateHUD()
   playerProfile.publish()
-  const reward=(duplicate?'+1,000 FP':'LEVIATHAN unlocked')+' · '+bottles[potion].name
+  const reward=duplicate?'+1,000 FP':'LEVIATHAN unlocked'
   notifyPlayer('Challenge · Leviathan',reward)
   return reward
 }
