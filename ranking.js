@@ -5,7 +5,7 @@ let rankData,rankTab=0,rankLoading=false,rankOffline=false
 const updates=[{
   title:'Illusionary · The Dream Board',
   changes:[
-    'Challenge Stockfish 19 at full skill in a hidden chess room. Return to the world at any time.',
+    'Challenge Stockfish 3 in a hidden chess room. All rows stay square. Return to the world at any time.',
     'Every legal move you play has a 1 in 10,000,000 chance to unlock Illusionary. Bot moves do not count.',
     'Illusionary surrounds you with a floating chessboard, orbiting clocks and a radiant white king.',
     'Update refreshes now wait for cloud saves and avoid duplicate writes on exit.'
