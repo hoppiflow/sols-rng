@@ -21,7 +21,7 @@ function offerUpdate(build){
     refresh.disabled=true
     try{
       if(state.pendingRoll||redeeming)throw Error('Finishing your action. Try again in a moment.')
-      if(lastProfile!==gameStorage.getItem('orbit.v1'))return location.reload()
+      if(lastProfile!==gameStorage.getItem('orbit.v1')){await saveBeforeUpdate();return location.reload()}
       if(!saveGame())throw Error('Save unavailable. Please retry.')
       await saveBeforeUpdate()
       location.reload()
