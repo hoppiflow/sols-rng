@@ -138,11 +138,11 @@ function warpActive(){return activeEffects().some(e=>bottles[e.id].rolls)}
 // A background tab must never replace a newer save just to update a timer.
 function savePotionTimers(){
   try{
-    if(!lastProfile||lastProfile!==localStorage.getItem('orbit.v1'))return
+    if(!lastProfile||lastProfile!==gameStorage.getItem('orbit.v1'))return
     const data=JSON.parse(lastProfile)
     data.inventoryData.effects=inventoryData.effects
     const next=JSON.stringify(data)
-    localStorage.setItem('orbit.v1',next)
+    gameStorage.setItem('orbit.v1',next)
     lastProfile=next
   }catch{ /* Storage may be disabled. */ }
 }
