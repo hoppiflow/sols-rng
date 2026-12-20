@@ -108,6 +108,10 @@ function activeRune(){
 }
 function nativeBoost(a,rune=activeRune()){
   const b=biomes[world.index],index=bottles[rune]?.biome
+  if(a.id==='lunar'||a.id==='solar'){
+    const favored=lighting==='DAYTIME'?'lunar':'solar'
+    return a.id===favored||rune===eclipseRune||index===-1?10:1
+  }
   const extra=index===-1?runeBonuses.get(a.id):biomes[index]?.ids.includes(a.id)?biomes[index].mult:1
   return Math.max(b.ids.includes(a.id)?b.mult:1,extra||1)
 }
