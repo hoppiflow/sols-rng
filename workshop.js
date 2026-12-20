@@ -63,10 +63,10 @@ let lastProfile
 function saveGame(){
   try{
     // An older tab must not erase a reward just credited by another tab.
-    if(!inventoryData.freeOblivion||!inventoryData.iceClaim){
+    if(!inventoryData.freeOblivion){
       const current=gameStorage.getItem('orbit.v1')
       const other=current&&current!==lastProfile&&JSON.parse(current).inventoryData
-      if(other&&['freeOblivion','iceClaim'].some(k=>other[k]&&!inventoryData[k])){
+      if(other?.freeOblivion){
         byId('saveInfo').textContent='Another tab redeemed a code. Reload this tab to resume saving.'
         return false
       }
