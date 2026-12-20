@@ -5,6 +5,7 @@ const CoinField = require('./coin-field.js')
 const port = Number(process.env.PORT || 8080)
 const files = new Map([['/game.css','game.css'],['/ui.js','ui.js'],['/landscape.js','landscape.js'],['/radiance.js','radiance.js'],['/Goldman-Regular.ttf','Goldman-Regular.ttf'],['/Goldman-Bold.ttf','Goldman-Bold.ttf'],['/world.js','world.js'],['/', 'ol (2).html'], ['/workshop.js','workshop.js'], ['/effects.js','effects.js'], ['/online.js','online.js']])
 const clients = new Map()
+const duel=require('./duel.cjs')
 const chess=require('./stockfish3.cjs')
 files.set('/accounts.js','accounts.js')
 files.set('/illusionary.js','illusionary.js')
@@ -101,12 +102,13 @@ http.createServer(async (req,res)=>{
     if(!fields.has(room))fields.set(room,new CoinField())
     clients.set(token,{room,res,slot,id:randomUUID(),last:0,profile})
     res.on('close',()=>{
+      duel.end(clients.get(token))
       clients.delete(token)
       if(![...clients.values()].some(c=>c.room===room))fields.delete(room)
     })
     return
   }
-  if(req.method==='POST' && ['/move','/chat'].includes(url.pathname)){
+  if(req.method==='POST' && ['/move','/chat','/duel'].includes(url.pathname)){
     const client = clients.get(req.headers['x-player'])
     if(!client) return finish(403)
     if(url.pathname==='/move'&&Date.now()-client.last<40) return finish(429)
@@ -118,6 +120,7 @@ http.createServer(async (req,res)=>{
         if(body.length>1024) return finish(413)
       }
       const data=JSON.parse(body)
+      if(url.pathname==='/duel')return await duel.handle(clients,client,data,finish)
       if(url.pathname==='/chat'){
         if(!client.actor||!clients.has(req.headers['x-player']))return finish(403)
         const event={name:client.actor.name}
