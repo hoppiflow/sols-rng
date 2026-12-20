@@ -74,6 +74,7 @@ function networkStatus(message){
   byId('onlineCount').textContent=token?' · '+(peers.size+1):''
 }
 function leaveRoom(){
+  clearDuel()
   joinAttempt++
   byId('messages').querySelectorAll('div:not(.global)').forEach(row=>row.remove())
   byId('chatText').value=''
@@ -108,6 +109,7 @@ async function joinRoom(){
     networkStatus('This profile is already playing in another tab.')
   })
   stream.addEventListener('chat',e=>showMessage(JSON.parse(e.data)))
+  stream.addEventListener('duel',e=>receiveDuel(JSON.parse(e.data)))
   stream.addEventListener('coins',e=>{roomCoins=JSON.parse(e.data)})
   stream.addEventListener('pickup',e=>addCoin(JSON.parse(e.data)))
   stream.addEventListener('welcome',e=>{
@@ -135,8 +137,10 @@ async function joinRoom(){
       peers.set(p.id,actor)
     }
     networkStatus('Room '+room+' · '+(peers.size+1)+' of 8')
+    refreshDuelList()
   }
   stream.onerror=()=>{
+    clearDuel()
     token=''
     roomCoins=[]
     peers.clear()
