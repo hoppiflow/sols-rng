@@ -299,3 +299,6 @@ body.cinema :is(.panel-modal,#hud ){visibility:hidden}
 @keyframes cardStars{from{transform:translateX(-22px) scale(.8);opacity:.18}to{transform:translateX(24px) scale(1.15);opacity:.55}}
 @keyframes cardPulse{0%,100%{transform:translate(0,-29%);opacity:.18}45%{transform:translate(31px,28%);opacity:.5}52%{transform:translate(27px,28%);opacity:.32}}
 @media(prefers-reduced-motion:reduce){#players .titleCard::before,#players .titleCard::after{animation:none;opacity:.38}}
+
+@keyframes signal{0%,40%,58%,100%{opacity:0}42%,53%{transform:translateX(-4px) scaleX(1.35);color:#ff5588;opacity:.8}47%,56%{transform:translate(4px,2px);color:cyan;opacity:1}}
+@keyframes lullaby{from{transform:rotate(-60deg) translateX(.48em) scale(.25);opacity:0}50%{opacity:1;transform:rotate(-105deg) translateX(.5em) scale(.6)}to{transform:rotate(-165deg) translateX(.48em) scale(.2);opacity:0}}
