@@ -42,7 +42,7 @@
   #ability b{padding:12px 8px;--c:#8ddbff}
   #hotbar{max-width:41vw;overflow:auto;overscroll-behavior:contain}
   #hotbar button{width:40px;height:40px;font-size:19px;flex:none}
-  #boosts{max-height:11dvh;max-width:40vw;font-size:10px;background:#02091699;overscroll-behavior:contain}
+  #boosts{--buff:36px;max-height:112px;width:40vw;max-width:40vw;font-size:10px;background:#02091699;overscroll-behavior:contain}
   #boosts:empty{display:none}
   #notification{position:fixed;top:calc(var(--top) + 56px);right:var(--rgt);width:min(190px,52vw);font-size:11px;padding:7px 9px;background-color:#030812e0}
   #notification strong{font-size:12px;padding-bottom:4px;margin-bottom:4px}
@@ -78,7 +78,7 @@
   #weather,#money{grid-column:1/-1}
   #worldBtn b{font-size:11px;padding:2px 6px}
   #hotbar{max-width:calc(50vw - 145px - var(--rgt))}
-  #boosts{max-width:24vw}
+  #boosts{max-width:24vw;max-height:74px}
   #reveal{width:48vw;top:var(--top)}
   #reveal strong{font-size:18px!important}
   #notification{top:calc(var(--top) + 52px);width:155px}
