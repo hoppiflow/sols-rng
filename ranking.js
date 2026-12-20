@@ -3,6 +3,14 @@ const rankTitles=['Playtime','Best Aura','Rolls','Fish Caught','Challenge','Chal
 const rankColors=['#78e9ff','#ffdb81','#bc9aff','#85ffcb','#ffb573','#ff7397']
 let rankData,rankTab=0,rankLoading=false,rankOffline=false
 const updates=[{
+  title:'Runes & Background Rolls',
+  changes:[
+    'Buy 10-minute runes in the Beach Shop. One rune runs at a time. Everything excludes Glitched and Dreamspace.',
+    'Higher potion tiers run first. Weaker buffs keep their remaining time.',
+    'Auto roll continues in a hidden tab while your browser allows it. Closing the tab stops rolling. Missed time is never replayed.',
+    'Rankings include offline accounts. Kraken and Leviathan sounds can be muted separately in Settings.'
+  ]
+},{
   title:'Wardrobe',
   changes:[
     'Open the shirt icon to preview and mix helmets, jackets, pants and shoes. Your outfit follows you into other rooms.',
@@ -81,7 +89,7 @@ function renderRankings(){
     }
     list.append(line)
   })
-  byId('rankStatus').textContent=rankOffline?'Offline · Showing available records':rankLoading?'Refreshing…':rows.length?'All rooms · Top '+rows.length:'No entries yet'
+  byId('rankStatus').textContent=rankOffline?'Offline · Showing available records':rankLoading?'Refreshing…':rows.length?'All rooms · '+rows.length+' players':'No entries yet'
 }
 async function refreshRankings(){
   if(rankLoading)return
