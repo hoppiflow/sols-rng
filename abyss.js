@@ -10,10 +10,35 @@ function tickWhirlpools(){
   if(area!=='cove')return
   for(const event of Object.values(abyssEvents)){
     if(Math.random()<event.odds){
+      if(!whirlpoolActive(event===abyssEvents.kraken?'kraken':'leviathan'))whirlpoolSound(event===abyssEvents.kraken)
       event.end=performance.now()+90000
       notifyPlayer(event.title+' Whirlpool','Tap the whirlpool in the cove to fish · 90s')
     }
   }
+}
+let seaAudio
+function enableSeaAudio(){
+  if(!window.AudioContext||(!prefs.krakenSound&&!prefs.leviathanSound))return
+  seaAudio??=new AudioContext()
+  if(seaAudio.state==='suspended')seaAudio.resume().catch(()=>{})
+}
+window.addEventListener('pointerdown',enableSeaAudio)
+window.addEventListener('keydown',enableSeaAudio)
+function whirlpoolSound(kraken){
+  if(!seaAudio||!(kraken?prefs.krakenSound:prefs.leviathanSound))return
+  const notes=kraken?[196,147,98]:[330,494,659,988,1318]
+  notes.forEach((hz,i)=>{
+    const t=seaAudio.currentTime+i*(kraken?.22:.16)
+    const osc=seaAudio.createOscillator(),gain=seaAudio.createGain()
+    osc.type=kraken?'triangle':'sine'
+    osc.frequency.setValueAtTime(hz,t)
+    osc.frequency.exponentialRampToValueAtTime(hz*(kraken?.64:1.04),t+.48)
+    gain.gain.setValueAtTime(0,t)
+    gain.gain.linearRampToValueAtTime(.14,t+.025)
+    gain.gain.exponentialRampToValueAtTime(.0001,t+.75)
+    osc.connect(gain).connect(seaAudio.destination)
+    osc.start(t);osc.stop(t+.8)
+  })
 }
 setInterval(tickWhirlpools,1000)
 function whirlpoolBounds(event){
