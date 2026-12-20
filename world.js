@@ -19,7 +19,8 @@ const goods=[
   {name:'Void Coin',desc:'Currency for Jester',price:10000,limit:5,key:'voids',amount:1},
   {price:5,limit:1},
   {price:1,limit:2},
-  {price:1,limit:2}
+  {price:1,limit:2},
+  {price:50,limit:1}
 ]
 let clockOffset=0,worldSeed=0,world
 const MARI=1, JESTER=2
