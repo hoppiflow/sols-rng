@@ -56,7 +56,7 @@ async function handle(clients,c,data,finish){
     const text=typeof data.text==='string'?data.text.replace(/[\p{Cc}\p{Cf}]/gu,' ').trim():''
     if(!text||text.length>200)return finish(400)
     c.duelChat=Date.now()
-    for(const p of d.players)emit(p,{type:'text',id,name:c.actor.name,text})
+    for(const p of d.players)emit(p,{type:'text',id,name:c.actor.name,title:c.actor.title,text})
     return finish(204)
   }
   if(action!=='move'||d.game.isGameOver()||d.game.turn()!==(side?'b':'w')||data.ply!==d.game.history().length)return finish(409)
