@@ -3,6 +3,13 @@ const rankTitles=['Playtime','Best Aura','Rolls','Fish Caught','Challenge','Chal
 const rankColors=['#78e9ff','#ffdb81','#bc9aff','#85ffcb','#ffb573','#ff7397']
 let rankData,rankTab=0,rankLoading=false,rankOffline=false
 const updates=[{
+  title:'Beyond a Billion',
+  changes:[
+    'Six global auras join the pool. Pixelation (1.1B), Breakthrough (2B), Equinox (2.5B) and Tree House (3.8B) can appear anywhere.',
+    'Challenge+ · Hellborn (2.2B) requires Hell. Monarch (3B) requires Corruption. Runes cannot unlock or boost either aura.',
+    'Earn Beyond Infinity for a 1B+ find, Infernal Heir for Hellborn and Crown of Ruin for Monarch. Each includes a potion.'
+  ]
+},{
   title:'Doomday Balance',
   changes:[
     'Transcendent Potion now drops at 1 in 300,000. Wait 20,000 rolls between uses.',
