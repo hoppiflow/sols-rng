@@ -152,10 +152,10 @@ const ocean=(()=>{
     boss={hp:6,life:5,shots:[],delay:1.9,cool:0,t:0,offset:0}
     say('Dodge with ▲ ▼ · Fire when aligned with the captain',4)
   }
-  function spawn(padX,padY){
+  function spawn(padX,from,to){
     const left=max(0,x-focus-padX),right=x+W-focus+padX
     const px=left+random()*(right-left)
-    const low=max(12,cam-water+10-padY),high=min(bottom(px)-6,cam+H-water-12+padY)
+    const low=max(12,from),high=min(bottom(px)-6,to)
     if(high<=low)return
     const d=low+random()*(high-low),b=band(d),id=b*6+floor(random()*6)
     const p={x:px,z:d,id,size:10+b*2.1+random()*4,v:(random()<.5?1:-1)*(12+random()*28),seed:random()*tau}
@@ -210,7 +210,7 @@ const ocean=(()=>{
       if(h.z>=limit){h.z=limit;h.back=true}
     }
     for(const p of fish){
-      if(p.type==='pirate'||Math.hypot(p.x-h.x,p.z-h.z)>p.size*.79+10)continue
+      if(p.type==='pirate'||Math.abs(p.z-h.z)>p.size*.79+10||Math.hypot(p.x-h.x,p.z-h.z)>p.size*.79+10)continue
       p.gone=true
       if(p.type==='shark'){
         f.caught++;reward('megalodon');continue
@@ -264,21 +264,29 @@ const ocean=(()=>{
       p.x+=dt*p.v
       if(p.type==='pirate'&&Math.hypot(p.x-x,p.z-z)<108){fight();return}
     }
-    // Keep a school just outside the view without counting it against visible fish.
-    const padX=W*.22,padY=H*.18
+    // Populate all depth bands below the vessel independently of the camera.
+    const padX=W*.22,top=max(12,z-water),viewTop=cam-water
     const goal=min(88,42+floor(W/50))
+    const counts=new Uint16Array(bands.length)
     let visible=0
     fish=fish.filter(p=>{
       if(p.gone)return false
-      const u=p.x-x+focus,v=p.z+water-cam
-      if(u>=0&&u<W&&v>=0&&v<H)visible++
-      return u>=-padX&&u<W+padX&&v>=-padY&&v<H+padY
+      const u=p.x-x+focus
+      if(u < -padX || u > W+padX || p.z<top || (!p.type&&p.z>bottom(p.x)-6))return false
+      counts[band(p.z)]++
+      if(u>=0&&u<W&&p.z>=viewTop&&p.z<viewTop+H)visible++
+      return true
     })
-    const count=min(4,goal*2-fish.length)
-    for(let i=0;i<count;i++){
-      if(visible+i<goal)spawn(0,0)
-      else if(fish.length<goal*1.5)spawn(padX,padY)
-      else break
+    const deepest=bottom(x+W-focus+padX)-6
+    const quota=Math.ceil(goal*1.44*280/H)
+    for(let i=band(top);i<=band(deepest);i++){
+      const lo=max(top,280*i),hi=min(deepest,280*(i+1))
+      const missing=Math.ceil(quota*(hi-lo)/280)-counts[i]
+      for(let j=0;j<min(2,missing);j++)spawn(padX,lo,hi)
+    }
+    const limit=goal*2+Math.ceil(quota*(deepest-top)/280)
+    for(let i=0;i<min(4,Math.ceil(goal*1.25)-visible)&&fish.length<limit;i++){
+      spawn(0,max(top,viewTop+10),viewTop+H-12)
     }
   }
   let cursor=null
