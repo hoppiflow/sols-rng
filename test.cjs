@@ -461,7 +461,10 @@ async function test(){
    inventoryData.locked=['celestial']
    if(brewPotion(0)||inventoryData.potions[0]!==60)return false
    inventoryData.locked=[]
+   if(brewPotion(0)||inventoryData.potions[0]!==60)return false
+   state.inventory.celestial=2
    brewPotion(0);brewPotion(1)
+   if(state.inventory.celestial!==0)return false
    return inventoryData.potions[8]===1&&inventoryData.potions[10]===1&&!inventoryData.potions[0]&&JSON.parse(localStorage.getItem('orbit.v1')).fishing.skills.length===42
  })()`))
  assert(!errors.length)
