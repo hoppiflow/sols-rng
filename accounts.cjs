@@ -12,12 +12,7 @@ async function db(filters,patch,insert){
   if(!r.ok)throw Error('Database unavailable')
   return r.json()
 }
-const monitor=require('./watch.cjs')
-function publicSave(snapshot){
-  const {watchAt,...save}=snapshot
-  return save
-}
-module.exports=function accounts(store=db,rarity=new Map()){
+module.exports=function accounts(store=db){
   const watchers=new Map()
   function revoke(login){
     const peers=watchers.get(login)
@@ -69,16 +64,14 @@ module.exports=function accounts(store=db,rarity=new Map()){
         const filter={session:digest(session)}
         const row=await store(filter)
         if(!row||row.expires<Date.now())return send(401)
-        if(action==='resume')return send(200,{name:row.name,version:row.version,snapshot:publicSave(row.snapshot)})
+        if(action==='resume')return send(200,{name:row.name,version:row.version,snapshot:row.snapshot})
         if(row.version!==version)return send(409)
         if(action==='logout'){
           if(!await store({...filter,version},{session:null}))return send(409)
           cookie('');return send(200)
         }
         if(!valid()||snapshot.identity!==row.snapshot.identity||snapshot.game.rolls<row.snapshot.game.rolls)return send(409)
-        const stamped={...snapshot,watchAt:Date.now()}
-        const next=await store({...filter,version},{version:version+1,snapshot:stamped,previous:row.snapshot})
-        if(next)monitor.observe(row,stamped,rarity)
+        const next=await store({...filter,version},{version:version+1,snapshot,previous:row.snapshot})
         return next?send(200,{version:next.version}):send(409)
       }
       if(!['register','login','recover'].includes(action)||typeof name!=='string'||!/^[-_\p{L}\p{N}]{3,16}$/u.test(name)||typeof password!=='string'||password.length<10||password.length>128)return send(400)
@@ -100,13 +93,13 @@ module.exports=function accounts(store=db,rarity=new Map()){
         next.recovery=digest(recovery)
         next.pass=salt+':'+hash
       }
-      if(register)Object.assign(next,{name,login,snapshot:{...snapshot,watchAt:Date.now()},original:snapshot,version:1})
+      if(register)Object.assign(next,{name,login,snapshot,original:snapshot,version:1})
       else next.version=row.version+1
       const saved=await store(register?{}:{login,version:row.version},next,register)
       if(!saved)return send(409)
       if(!register)revoke(login)
       cookie(secret)
-      return send(200,{name:saved.name,version:saved.version,snapshot:publicSave(saved.snapshot),recovery})
+      return send(200,{name:saved.name,version:saved.version,snapshot:saved.snapshot,recovery})
     }catch{return send(503)}
     finally{if(counted)busy--}
   }

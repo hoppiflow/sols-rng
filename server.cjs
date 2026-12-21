@@ -9,13 +9,13 @@ const duel=require('./duel.cjs')
 files.set('/accounts.js','accounts.js')
 files.set('/illusionary.js','illusionary.js')
 files.set('/achievements.js','achievements.js')
+const accounts=require('./accounts.cjs')()
 for(const name of ['wardrobe.js','wardrobe.css','ocean.js','ocean-art.js','ocean.css'])files.set('/'+name,name)
 const announcements=new Set()
 const lastGlobal=new Map()
 const {bindProfile}=require('./identity.cjs')
 const globalIds=new Set(['memory','neferkhaf','crimson_moon','oppression','leviathan','oblivion','megalodon','gasharpoon'])
 const rarity=new Map()
-const accounts=require('./accounts.cjs')(undefined,rarity)
 const catalog=fs.readFileSync(require('node:path').join(__dirname,'ol (2).html'),'utf8')
 for(const [,id,odds] of catalog.matchAll(/\bid:\s*'([a-z0-9_]+)',\s*name:\s*'[^\n]*?',\s*chance:\s*([\d_]+)/g)){
   rarity.set(id,Number(odds.replaceAll('_','')))
@@ -153,7 +153,6 @@ http.createServer(async (req,res)=>{
   }
   finish(404)
 }).listen(port,'0.0.0.0',()=>{
-  console.log('ORBIT_WATCH ready | observation only')
   console.log('http://localhost:'+port)
   for(const list of Object.values(require('node:os').networkInterfaces()))
     for(const net of list) if(net.family==='IPv4'&&!net.internal) console.log('LAN  http://'+net.address+':'+port)
