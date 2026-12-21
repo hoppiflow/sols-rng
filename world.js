@@ -108,6 +108,7 @@ function activeRune(){
   return prefs.buffs?inventoryData.effects.find(e=>bottles[e.id].group==='rune')?.id:undefined
 }
 function nativeBoost(a,rune=activeRune()){
+  if(a.id==='twilight')return lighting==='NIGHTTIME'?10:1
   if(a.id==='hellborn'||a.id==='monarch')return 1
   const b=biomes[world.index],index=bottles[rune]?.biome
   if(a.id==='lunar'||a.id==='solar'){
