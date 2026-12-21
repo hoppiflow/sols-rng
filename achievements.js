@@ -9,8 +9,8 @@ milestones('seconds',[1,10,100,200].map(n=>n*3600),['First Hour','Night Shift','
  [,,['Timekeeper','◷','#80e4ff'],['Timeless','∞','#be9aff']],'hours played')
 milestones('breaks',[1000,10000,100000,1000000],['Across Borders','Against the Odds','Shattered Limits','Beyond the Veil'],
  [,,['Limit Breaker','ϟ','#8fffc1'],['World Walker','✧','#ffc1ef']],'breakthroughs')
-milestones('rarity',[1e6,2e7,1e8,5e8],['One in a Million','Stargazer','Global Debut','Half a Billion'],
- [,,['Starborn','✶','#94c4ff'],['Cosmic Sovereign','♚','#ffe878']],'rarity')
+milestones('rarity',[1e6,2e7,1e8,5e8,1e9],['One in a Million','Stargazer','Global Debut','Half a Billion','One in a Billion'],
+ [,,['Starborn','✶','#94c4ff'],['Cosmic Sovereign','♚','#ffe878'],['Beyond Infinity','∞','#91f5ff']],'rarity')
 function badge(stat,name,unit,title){
   awards.push({id:stat,stat,goal:1,name,unit,title})
 }
@@ -26,6 +26,7 @@ for(const [id,title,icon,color] of [
  ['crimson_moon','Blood Moon','☾','#ff4068'],['neferkhaf','Pharaoh','☥','#ffd57e'],
  ['memory','Remembrance','❄','#b7caff'],['oppression','Oppressor','✠','#f3f5ff'],
  ['leviathan','Abyssal Lord','♆','#52fff1'],['oblivion','Voidwalker','◈','#af7dff'],
+ ['hellborn','Infernal Heir','♨','#ff7841'],['monarch','Crown of Ruin','♕','#db88ff'],
  ['illusionary','Dream Knight','♞','#91adff']
 ]){
   const name=auraIndex.get(id).name
@@ -53,6 +54,9 @@ const titleStyles={
   oblivion:['Space Mono','sink','◈',3600],
   metglitch:['VT323','signal','▦',1950],
   metdream:['Courgette','lullaby','✦',3700],
+  rarity1000000000:['Silkscreen','quasar','✧',3100],
+  hellborn:['Barlow Condensed','cinder','♨',1900],
+  monarch:['Eczar','regalia','♕',2900],
   illusionary:['Cormorant Garamond','knight','♟',3350]
 }
 const titleCatalog=new Map()
@@ -132,6 +136,7 @@ const cardThemes={
   medal:['★ ✦','Stars',130],eclipse:['☾ ·','Wave',14],sun:['☥ △','Fall',60],
   snow:['❅ ·','Fall',-25],rupture:['✠ ▪','Pulse',90],tide:['≈ ♆','Wave',8],
   signal:['01 ▦','Pulse',92],lullaby:['☽ ✧','Stars',12],
+  quasar:['∞ ✦','Stars',25],cinder:['♨ ✧','Fall',-70],regalia:['♕ ❀','Wave',-24],
   sink:['◈ ⋄','Stars',-60],knight:['♞ ♟','Wave',45]
 }
 function styleTitleCard(row,fx,color,period){
