@@ -1,5 +1,5 @@
 const stellaRecipes=[
-  {out:10,needs:[['celestial',1],['exotic',1],[0,10]]},
+  {out:10,needs:[['celestial',2],['exotic',1],[0,10]]},
   {out:8,needs:[[9,1],[35,1],[36,1],[0,50]]}
 ]
 let stellaIndex=0
