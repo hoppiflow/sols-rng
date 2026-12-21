@@ -37,10 +37,10 @@ function merchantChance(visit,seed,salt){
   return ((x^(x>>>16))>>>0)/4294967296
 }
 const glitchIndex=biomes.findIndex(b=>b.name==='Glitched')
-const glitchExclusive=new Set(['oppression','glitch_aura'])
 const allRolls=AURAS.filter(a=>!a.source).sort((a,b)=>b.chance-a.chance)
-const regularRolls=allRolls.filter(a=>!glitchExclusive.has(a.id))
-function rollPool(){return world.index===glitchIndex?allRolls:regularRolls}
+const exclusiveBiome=new Map([['oppression','Glitched'],['glitch_aura','Glitched'],['hellborn','Hell'],['monarch','Corruption']])
+const biomePools=biomes.map(b=>allRolls.filter(a=>!exclusiveBiome.has(a.id)||exclusiveBiome.get(a.id)===b.name))
+function rollPool(){return biomePools[world.index]}
 const dreamIndex=biomes.findIndex(b=>b.name==='Dreamspace')
 const regularBiomes=biomes.map((_,i)=>i).filter(i=>i!==glitchIndex&&i!==dreamIndex)
 const dreamDuration=192
@@ -108,6 +108,7 @@ function activeRune(){
   return prefs.buffs?inventoryData.effects.find(e=>bottles[e.id].group==='rune')?.id:undefined
 }
 function nativeBoost(a,rune=activeRune()){
+  if(a.id==='hellborn'||a.id==='monarch')return 1
   const b=biomes[world.index],index=bottles[rune]?.biome
   if(a.id==='lunar'||a.id==='solar'){
     const favored=lighting==='DAYTIME'?'lunar':'solar'
