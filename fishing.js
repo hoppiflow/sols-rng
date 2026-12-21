@@ -17,6 +17,7 @@ const beachGoods=[[10,1,1500,1],[0,1,3,100],[8,1,5000,1],...runeIds.map(id=>[id,
 const fp=n=>format(n)+' FP'
 function restoreFishing(data){
   const count=n=>Number.isSafeInteger(n)&&n>=0?n:0
+  ocean.restore(data?.sea)
   fishingData.level=count(data?.level)||1
   fishingData.xp=count(data?.xp)
   fishingData.caught=count(data?.caught)
@@ -144,6 +145,8 @@ function initFishing(){
         f.bag[(i-1)*2]-=materials[i]
         wallet.gold-=cost;f.rod=i;saveGame();refreshWorld();draw()
       })
+      body.insertAdjacentHTML('afterbegin','<button class="frame fishAction" id="oceanRods">Open Seas · 20 Deepwater Rods</button>')
+      byId('oceanRods').onclick=()=>ocean.menu('rods')
     }else if(tab===2){
       body.innerHTML=`<button class="frame fishAction" ${!total()?'disabled':''}>Sell all · ${fp(total())}</button>
         <p>${format(f.caught)} caught · ${f.seen.filter(Boolean).length} / ${f.bag.length} discovered · ✦ Luminous ×4</p>`

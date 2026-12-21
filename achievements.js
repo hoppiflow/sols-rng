@@ -27,6 +27,7 @@ for(const [id,title,icon,color] of [
  ['memory','Remembrance','❄','#b7caff'],['oppression','Oppressor','✠','#f3f5ff'],
  ['leviathan','Abyssal Lord','♆','#52fff1'],['oblivion','Voidwalker','◈','#af7dff'],
  ['hellborn','Infernal Heir','♨','#ff7841'],['monarch','Crown of Ruin','♕','#db88ff'],
+ ['megalodon','Abyss Predator','◈','#40edff'],['gasharpoon','The Drowned Captain','⚓','#ffad69'],
  ['illusionary','Dream Knight','♞','#91adff']
 ]){
   const name=auraIndex.get(id).name
@@ -57,6 +58,7 @@ const titleStyles={
   rarity1000000000:['Silkscreen','quasar','✧',3100],
   hellborn:['Barlow Condensed','cinder','♨',1900],
   monarch:['Eczar','regalia','♕',2900],
+  megalodon:['Impact','jaw','◢',2300],gasharpoon:['Palatino Linotype','anchor','⚓',3500],
   illusionary:['Cormorant Garamond','knight','♟',3350]
 }
 const titleCatalog=new Map()
@@ -137,6 +139,7 @@ const cardThemes={
   snow:['❅ ·','Fall',-25],rupture:['✠ ▪','Pulse',90],tide:['≈ ♆','Wave',8],
   signal:['01 ▦','Pulse',92],lullaby:['☽ ✧','Stars',12],
   quasar:['∞ ✦','Stars',25],cinder:['♨ ✧','Fall',-70],regalia:['♕ ❀','Wave',-24],
+  jaw:['◢ ◣','Wave',10],anchor:['⚓ ✦','Fall',56],
   sink:['◈ ⋄','Stars',-60],knight:['♞ ♟','Wave',45]
 }
 function styleTitleCard(row,fx,color,period){

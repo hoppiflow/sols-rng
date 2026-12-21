@@ -19,10 +19,11 @@ const collections=[
   ['Ink Pup','#edf5ff','#ff939c','#10121b'],
   ['Midnight Maid','#191823','#ffffff','#888aa3'],
   ['Chain Denim','#232329','#d6d5dc','#101014'],
-  ['Varsity F','#19191c','#f6f6f4','#08080b']
+  ['Varsity F','#19191c','#f6f6f4','#08080b'],
+  ['Captain’s Tricorn','#361a16','#e8bf68','#140d10']
 ]
 const fitsSlot=(s,id)=>Number.isInteger(id)&&id>0&&id<collections.length&&
-  (![9,10,12].includes(id)||s===0)&&(![13,17].includes(id)||s===2)&&(id!==18||s===1)
+  (![9,10,12,19].includes(id)||s===0)&&(![13,17].includes(id)||s===2)&&(id!==18||s===1)
 function claimSeraph(){
   const key='010'
   if(wardrobe.owned.includes(key))return notifyPlayer('Wardrobe','Sky Seraph already owned.')
@@ -54,7 +55,7 @@ function wearPart(c,slot,id,x,y,sx=1,sy=1,side=1){
     c.closePath();c.fill()
   }
   function both(fn){for(const d of [-1,1]){c.save();c.scale(d,1);fn();c.restore()}}
-  if(id>=10){
+  if(id===19){pirateHat(c)}else if(id>=10){
     drawCostume(c,slot,id,base,light,dark,ink,box,poly,both)
   }else if(slot===0&&id===9){
     const shell=c.createRadialGradient(4,-15,1,1,-7,22)
@@ -333,7 +334,7 @@ function openWardrobe(){
 function renderWardrobe(){
   const worn=wardrobe.worn[wearSlot],key=''+wearSlot+tryId
   const owned=wardrobe.owned.includes(key),price=wearPrice(tryId)
-  const name=collections[tryId][0]+([9,10,12].includes(tryId)?'':tryId===13?' Shorts':[14,16].includes(tryId)&&wearSlot===2?' Skirt':' '+wearSlots[wearSlot])
+  const name=collections[tryId][0]+([9,10,12,19].includes(tryId)?'':tryId===13?' Shorts':[14,16].includes(tryId)&&wearSlot===2?' Skirt':' '+wearSlots[wearSlot])
   byId('wearTitle').textContent=name
   byId('wearTitle').style.color=collections[tryId][2]
   byId('wearGold').textContent='Ⓒ '+format(wallet.gold)
@@ -342,7 +343,7 @@ function renderWardrobe(){
   buy.textContent=owned?(worn===tryId?'Unequip':'Equip'):'Buy & equip · Ⓒ '+format(price)
   buy.onclick=()=>{
     if(!owned){
-      if(tryId===10||wallet.gold<price||wardrobe.owned.includes(key))return
+      if(tryId===19||tryId===10||wallet.gold<price||wardrobe.owned.includes(key))return
       wallet.gold-=price;wardrobe.owned.push(key)
     }
     wardrobe.worn[wearSlot]=worn===tryId?0:tryId
@@ -357,7 +358,7 @@ function renderWardrobe(){
   const list=byId('wearList')
   list.replaceChildren()
   for(let id=1;id<collections.length;id++){
-    if(!fitsSlot(wearSlot,id)||(id===10&&!wardrobe.owned.includes('010')))continue
+    if((id===19&&!wardrobe.owned.includes("019"))||!fitsSlot(wearSlot,id)||(id===10&&!wardrobe.owned.includes('010')))continue
     const b=document.createElement('button'),c=document.createElement('canvas'),text=document.createElement('span'),cost=document.createElement('small')
     b.className='frame'+(tryId===id?' chosen':'')
     b.style.setProperty('--c',collections[id][2])

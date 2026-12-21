@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="cave.css">
   <link rel="stylesheet" href="travel.css">
   <link rel="stylesheet" href="wardrobe.css">
-</head>
+<link rel="stylesheet" href="ocean.css"></head>
 <body>
   <canvas id="game"></canvas>
   <button hidden id="skipScene" class="frame" onclick="endCutscene()">Skip  ››</button>
@@ -370,6 +370,8 @@
       { id:'breakthrough', name:'Breakthrough', chance:2000000000, color:'#73deff', sec:'#fafaff', type:'rays', pose:'float' },
       { id: 'luminosity', name: 'Luminosity', chance: 1200000000, color: '#ffffff', sec: '#fef08a', type: 'rays', pose: 'wings_angel', prop: 'star_core' },
       { id:'illusionary', name:'Illusionary', chance:10000000, source:'Chess', color:'#bfcfff', sec:'#344bff', type:'rays', pose:'float' },
+      { id:'megalodon', name:'Megalodon', chance:100000, source:'Midnight Trench · Submarine', color:'#62ecff', sec:'#0757bb', type:'rays', pose:'float' },
+      { id:'gasharpoon', name:'Gasharpoon', chance:250000, source:'Pirate encounter · Submarine', color:'#ffb266', sec:'#ae2320', type:'rays', pose:'float' },
       { id:'leviathan', name:'LEVIATHAN', chance:100000, source:'Leviathan Whirlpool', color:'#43fff1', sec:'#006777', type:'rays', pose:'float' },
       { id:'oblivion', name:'OBLIVION', chance:2000, source:'Oblivion Potion', color:'#884aff', sec:'#120422', type:'blackhole', pose:'float' },
       { id:'memory', name:'MEMORY', chance:100, source:'Oblivion Potion', color:'#c3aeff', sec:'#fffaff', type:'star', pose:'float' },
@@ -448,7 +450,7 @@
       if(deposited){finishAutoCraft();renderWorkshop()}
       if(result.chance>=100000000||challengeTier(result.id))postChat({global:result.id})
       updateHUD()
-      if(!byId('dreamRoom')&&shouldPlayScene(result,fresh))beginCutscene(result)
+      if(!ocean.active&&!byId('dreamRoom')&&shouldPlayScene(result,fresh))beginCutscene(result)
       else revealAura(result,false,skipped,deposited)
     }
     function grantAura(aura,addHist,wear=true,skip=false) {
@@ -976,6 +978,7 @@
       }
       updateCooldown()
       if(cutscene){drawCutscene(now);return}
+      if(ocean.active){ocean.frame(now);return}
       if(area==='cove'){drawCove();drawWhirlpools();drawFishBoard()}
       else if(area==='cave')drawCave()
       else {
@@ -1009,6 +1012,7 @@
       });
 
       if(area==='town')drawCoins(now)
+      if(area==='cove')ocean.beach()
       drawPeers()
       drawActor(player.x,player.y,state.currentAura,player,gear)
       drawPickups(now)
@@ -1045,10 +1049,13 @@
   <script src="illusionary.js"></script>
   <script src="fishing.js"></script>
   <script src="achievements.js"></script>
+  <script src="ocean-art.js"></script>
+  <script src="ocean.js"></script>
   <script>
     canvas.onclick=e=>{
+      if(ocean.active)return
       if(cutscene)return
-      if(area==='cove')return handleWhirlpoolClick(e.clientX,e.clientY)||handleFishBoardClick(e.clientX,e.clientY)||handleCoveClick(e.clientX,e.clientY)
+      if(area==='cove')return ocean.board(e.clientX,e.clientY)||handleWhirlpoolClick(e.clientX,e.clientY)||handleFishBoardClick(e.clientX,e.clientY)||handleCoveClick(e.clientX,e.clientY)
       if(area==='cave')return handleCaveClick(e.clientX,e.clientY)
       if(handleRankingClick(e.clientX,e.clientY))return
       if(handleMerchantClick(e.clientX,e.clientY))return
@@ -1065,6 +1072,7 @@
     initFishing()
     initCave()
     initTravel()
+    ocean.init()
     initProfiles()
     initAwards()
     initGlobalFeed()

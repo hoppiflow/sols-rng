@@ -1,6 +1,7 @@
 let area='town'
 function crossBoundary(dx){
   const left=dx<0&&player.x<=40,right=dx>0&&player.x>=canvas.width-40
+  if(ocean.active)return
   if(!left&&!right||left&&area==='cove'||right&&area==='cave')return
   area=area==='town'?(left?'cove':'cave'):'town'
   player.x=canvas.width*(area==='town'?(left?.78:.22):left?.79:.21)

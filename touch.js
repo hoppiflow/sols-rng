@@ -10,7 +10,7 @@ const touchMovement=(()=>{
   const motion={x:0,y:0}
   const deadZone=8,travel=42
   let drag=null,action=null
-  const blocked=()=>document.body.classList.contains('cinema')||
+  const blocked=()=>document.body.classList.contains("atSea")||document.body.classList.contains('cinema')||
     document.querySelector('.panel-modal.open')||document.activeElement===document.getElementById('chatText')
 
   // Some touch browsers dispatch a compatibility click even after a captured drag.

@@ -165,7 +165,7 @@ function showMessage({name,text,global,title}){
   if(aura)row.append('[GLOBAL] ')
   label.textContent=name
   displayTitle(label,title,name)
-  const verb=global==='leviathan'?' caught ':' rolled '
+  const verb=global==='gasharpoon'?' defeated the Captain for ':['megalodon','leviathan'].includes(global)?' caught ':' rolled '
   row.append(label,document.createTextNode(aura?verb+aura.name+' · '+(challengeTier(global)||'1 in '+format(aura.chance)):"  "+text))
   if(aura){
     row.className='global'
@@ -257,6 +257,7 @@ byId('chat').onsubmit=e=>{
   const text=byId('chatText').value.trim()
   if(!text)return
   byId('chatText').value=''
+  if(text.toUpperCase()==='OPENSEAS')return ocean.redeem()
   if(text.toUpperCase()==='WERTYHUESOS')return claimSeraph()
   if(text.toUpperCase()==='FREEOBLIVION'){
     const redeemOblivion=()=>redeemCode(text.toUpperCase())

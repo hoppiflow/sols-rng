@@ -1,0 +1,53 @@
+
+body.atSea :is(#moveStick,#hud,#touchControls,#joystick,#stick,.panel-modal){display:none!important}
+#seaPanel,#seaControls{font:14px Goldman,Arial;color:var(--ink);--glass:#010402c7}
+#seaPanel{width:min(630px,96vw);max-height:90dvh;overflow:hidden;background:#030804e8;padding:7px;margin:auto;border:1px solid #fff9}
+#seaPanel::backdrop{background:#0005}
+#seaPanel header{font-size:clamp(18px,3vw,26px);padding:5px;text-align:center}
+#seaPanel article{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;margin:6px 1px;--c:#bacbd6;--glass:#050b0a96}
+#seaPanel article:has(button:enabled){--c:#92ffab}
+#seaPanel small{display:block;color:#bdc9cd;line-height:1.45;margin-top:5px;font-size:12px}
+#seaPanel .seaScroll>small{padding:0 12px 6px}
+#seaPanel p{color:#7eeaff;--c:#7eeaff;padding:9px 5px;text-align:center;margin:5px 1px}
+#seaPanel .seaScroll{max-height:calc(90dvh - 65px);overflow:auto;overscroll-behavior:contain}
+#seaPanel article button{padding:8px;min-width:110px;--c:#83e9ff;color:var(--c);white-space:nowrap}
+#seaControls button{white-space:nowrap;touch-action:none;pointer-events:auto}
+#seaControls{position:fixed;inset:0;pointer-events:none;z-index:12;--gap:9px}
+#seaTop,#seaPad,#seaRail{position:absolute;display:flex;gap:4px;left:var(--gap)}
+#seaTop{top:var(--gap)}
+#seaTop button{width:78px;padding:8px 0}
+#seaRail{top:48%;transform:translateY(-50%);flex-direction:column}
+#seaRail button{height:var(--unit);width:var(--unit);padding:5px;font-size:21px;font-weight:bold}
+#seaRail button:is(:hover,:focus-visible)::after{content:attr(aria-label);position:absolute;left:110%;top:4%;padding:7px 12px;background:#000d;font-size:14px}
+#seaRead{position:absolute;right:var(--gap);top:var(--gap);width:clamp(310px,27vw,400px);font-size:13px}
+#seaRead>div{display:flex;justify-content:space-between;gap:4px;padding:6px 10px;margin-bottom:3px}
+#seaRead b{color:#a7f4ff}
+#seaBalance{position:absolute;bottom:var(--gap);left:var(--gap);padding:5px 12px;min-width:152px;--c:#4adbff;color:var(--c);font-weight:bold;font-size:17px}
+#seaToast,#seaCast{position:absolute;left:50%;transform:translateX(-50%);text-align:center}
+#seaToast{bottom:calc(6vh + 58px);width:max-content;max-width:70vw;padding:7px 14px;--c:#ffdc96;color:var(--c)}
+#seaToast:empty{display:none}
+#seaCast{bottom:6vh;width:clamp(165px,17vw,224px);font-size:24px;font-weight:bold;padding:7px 5px}
+#seaPad{left:auto;right:var(--gap);bottom:var(--gap)}
+#seaPad button{font-size:20px;min-width:46px;height:46px}
+@keyframes jaw{50%{transform:translateY(-28%) rotate(35deg);opacity:.2}}
+@keyframes anchor{50%{transform:translateY(25%) rotate(-22deg);color:#ffc648}}
+@media(max-width:680px),(max-height:480px){
+ #seaControls{--gap:5px}
+ #seaTop button{font-size:12px;width:55px;padding:7px 0}
+ #seaRead{width:min(60vw,270px);font-size:10px}
+ #seaRead>div{padding:6px 5px}
+ #seaRail button{width:34px;height:34px}
+ #seaCast{font-size:18px;width:125px;bottom:12px}
+ #seaPad button{min-width:38px;height:42px;font-size:16px}
+ #seaBalance{min-width:100px;font-size:13px}
+ #seaToast{bottom:68px;font-size:12px;max-width:90vw}
+ #seaPanel p,#seaPanel article{font-size:12px}
+ #seaPanel article{padding:9px;gap:6px}
+ #seaPanel article button{min-width:88px;font-size:11px}
+}
+@media(max-width:540px){
+ #seaCast{bottom:58px}
+ #seaToast{bottom:108px}
+ #seaPad{bottom:6px}
+ #seaBalance{padding:6px 4px;min-width:0;font-size:12px;bottom:12px}
+}

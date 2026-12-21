@@ -7,7 +7,7 @@ function whirlpoolActive(kind){
   return area==='cove'&&performance.now()<abyssEvents[kind]?.end
 }
 function tickWhirlpools(){
-  if(area!=='cove')return
+  if(area!=='cove'||ocean.active)return
   for(const event of Object.values(abyssEvents)){
     if(Math.random()<event.odds){
       if(!whirlpoolActive(event===abyssEvents.kraken?'kraken':'leviathan'))whirlpoolSound(event===abyssEvents.kraken)
