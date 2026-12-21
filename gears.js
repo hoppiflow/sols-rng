@@ -81,3 +81,4 @@ function gearReward(a){
     if(gear.left==='matter'&&Math.random()<.001)gear.points++
   }
 }
+if(typeof module!=='undefined'&&module.exports)module.exports={recipes}
