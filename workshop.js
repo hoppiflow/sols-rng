@@ -105,6 +105,26 @@ function restoreGame(){
       notifyPlayer('Gold reset','Warp Potion ×3 added to Inventory')
     }
     const count=n=>Number.isSafeInteger(n)&&n>0?n:0
+    const sea=data.fishing?.sea
+    if(sea && sea.rodVersion==null){
+      const owned=count(sea.rod)>0
+      sea.rod=0
+      sea.rodVersion=2
+      if(owned){
+        data.inventoryData??={}
+        const bag=data.inventoryData.potions??=[]
+        const pool=[10,4,8] // Heavenly, Oblivion, Godlike
+        for(let i=0;i<10;i++){
+          const id=pool[Math.floor(Math.random()*pool.length)]
+          bag[id]=count(bag[id])+1
+        }
+      }
+      // Commit the refund and rod reset together before restoring the profile.
+      const migrated=JSON.stringify(data)
+      gameStorage.setItem('orbit.v1',migrated)
+      lastProfile=migrated
+      if(owned)notifyPlayer('Deepwater Rods','10 compensation potions added to Inventory.')
+    }
     restoreWallet(data.wallet)
     restoreWardrobe(data.wardrobe)
     restoreAwards(data.achievements)

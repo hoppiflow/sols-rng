@@ -4,7 +4,13 @@ const ocean=(()=>{
     ['Marlin',95000,127,'#f1bc53'],['Corsair',260000,169,'#ff746d'],['Hydrofoil',650000,222,'#88dcff'],
     ['Tempest',1400000,280,'#cb93ff'],['Nautilus · Submarine',3000000,350,'#ffbf43']
   ]
-  const rods=['Saltwind','Kelp Bender','Silver Current','Reefbreaker','Cobalt Pike','Orca Spine','Stormglass','Moonwake','Tidal Engine','Maelstrom','Phantom Line','Pressure Core','Abyss Loom','Nightspear','Blackwater','Trench Reaper','Hydra Fang','Leviathan Chain','Event Horizon','Hadal Sovereign']
+  // Name, line depth (m), price (FP).
+  const rods=[
+    ['Saltwind',160,2300],['Silver Current',300,15000],['Cobalt Pike',480,55000],
+    ['Stormglass',700,140000],['Tidal Engine',960,300000],['Phantom Line',1260,500000],
+    ['Abyss Loom',1590,800000],['Trench Reaper',1960,1100000],
+    ['Event Horizon',2350,1560000],['Hadal Sovereign',2760,2200000]
+  ]
   const bands=[
     ['Sunlit Shelf','#64ebda','Sprat|Mullet|Blue Tang|Bream|Needlefish|Puffer'],
     ['Coral Gardens','#ffab73','Clownfish|Parrotfish|Lionfish|Moorish Idol|Triggerfish|Reef Shark'],
@@ -19,14 +25,14 @@ const ocean=(()=>{
   ].map(([name,color,names])=>({name,color,names:names.split('|')}))
   const {min,max,sin,cos,floor,random,PI}=Math,clamp=(n,a,b)=>min(b,max(a,n))
   const c=ctx,f=fishingData,S=()=>f.sea,sub=()=>S().boat===7
-  const depth=i=>120+12*i+6*i*i
+  const depth=i=>rods[i-1][1]
   const reach=()=>S().rod?depth(S().rod):64+8*f.rod
   const band=d=>min(9,floor(max(0,d)/280))
   const bottom=x=>min(2800,110+max(0,x)*.245)
   const cap=()=>min(reach(),bottom(x)-10)
   const restore=raw=>{
     const num=v=>Number.isSafeInteger(v)&&v>=0?v:0
-    f.sea={boat:clamp(num(raw?.boat+1)-1,-1,7),rod:min(num(raw?.rod),20),
+    f.sea={boat:clamp(num(raw?.boat+1)-1,-1,7),rodVersion:2,rod:raw?.rodVersion===2?min(num(raw.rod),rods.length):0,
       redeemed:raw?.redeemed===true,book:Array.from({length:60},(_,i)=>num(raw?.book?.[i])),record:num(raw?.record)}
   }
   let startedAuto=false,active=false,x=0,z=0,cam=0,clock=0,last=0,scale=1,W=1000,H=600,water=145,focus=400
@@ -70,21 +76,22 @@ const ocean=(()=>{
     if(air)settle()
     if(startedAuto&&state.autoRoll)autoBtn.click()
     startedAuto=false
-    active=false;down.clear();hook=boss=null;fish=[];target=null
+    cursor=null;active=false;down.clear();hook=boss=null;fish=[];target=null
     document.body.classList.remove('atSea');el('seaControls').hidden=true
     el('destination').hidden=el('beachShopBtn').hidden=false
     el('destination').textContent='Fish · Finn'
     refreshWorld();updateHUD()
   }
-  const rodPrice=i=>floor((2000+300*i**2.75)/100)*100
+  const rodPrice=i=>rods[i-1][2]
   const total=()=>S().book.reduce((a,b)=>a+b,0)
   function buyRod(i){
+    if(i!==S().rod+1||i>rods.length)return
     const price=rodPrice(i)
-    if(i!==S().rod+1||i>20||f.points<price)return
+    if(f.points<price)return
     f.points-=price;S().rod=i;saveGame();refreshWorld();menu('rods')
   }
   function menu(type){
-    panel=type
+    cursor=null;panel=type
     down.clear();target=null
     const box=el('seaPanel')
     if(!box.open)box.showModal()
@@ -112,19 +119,19 @@ const ocean=(()=>{
       })
     }else if(type==='rods'){
       list.insertAdjacentHTML('beforeend','<small>Unlock in order. Your deepest rod equips automatically.</small>')
-      rods.forEach((name,j)=>{
+      rods.forEach(([name],j)=>{
         const i=j+1,price=rodPrice(i)
         add(i+' · '+name,'Line depth · '+depth(i)+' m',
           S().rod>=i?S().rod===i?'Equipped':'Owned':fp(price),()=>buyRod(i),S().rod!==j||f.points<price)
       })
-      if(S().rod>2)list.scrollTop=list.children[min(S().rod+1,21)].offsetTop-100
+      if(S().rod>2)list.scrollTop=list.children[S().rod+1].offsetTop-100
     }else if(type==='book'){
       list.insertAdjacentHTML('beforeend','<small>Deepest cast · '+format(S().record)+' m　/　'+S().book.filter(Boolean).length+' of 60 discovered</small>')
       bands.forEach((b,j)=>add(b.name+' · '+j*280+'–'+(j+1)*280+' m',b.names.map((n,k)=>n+' ×'+S().book[j*6+k]).join('　·　')))
     }else if(type==='help'){
       add('01　Explore','A / D or ◀ ▶ to sail. The seabed drops as you go east. Return to port to upgrade your boat.')
       add('02　Drop','Space or Cast sends the hook down. Steer through fish with the arrows or drag. The hook keeps going until the line runs out or hits bottom. Press Reel to return early.')
-      add('03　Sweep','Both the hook and harpoon collect fish on the way out and back. Tap them in the air for double FP. All other fish sell automatically.')
+      add('03　Sweep','Both the hook and harpoon collect fish on the way out and back. Hover over airborne fish or swipe across them for double FP. All other fish sell automatically.')
       add('04　Dive','Nautilus dives with W / S or ▲ ▼. Your rod limits both diving and casting. Launch the hook from the bow and steer it vertically.')
       add('05　Hunt','Below 2,520 m, look for Megalodon. The pirate can appear at any depth in the submarine. Tag the shark with the hook. Approach the ship, dodge its volleys and fire back.')
     }
@@ -188,7 +195,7 @@ const ocean=(()=>{
   }
   function updateLine(dt,dx,dy){
     const h=hook
-    const speed=104+S().rod*9+reach()*.1
+    const speed=104+S().rod*18+reach()*.1
     if(sub()){
       h.dist=clamp(h.dist+(h.back?-1:1)*dt*speed,0,min(reach(),W*.54))
       h.x=x+51+h.dist
@@ -244,7 +251,7 @@ const ocean=(()=>{
     const dx=press('KeyD','ArrowRight')-press('KeyA','ArrowLeft')
     const dy=press('KeyS','ArrowDown')-press('KeyW','ArrowUp')
     if(boss){battle(dt,dy);return}
-    if(air){air-=dt;if(air<=0)settle();return}
+    if(air){air-=dt;if(air<=0)settle();else if(cursor)sweep(cursor.u,cursor.v);return}
     if(hook)updateLine(dt,dx,dy)
     else{
       x=max(0,x+dx*dt*fleet[S().boat][2])
@@ -260,14 +267,23 @@ const ocean=(()=>{
     if(fish.length<min(55,ceilCount()))spawn()
   }
   function ceilCount(){return 26+floor(W/80)}
+  let cursor=null
+  function sweep(u,v){
+    if(!active||panel)return
+    const dx=u-(cursor?.u??u),dy=v-(cursor?.v??v)
+    cursor={u,v}
+    if(!air)return
+    for(const l of loot){
+      const a=u-l.ax,b=v-lootY(l)
+      const t=clamp((a*dx+b*dy)/(dx*dx+dy*dy||1),0,1)
+      if(Math.hypot(a-t*dx,b-t*dy)<max(37,l.size+16))l.hit=true
+    }
+    if(loot.every(l=>l.hit))settle()
+  }
   function tap(e){
     if(!active||panel)return
     const u=e.clientX/scale,v=e.clientY/scale
-    if(air){
-      for(const l of loot)if(Math.hypot(u-l.ax,v-lootY(l))<max(37,l.size+16))l.hit=true
-      if(loot.every(l=>l.hit))settle()
-      return
-    }
+    if(air){cursor=null;sweep(u,v);return}
     if(boss){cast();return}
     if(x<240&&u<focus-64&&v<water+58&&!hook)return menu('fleet')
     if(!hook)cast()
@@ -318,8 +334,11 @@ const ocean=(()=>{
     window.addEventListener('blur',()=>down.clear())
     canvas.addEventListener('pointerdown',tap)
     canvas.addEventListener('pointermove',e=>{
+      sweep(e.clientX/scale,e.clientY/scale)
       if(target&&hook)target={x:x+e.clientX/scale-focus,z:e.clientY/scale-water+cam}
     })
+    for(const name of ['pointerleave','pointercancel','pointerup'])canvas.addEventListener(name,()=>cursor=null)
+    window.addEventListener('blur',()=>cursor=null)
     for(const name of ['pointerup','pointercancel'])window.addEventListener(name,()=>target=null)
   }
 
@@ -459,7 +478,7 @@ const ocean=(()=>{
     setHud(el('seaDepth'),'textContent',boss?'Hull':'Depth '+d+' / '+floor(bottom(x))+' m')
     setHud(el('seaLine'),'textContent',boss?boss.life+' / 5':'Line '+reach()+' m')
     setHud(el('seaBalance'),'textContent','⬡ '+fp(f.points))
-    setHud(el('seaToast'),'textContent',air?'Tap airborne fish · ×2 FP · '+air.toFixed(1)+'s':clock<until?notice:hook?(hook.back?'Reeling':sub()?'Harpoon':'Descending')+' · '+hook.haul.length+' hooked':boss?'Dodge the red shots':'')
+    setHud(el('seaToast'),'textContent',air?'Hover or swipe · ×2 FP · '+air.toFixed(1)+'s':clock<until?notice:hook?(hook.back?'Reeling':sub()?'Harpoon':'Descending')+' · '+hook.haul.length+' hooked':boss?'Dodge the red shots':'')
     setHud(el('seaCast'),'textContent',boss?'Fire':hook?(hook.back?'Reeling':'Reel'):sub()?'Harpoon':'Cast')
     setHud(el('seaCast'),'disabled',!!air||!!hook?.back)
     setHud(el('seaShop'),'hidden',x>240||!!boss||!!hook||!!air)

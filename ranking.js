@@ -3,9 +3,13 @@ const rankTitles=['Playtime','Best Aura','Rolls','Fish Caught','Challenge','Chal
 const rankColors=['#78e9ff','#ffdb81','#bc9aff','#85ffcb','#ffb573','#ff7397']
 let rankData,rankTab=0,rankLoading=false,rankOffline=false
 const updates=[{
+  title:'Open Seas · Deepwater Rods',
+  changes:['Hover over airborne fish or swipe across them for double FP.',
+    'Ocean rods now have 10 levels. Previous ocean rods have been reset. Owners receive 10 random Heavenly, Oblivion or Godlike Potions once.']
+},{
   title:'Open Seas',
   changes:['Buy the skiff for 2,000 FP at Finn’s Cove. Tap again to set sail. Visit the shipwright on the left.',
-    '20 ocean rods, 8 vessels and 60 species. Catch fish on the way out and back with either hook and tap the airborne haul for a bonus.',
+    '8 vessels and 60 species. Catch fish on the way out and back with either hook and sweep over airborne fish for a bonus.',
     'Submarine encounters · Megalodon and Gasharpoon each grant a Challenge+ aura, achievement and title. Defeat the Captain for his tricorn.',
     'Enter OPENSEAS in chat for a Warp Potion and 50,000 coins.']
 },{

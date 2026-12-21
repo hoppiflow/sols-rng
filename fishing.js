@@ -145,7 +145,7 @@ function initFishing(){
         f.bag[(i-1)*2]-=materials[i]
         wallet.gold-=cost;f.rod=i;saveGame();refreshWorld();draw()
       })
-      body.insertAdjacentHTML('afterbegin','<button class="frame fishAction" id="oceanRods">Open Seas · 20 Deepwater Rods</button>')
+      body.insertAdjacentHTML('afterbegin','<button class="frame fishAction" id="oceanRods">Open Seas · 10 Deepwater Rods</button>')
       byId('oceanRods').onclick=()=>ocean.menu('rods')
     }else if(tab===2){
       body.innerHTML=`<button class="frame fishAction" ${!total()?'disabled':''}>Sell all · ${fp(total())}</button>
