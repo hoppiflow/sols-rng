@@ -3,6 +3,14 @@ const rankTitles=['Playtime','Best Aura','Rolls','Fish Caught','Challenge','Chal
 const rankColors=['#78e9ff','#ffdb81','#bc9aff','#85ffcb','#ffb573','#ff7397']
 let rankData,rankTab=0,rankLoading=false,rankOffline=false
 const updates=[{
+  title:'Doomday Balance',
+  changes:[
+    'Transcendent Potion now drops at 1 in 300,000. Wait 20,000 rolls between uses.',
+    'Stella now needs 2 Celestial, 1 Exotic and 10 Lucky Potions for a Heavenly Potion.',
+    'Beach Shop stocks one Heavenly Potion per 3-hour rotation for 1,500 FP.',
+    'Fixed duplicate leaderboard entries for a player with multiple profile IDs.'
+  ]
+},{
   title:'Twilight Rebalance',
   changes:[
     'Twilight rarity increased from 1 in 6,000,000 to 1 in 600,000,000.',
