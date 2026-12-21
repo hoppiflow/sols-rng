@@ -12,7 +12,7 @@ select login,encode(sha256(convert_to(snapshot->>'identity','UTF8')),'hex') as i
  name,case when snapshot#>>'{profile,seconds}' ~ '^[0-9]{1,16}$' then (snapshot#>>'{profile,seconds}')::bigint else 0 end as seconds,
  left(snapshot#>>'{profile,best}',64) as best,coalesce((snapshot#>>'{game,rolls}')::bigint,0) as rolls,
  case when snapshot#>>'{game,fishing,caught}' ~ '^[0-9]{1,16}$' then (snapshot#>>'{game,fishing,caught}')::bigint else 0 end as caught,
- array(select k from unnest(array['memory','oblivion','leviathan','oppression','neferkhaf','crimson_moon']) k
+ array(select k from unnest(array['memory','oblivion','leviathan','oppression','neferkhaf','crimson_moon','hellborn','monarch']) k
        where snapshot->'game'->'inventory'->k > '0'::jsonb) as owned
 from public.orbit_accounts;
 create function orbit_private.update_scores() returns trigger language plpgsql security invoker set search_path='' as $$
