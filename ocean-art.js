@@ -125,88 +125,176 @@ function drawSeaFish(c,p,x,y,t,hue){
   sceneStyles.megalodon=style('M E G A L O D O N','#8affff','#009cff')
   sceneStyles.gasharpoon=style('G A S H A R P O O N','#ffdf9a','#ff4829')
   featuredIds.push('megalodon','gasharpoon')
+  const c=ctx,{sin,cos}=Math
+  const poly=(...p)=>seaPoly(c,...p),oval=(...p)=>seaOval(c,...p)
+  const at=(...args)=>seaAt(c,...args)
+  function fade(y,end,...colors){
+    const g=c.createLinearGradient(0,y,0,end)
+    colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v))
+    return g
+  }
+  function iceShark(t){
+    const ice='#d7fbff',light='#79efff',steel='#3d7198',night='#06192f'
+    const wave=sin(t*2.7)
+    // Articulated crescent tail and dorsal plates.
+    at(-110,0,wave*.24,1,()=>{
+      poly(steel,5,-12,-29,-23,-58,-65,-46,-6,-64,51,-23,18,8,11)
+      poly(ice,-58,-65,-29,-23,4,-12,-29,-16)
+      poly('#87bad8',-46,-6,-64,51,-32,7,-4,0)
+      poly(light,-64,51,-23,18,-8,12,-29,16)
+      poly(night,-44,-31,-29,-15,-19,-6,-34,-10)
+    })
+    poly(steel,-62,-36,-57,-60,-70,-91,-35,-82,-4,-38)
+    poly(ice,-70,-91,-35,-82,-4,-38,-41,-75)
+    poly(light,-61,-61,-35,-69,-27,-60,-47,-57)
+    poly('#467395',-91,7,-140,56,-82,35,-20,12)
+    poly(fade(-54,56,'#ecffff','#74bde2','#17406c','#bedef2'),-137,-8,-83,-34,-36,-49,39,-50,89,-31,121,11,94,49,20,58,-55,39,-98,17,-137,10)
+    poly('#c4ecff',-133,-9,-64,-43,29,-54,86,-35,31,-39,-65,-31)
+    poly('#f5ffff',-92,17,-45,24,32,28,107,8,92,44,21,58,-48,38)
+    poly('#6595b6',-82,-14,-32,-34,54,-38,75,1,25,48,-53,18)
+    poly(night,-68,-14,-26,-29,46,-28,53,2,24,39,-54,12)
+    // A pulsing spine visible through the gaps between ribs.
+    linePath('#1ac8ff',6,[-108,-5,-19,-4,63,-12])
+    linePath('white',1.8,[-108,-6,-19,-5,63,-13])
+    for(let i=0;i<10;i++){
+      const x=-76+i*12,h=14+18*sin(i*.27)
+      poly(steel,x,-h,x+10,-h+1,x+6,1,x+13,h+4,x+2,h-2,x-3,0)
+      poly(i%2?ice:'#93d6ee',x,-h,x+7,-h,x+1,1,x+9,h+3,x+1,h-3,x-5,0)
+      linePath('#faffff',1.4,[x,-h,x-5,0,x+1,h-3])
+      bloom(x,-5,17,light,.4+.28*sin(i-t*4))
+    }
+    at(-20,17,.08*wave,1,()=>{
+      poly('#386282',22,-14,-8,25,-105,68,-168,75,-105,43,-35,-8)
+      poly('#9bc6df',22,-14,-43,31,-168,75,-105,43,-35,-8)
+      poly(ice,-168,75,-105,43,-35,-8,-17,-8,-84,38)
+      poly('#479abb',-155,72,-48,42,-8,25,-105,68)
+    })
+    poly(steel,44,-26,110,-94,83,-19)
+    poly('#c9faff',44,-26,110,-94,67,-24)
+    poly('#ffffff',110,-94,88,-35,82,-34)
+    poly(night,69,4,144,-5,121,41,75,38)
+    poly(fade(-42,26,'#e9ffff','#87c3e1','#477a9f'),37,-43,87,-35,122,-18,172,-27,146,11,91,5,72,29,53,31,45,0)
+    poly('#d2f6ff',87,-35,122,-18,172,-27,141,-9,73,-25)
+    poly(steel,149,-17,172,-27,146,11,128,6)
+    poly('#305676',38,-34,86,-22,69,-4,55,15)
+    poly(ice,35,-36,83,-26,71,-20,52,-24)
+    for(let j=0;j<11;j++){
+      const x=91+4.9*j
+      poly(ice,x,5,x+5,5,x+1,14+(j%3)*3)
+    }
+    at(73,24,.09+.095*sin(t*2),1,()=>{
+      for(let j=0;j<10;j++){
+        const x=16+j*5.2
+        poly('#adfaff',x,9-j*.35,x+5,8-j*.35,x+4,-1-j*.35-(j%2)*4)
+      }
+      poly('#99c7dc',-16,9,15,4,70,2,45,21,7,30,-44,31)
+      poly('white',-16,9,15,4,70,2,39,9,0,14)
+    })
+    bloom(64,-17,35,'#00eaff',1);oval(64,-17,6,5,'white');nova(64,-17,9,'white')
+    linePath('#edffff',1,[34,-17,111,-17])
+    for(const [x,y] of [[-60,-62],[-118,49],[89,-62],[149,8]])nova(x,y,4+2*sin(t*3+x),ice)
+  }
+  function wreck(t){
+    const gold='#ffc16a',red='#ff3e25',ink='#110d21'
+    bloom(0,-29,162,red,.88)
+    oval(0,-29,75,75,'#ff912a')
+    oval(-3,-31,72,72,fade(-107,42,'#210718','#8b1622','#ff7223'))
+    for(let i=0;i<16;i++){
+      const a=i*tau/16+.07*t
+      at(77*cos(a),-29+77*sin(a),a,1,()=>poly('#ffb655bb',0,-2,13+7*sin(i+t),0,0,2))
+    }
+    at(0,7+4*sin(1.7*t),-.055+.04*sin(t),1,()=>{
+      for(let j=-1;j<=1;j++){
+        const x=j*59,y=j? -58:-112
+        linePath(ink,5,[x,25,x,y])
+        linePath(gold,1,[x-2,10,x-2,y])
+        poly('#b52322',x,y,x+19,y-5,x+43,y+sin(t*3)*6,x+22,y+4,x+14,y+11,x,y+9)
+        const w=j?24:36
+        for(let i=0;i<2;i++){
+          const top=y+16+i*(j?27:42),b=top+(j?23:38),k=w+i*5
+          linePath(ink,4,[x-k-5,top,x+k+5,top])
+          linePath(gold,1,[x-k-5,top-2,x+k+5,top-2])
+          for(const d of [-1,1])linePath('#e8a05aab',.8,[x,y,x+d*k,top,x+d*k,15])
+          const sail=fade(top,b,'#250d24','#53102a','#b22625')
+          for(let n=0;n<9;n++){
+            const u=x-k+2*k*n/9,v=u+2*k/9,drift=sin(t*2+j)*4
+            poly(sail,u,top,v+.6,top,v+drift+1,b-4*cos(n*4),u+drift,b+4*sin(n*6.7))
+          }
+        }
+      }
+      oval(0,-42,14,12,'#ffdb93')
+      for(const d of [-1,1]){
+        poly(ink,d*2,-41,d*11,-46,d*8,-37,d*3,-37)
+        linePath(gold,2,[d*18,-28,-d*18,-15])
+      }
+      poly(gold,-8,-36,8,-36,6,-27,-6,-27)
+      poly(ink,-112,-6,-78,9,65,10,125,-20,85,40,44,55,-55,49,-97,28)
+      for(let i=0;i<4;i++)linePath(i===0?gold:'#893531',2,[-108+i*7,-2+i*9,-59,17+i*8,64,16+i*9,117-i*8,-12+i*13])
+      for(let i=-5;i<=5;i++){
+        const x=i*15,y=27-9*(i/5)**2
+        bloom(x,y,13,red,.8);seaBox(c,x-3,y-3,6,6,gold)
+      }
+      poly('#9f3426',-20,14,0,59,20,14,0,3)
+      poly(gold,-13,15,0,44,13,15,0,6)
+      nova(0,19,10,'white')
+    })
+    for(const d of [-1,1]){
+      const lift=24+sin(2*t+d)*7
+      for(let i=0;i<22;i++){
+        const a=i/21,x=d*(36+84*a),y=41+a*(lift-3)+63*sin(a*Math.PI)+sin(t*2+i*.2)*4*sin(a*Math.PI)
+        c.beginPath();c.ellipse(x,y,6,i%2?2:4,d*cos(a*2.7),0,tau)
+        c.strokeStyle=i%2?'#b84b2a':gold;c.lineWidth=1.6;c.stroke()
+      }
+      at(d*134,lift,d*.35,1,()=>{
+        bloom(0,-73,47,red,.78)
+        poly(ink,-6,-74,6,-74,4,103,0,119,-5,103)
+        linePath(gold,2,[-3,95,-3,-77])
+        for(let j=0;j<14;j++)linePath('#bf4328',2,[-5,j*9-33,5,j*9-37])
+        poly('#77122b',0,-128,-25,-49,-8,-60,0,-38,8,-60,25,-49)
+        poly(gold,0,-128,-25,-49,-4,-74,0,-48,4,-74,25,-49)
+        poly(red,0,-119,-6,-78,0,-62,6,-78)
+        nova(0,-82,9,'white')
+      })
+    }
+  }
   for(const id of ['megalodon','gasharpoon']){
     const shark=id==='megalodon',h=sceneStyles[id].glow,l=sceneStyles[id].color
     auraScenes[id]=(t,remote,front)=>{
-      const c=ctx
       if(!front){
-        for(let i=0;i<(remote?6:20);i++){
-          const a=t*.22+i*2.4,r=146+19*Math.sin(i+t)
-          const x=r*Math.cos(a),y=-95+127*Math.sin(a)
-          seaPoly(c,h+'21',x,y,x+Math.cos(a+.8)*28,y+Math.sin(a+.8)*28,0,-103)
-          bloom(x,y,48,h,.31)
-          if(!shark)nova(x,y,5,l)
+        bloom(0,-107,209,h,.54)
+        for(let i=0;i<9;i++){
+          const x=sin(i*12+t*.28)*180
+          poly(h+'18',x,-239,x+24,-230,x*.54,40,x*.4,33)
         }
-        bloom(0,-89,213,h,.69)
-        for(let j=0;j<8;j++){
-          c.save();c.translate(0,51);c.scale(1,.23);orbit(178-j*11,t+j,t+j+5.25,j%2?h:l,2);c.restore()
-        }
-        seaAt(c,0,-118+Math.sin(t*1.6)*8,0,1,()=>{
-          for(let j=0;j<3;j++)orbit(108+j*7,t+j*2,t+j*2+4,h,2)
-          if(shark){
-            seaPoly(c,'#0e5773',-85,-45,0,-119,85,-45,181,13,70,37,0,95,-70,37,-181,13)
-            seaPoly(c,'#223749',-95,-36,0,-92,95,-36,77,30,0,98,-77,30)
-            seaOval(c,0,17,74,68,'#abd9d9');seaOval(c,0,17,67,61,'#420f2a')
-            seaOval(c,0,16,53,49,'#03081b')
-            for(let k=0;k<8;k++){
-              const r=8+(t*22+k*6)%38
-              orbit(r,t+k,t+k+3,'#2677959e',1)
-            }
-            bloom(0,16,40,h,.68);nova(0,16,9,l)
-            for(const d of [-1,1]){
-              seaPoly(c,'#082944',d*89,2,d*133,23,d*81,68,d*66,34)
-              linePath('#77efffb0',2,[0,-93,d*84,-45,d*124,6,d*177,13])
-              linePath('#95ffff',1,[d*45,-48,d*68,-39,d*78,-45])
-            }
-            for(let j=0;j<32;j++){
-              const a=j*tau/32
-              seaAt(c,66*Math.cos(a),17+60*Math.sin(a),a,1,()=>{
-                seaPoly(c,'#f6fffa',2,-6,2,6,-15-j%3*3,0)
-              })
-            }
-            for(const d of [-1,1]){
-              bloom(d*65,-39,22,l);nova(d*65,-39,9,'white')
-              for(let j=0;j<4;j++)linePath(h,2,[d*(82+j*12),-21,d*(94+j*13),1])
-            }
-          }else{
-            for(let j=0;j<22;j++){
-              const a=j*tau/22+t*.12
-              linePath(j%2?h:l,2,[54*Math.cos(a),54*Math.sin(a),118*Math.cos(a),118*Math.sin(a)])
-            }
-            seaOval(c,0,0,84,84,'#291324')
-            for(let k=0;k<3;k++)orbit(86+4*k,t+k*2,t+1.9+k*2,l,1.5)
-            for(let k=0;k<12;k++){
-              const a=k*tau/12+t*.3
-              const x=77*Math.cos(a),y=77*Math.sin(a)
-              bloom(x,y,25,h,.51);nova(x,y,k%3?4:9,l)
-            }
-            for(const d of [-1,1])seaAt(c,d*66,0,d*.63,1,()=>{
-              seaBox(c,-4,-89,8,210,'#bb763e');seaPoly(c,l,-18,-60,0,-132,18,-60,1,-75)
-              bloom(0,-103,26,h)
-            })
-            seaAt(c,0,0,0,1.48,()=>seaCaptain(c,t))
-          }
+        if(shark){
+          at(0,-123,0,1,()=>{
+            for(let i=0;i<5;i++)orbit(105+i*6,t*.6+i*2,t*.6+i*2+3.1,i%2?'#b6ffff80':'#08aaff88',1.4)
+          })
+          at(9*sin(t),-116+9*sin(t*1.65),-.09+.06*sin(t*1.4),1,()=>iceShark(t))
+        }else at(0,-128,0,1,()=>wreck(t))
+        oval(0,47,158,29,shark?'#003c6f99':'#480719aa')
+        at(0,47,0,1,()=>{
+          c.scale(1,.21)
+          for(let i=0;i<8;i++)orbit(175-i*10,t+i,t+i+5.4,i%2?h:l,2.4)
+          for(let i=0;i<24;i++)at(0,0,i*tau/24-t*.3,1,()=>poly(l,138,-3,i%6?151:190,0,138,3))
         })
       }
-      if(front)for(let k=0;k<5;k++){
-        c.beginPath();c.ellipse(0,47-k*4,120+k*14,22+k*3,0,.2+t*.25+k,2+t*.25+k)
+      for(let j=0;j<(remote?22:64);j++){
+        const a=t*.65+j*2.39
+        if(front!==(sin(a)>0))continue
+        const x=cos(a)*(147+j%7*7),y=55-(j*41+t*(25+j%7*4))%280
+        if(shark){
+          oval(x,y,1+j%4,1+j%4,'#a5efff65')
+          if(j%3===0)nova(x,y,3+2*sin(t*4+j),'white')
+        }else{
+          bloom(x,y,11,h,.7)
+          poly(l,x-1,y,x+3,y-8,x+1,y+2)
+        }
+      }
+      if(front)for(let k=0;k<4;k++){
+        c.beginPath();c.ellipse(0,44-k*3,114+k*17,22+k*3,0,.2+t*.55+k,1.9+t*.55+k)
         c.strokeStyle=k%2?l:h;c.lineWidth=2;c.stroke()
-      }
-      for(let j=0;j<(remote?16:56);j++){
-        const a=t*.95+j*2.39
-        if(front!==(Math.sin(a)>0))continue
-        const x=Math.cos(a)*(143+j%6*8),y=50-(j*41+t*42)%260
-        if(shark&&j%9===0)drawSeaFish(c,{type:'shark',size:32,seed:j},x,y,t,h)
-        else if(shark){seaOval(c,x,y,3,3,'#80eaff80');nova(x,y,2,l)}
-        else{bloom(x,y,16,h,.65);nova(x,y,4,l)}
-      }
-      if(!shark)for(const d of [-1,1])for(let i=0;i<18;i++){
-        const a=t+d+i*.14
-        if(front!==(Math.sin(a)>0))continue
-        c.beginPath();c.ellipse(d*(86+i*5),-179+i*12+sinWave(a),7,4,i%2?1.1:.25,0,tau)
-        c.lineWidth=2;c.strokeStyle=i%2?l:h;c.stroke()
       }
     }
   }
-  function sinWave(a){return 12*Math.sin(a)}
 })()
