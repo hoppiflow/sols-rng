@@ -13,7 +13,7 @@ const fishTable=[
   ['Royal Marlin',1.8,30,70,'#ffcb51'],['Rift Eel',.5,60,120,'#e08aff'],
   ['Void Leviathan',.1,100,250,'#ff72c3']
 ]
-const beachGoods=[[10,1,1500,3],[0,1,3,100],[8,1,5000,1],...runeIds.map(id=>[id,1,bottles[id].biome===-1?2500:500,Infinity])]
+const beachGoods=[[10,1,1500,1],[0,1,3,100],[8,1,5000,1],...runeIds.map(id=>[id,1,bottles[id].biome===-1?2500:500,Infinity])]
 const fp=n=>format(n)+' FP'
 function restoreFishing(data){
   const count=n=>Number.isSafeInteger(n)&&n>=0?n:0
@@ -25,8 +25,8 @@ function restoreFishing(data){
   fishingData.kraken=count(data?.kraken)
   fishingData.shopPeriod=count(data?.shopPeriod)
   fishingData.bought=beachGoods.map((_,i)=>count(data?.bought?.[i]))
-  // Old saves counted one purchase as a three-potion bundle.
-  if(!data?.individualHeavenly&&fishingData.bought[0])fishingData.bought[0]=3
+  // Earlier rotations allowed three Heavenly purchases.
+  fishingData.bought[0]=Math.min(fishingData.bought[0],beachGoods[0][3])
   fishingData.individualHeavenly=true
   fishingData.rod=Math.min(rodShop.length-1,count(data?.rod))
   fishingData.skills=Array.isArray(data?.skills)?[...new Set(data.skills.filter(x=>typeof x==='string'))]:[]
