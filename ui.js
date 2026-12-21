@@ -27,6 +27,10 @@ function restoreInventory(data){
   inventoryData.seen=Array.isArray(data.seen)?data.seen:AURAS.filter(a=>state.inventory[a.id]).map(a=>a.id)
   if(auraIndex.has(data.pending?.id))inventoryData.pending=data.pending
   restorePotions(data.effects)
+  const activeTranscendent=inventoryData.effects.find(e=>e.id===7)
+  inventoryData.transcendReadyAt=Number.isSafeInteger(data.transcendReadyAt)
+    ?data.transcendReadyAt
+    :state.rolls+Math.min(transcendCooldown,activeTranscendent?.left||0)
   inventoryData.potions=inventoryData.potions.map((_,i)=>Math.max(0,Number(data.potions?.[i])||0))
 }
 let noticeTimer
@@ -212,6 +216,8 @@ function useItems(i,count){
 }
 function usePotions(batch){
   if(!batch.length||batch.some(([i,n])=>!usablePotions.includes(i)||!Number.isSafeInteger(n)||n<1||n>inventoryData.potions[i]))return false
+  if(new Set(batch.map(([id])=>id)).size!==batch.length)return false
+  if(batch.some(([id,n])=>id===7&&(n!==1||transcendRemaining())))return false
   for(const [i,n] of batch){
     inventoryData.potions[i]-=n
     activatePotion(i,n)
@@ -242,7 +248,11 @@ function openPotionMix(){
     const [check,qty]=row.querySelectorAll('input')
     const name=bottles[i].name
     row.querySelector('span').textContent=name+' ×'+format(owned)
-    qty.max=owned
+    qty.max=i===7?1:owned
+    if(i===7){
+      row.id='mixTranscendent'
+      row.querySelector('span').dataset.name=row.querySelector('span').textContent
+    }
     qty.setAttribute('aria-label',name+' quantity')
     check.onchange=update
     qty.oninput=()=>{check.checked=true;update()}
@@ -269,7 +279,21 @@ function openPotionMix(){
   }
   update()
   togglePanel('mix')
+  refreshTranscendentControls()
   list.scrollTop=0
+}
+function refreshTranscendentControls(){
+  const left=transcendRemaining(),label=left?' · '+format(left)+' rolls left':''
+  const mix=byId('mixTranscendent')
+  if(mix&&byId('mix').classList.contains('open')){
+    const name=mix.querySelector('span')
+    name.textContent=name.dataset.name+label
+    for(const input of mix.querySelectorAll('input,button'))input.disabled=left>0
+  }
+  if(byId('transcendentWait')&&byId('bag').classList.contains('open')){
+    byId('transcendentWait').textContent=left?'Ready in '+format(left)+' rolls':'Ready'
+    byId('use').disabled=byId('quantity').disabled=left>0||!inventoryData.potions[7]
+  }
 }
 function renderBag(){
   const list=byId('bagList'),q=byId('bagQuery').value.toLowerCase()
@@ -319,10 +343,14 @@ function renderBag(){
   info.innerHTML='<b>'+item.type+'</b><p>'+item.info+'</p><p>Owned ×'+format(item.count)+'</p>'
   if(item.type==='Potion'||item.type==='Rune'){
     use.disabled=qty.disabled=!item.count
-    qty.max=item.count
+    qty.max=item.i===7?1:item.count
+    if(item.i===7){
+      info.insertAdjacentHTML('beforeend','<p id="transcendentWait"></p>')
+      refreshTranscendentControls()
+    }
     use.onclick=()=>{
       if(!qty.value||!qty.checkValidity()){
-        info.lastChild.textContent='Enter a whole number from 1 to '+item.count+'.'
+        info.lastChild.textContent='Enter a whole number from 1 to '+qty.max+'.'
         return
       }
       useItems(item.i,Number(qty.value))
