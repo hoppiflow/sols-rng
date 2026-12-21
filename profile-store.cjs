@@ -17,7 +17,7 @@ module.exports=function profileStore(rarity){
     }
   }
   const challenge=['memory','neferkhaf','crimson_moon','leviathan']
-  const challengePlus=['oppression','oblivion']
+  const challengePlus=['oppression','oblivion','hellborn','monarch']
   const allowed=[...challenge,...challengePlus]
   let cached,cloud=[],lastFetch=0,flight
   async function refreshCloud(){
