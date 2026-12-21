@@ -29,7 +29,7 @@ const ocean=(()=>{
     f.sea={boat:clamp(num(raw?.boat+1)-1,-1,7),rod:min(num(raw?.rod),20),
       redeemed:raw?.redeemed===true,book:Array.from({length:60},(_,i)=>num(raw?.book?.[i])),record:num(raw?.record)}
   }
-  let active=false,x=0,z=0,cam=0,clock=0,last=0,scale=1,W=1000,H=600,water=145,focus=400
+  let startedAuto=false,active=false,x=0,z=0,cam=0,clock=0,last=0,scale=1,W=1000,H=600,water=145,focus=400
   let fish=[],hook=null,loot=[],air=0,boss=null,notice='',until=0,panel='',target=null
   const down=new Set(),el=id=>document.getElementById(id)
   const say=(s,d=3)=>{notice=s;until=clock+d}
@@ -61,11 +61,15 @@ const ocean=(()=>{
     closeModals();openChat(false);active=true;area='cove';x=z=cam=0;last=0;fish=[];hook=boss=null
     loot=[];air=0;down.clear();target=null
     document.body.classList.add('atSea')
-    el('seaControls').hidden=false
+    setHud(el('seaControls'),'hidden',false)
+    startedAuto=!state.autoRoll&&!autoBtn.disabled&&!inventoryData.pending
+    if(startedAuto)autoBtn.click()
     say('Sail right to deeper water · Tap the shipwright on the left',5)
   }
   function leave(){
     if(air)settle()
+    if(startedAuto&&state.autoRoll)autoBtn.click()
+    startedAuto=false
     active=false;down.clear();hook=boss=null;fish=[];target=null
     document.body.classList.remove('atSea');el('seaControls').hidden=true
     el('destination').hidden=el('beachShopBtn').hidden=false
@@ -286,7 +290,11 @@ const ocean=(()=>{
     el('seaShop').innerHTML=icon('store')
     el('seaGear').innerHTML='<svg viewBox="0 0 24 24"><path d="M3 21L17 3L20 6V16a3 3 0 0 1-6 0v-2l2 2M4 20l5-6" /></svg>'
     el('seaBook').innerHTML='<svg viewBox="0 0 24 24"><path d="M6 12Q14 2 22 12Q14 22 6 12L2 16V8Z M16 11h1M13 6l-4-3v5"/></svg>'
-    el('seaPanel').onclose=()=>{panel='';down.clear();target=null;last=0}
+    el('seaPanel').onclose=e=>{
+      if(e.target.open)return
+      e.target.replaceChildren()
+      panel='';down.clear();target=null;last=0
+    }
     el('seaExit').onclick=leave
     el('seaHelp').onclick=()=>menu('help')
     el('seaPort').onclick=()=>{if(boss||air||hook)return;x=z=cam=0;fish=[]}
@@ -432,26 +440,32 @@ const ocean=(()=>{
       for(const l of loot)if(!l.hit)drawSeaFish(c,{...l,size:max(32,l.size)},l.ax,lootY(l),clock,'#ffbe4a')
     }
   }
+  let lastWidth,lastHeight
+  function setHud(node,key,value){
+    if(node[key]!==value)node[key]=value
+  }
   function frame(now){
     scale=min(canvas.height/540,canvas.width/520)
     W=canvas.width/scale;H=canvas.height/scale
     focus=W*.35;water=H*.31
+    if(panel&&last&&W===lastWidth&&H===lastHeight)return
+    lastWidth=W;lastHeight=H
     if(!panel)update(min(.055,max(0,(now-(last||now))/1000)))
     last=now
     c.save();c.scale(scale,scale);draw();c.restore()
     const d=max(0,floor(hook?.z??z))
-    el('seaZone').textContent=boss?'The Captain':bands[band(d)].name
-    el('seaMiles').textContent=boss?boss.hp+' / 6 HP':format(floor(x))+' m E'
-    el('seaDepth').textContent=boss?'Hull':'Depth '+d+' / '+floor(bottom(x))+' m'
-    el('seaLine').textContent=boss?boss.life+' / 5':'Line '+reach()+' m'
-    el('seaBalance').textContent='⬡ '+fp(f.points)
-    el('seaToast').textContent=air?'Tap airborne fish · ×2 FP · '+air.toFixed(1)+'s':clock<until?notice:hook?(hook.back?'Reeling':sub()?'Harpoon':'Descending')+' · '+hook.haul.length+' hooked':boss?'Dodge the red shots':''
-    el('seaCast').textContent=boss?'Fire':hook?(hook.back?'Reeling':'Reel'):sub()?'Harpoon':'Cast'
-    el('seaCast').disabled=!!air||!!hook?.back
-    el('seaShop').hidden=x>240||!!boss||!!hook||!!air
-    el('seaPort').disabled=!!boss||!!hook||!!air
-    el('seaGear').disabled=!!hook||!!boss||!!air
-    for(const dir of ['ArrowUp','ArrowDown'])document.querySelector('[data-dir="'+dir+'"]').hidden=!sub()
+    setHud(el('seaZone'),'textContent',boss?'The Captain':bands[band(d)].name)
+    setHud(el('seaMiles'),'textContent',boss?boss.hp+' / 6 HP':format(floor(x))+' m E')
+    setHud(el('seaDepth'),'textContent',boss?'Hull':'Depth '+d+' / '+floor(bottom(x))+' m')
+    setHud(el('seaLine'),'textContent',boss?boss.life+' / 5':'Line '+reach()+' m')
+    setHud(el('seaBalance'),'textContent','⬡ '+fp(f.points))
+    setHud(el('seaToast'),'textContent',air?'Tap airborne fish · ×2 FP · '+air.toFixed(1)+'s':clock<until?notice:hook?(hook.back?'Reeling':sub()?'Harpoon':'Descending')+' · '+hook.haul.length+' hooked':boss?'Dodge the red shots':'')
+    setHud(el('seaCast'),'textContent',boss?'Fire':hook?(hook.back?'Reeling':'Reel'):sub()?'Harpoon':'Cast')
+    setHud(el('seaCast'),'disabled',!!air||!!hook?.back)
+    setHud(el('seaShop'),'hidden',x>240||!!boss||!!hook||!!air)
+    setHud(el('seaPort'),'disabled',!!boss||!!hook||!!air)
+    setHud(el('seaGear'),'disabled',!!hook||!!boss||!!air)
+    for(const dir of ['ArrowUp','ArrowDown'])setHud(document.querySelector('[data-dir="'+dir+'"]'),'hidden',!sub())
   }
   return {get active(){return active},init,restore,frame,redeem,beach,board,menu}
 })()

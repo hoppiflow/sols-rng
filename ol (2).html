@@ -451,7 +451,7 @@
       if(result.chance>=100000000||challengeTier(result.id))postChat({global:result.id})
       updateHUD()
       if(!ocean.active&&!byId('dreamRoom')&&shouldPlayScene(result,fresh))beginCutscene(result)
-      else revealAura(result,false,skipped,deposited)
+      else if(!ocean.active)revealAura(result,false,skipped,deposited)
     }
     function grantAura(aura,addHist,wear=true,skip=false) {
       if(!skip){
@@ -471,7 +471,7 @@
     }
     function equipAura(aura) {
       state.currentAura = aura; saveGame(); renderWorkshop(); refreshBar();
-      if(!document.hidden)state.shockwaves.push({ x: player.x, y: player.y + 20, r: 10, color: aura.color, alpha: 1 });
+      if(!document.hidden&&!ocean.active)state.shockwaves.push({ x: player.x, y: player.y + 20, r: 10, color: aura.color, alpha: 1 });
       if (invModal.classList.contains('open')) renderInventory();
     }
 
@@ -896,7 +896,7 @@
           state.pendingRoll=0
           completeRollResult()
           if(cutscene)return
-        }else if(!background&&now>=state.previewTick){
+        }else if(!background&&!ocean.active&&now>=state.previewTick){
           const pool=rollPool()
           revealAura(pool[Math.floor(Math.random()*pool.length)],true)
           state.previewTick=now+55
