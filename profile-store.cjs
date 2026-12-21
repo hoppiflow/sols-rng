@@ -46,6 +46,12 @@ module.exports=function profileStore(rarity){
     rows.set(row.id,row)
     cached=null
   }
+  // Public leaderboard aliases for werty. Keep each underlying save and receipt separate.
+  const aliases=[
+    "71562ce462d11399ecb19b0c134e118875c019ec1e55372bbfbfce01ad357333",
+    "5b7f445de3a6909a5fdf001f61d7420fa11a940b029274c3bfb1830b01aef66b",
+    "8424a339e2bf4d0c0313bf9bfb10ba6277ba833d38743021232abd2c3ebdadce"
+]
   function leaders(){
     if(cached)return cached
     const list=Array.from(rows.values(),({id,name,seconds,best,rolls=0,caught=0,owned=[]})=>({id,name,seconds,best,rolls,caught,owned}))
@@ -53,6 +59,11 @@ module.exports=function profileStore(rarity){
     for(const row of cloud){
       const local=merged.get(row.id)
       merged.set(row.id,local&&local.rolls>=row.rolls?{...local,name:row.name,seconds:Math.max(local.seconds,row.seconds)}:row)
+    }
+    const copies=aliases.map(id=>merged.get(id)).filter(Boolean)
+    if(copies.length>1){
+      const [current]=copies.sort((a,b)=>b.rolls-a.rolls||b.seconds-a.seconds)
+      for(const row of copies)if(row!==current)merged.delete(row.id)
     }
     const top=score=>Array.from(merged.values()).sort((a,b)=>(score(b)||0)-(score(a)||0)||a.id.localeCompare(b.id))
     const owners=ids=>top(p=>p.owned.filter(id=>ids.includes(id)).length).filter(p=>p.owned.some(id=>ids.includes(id)))
