@@ -6,10 +6,10 @@ const ocean=(()=>{
   ]
   // Name, line depth (m), price (FP).
   const rods=[
-    ['Saltwind',160,2300],['Silver Current',300,15000],['Cobalt Pike',480,55000],
-    ['Stormglass',700,140000],['Tidal Engine',960,300000],['Phantom Line',1260,500000],
-    ['Abyss Loom',1590,800000],['Trench Reaper',1960,1100000],
-    ['Event Horizon',2350,1560000],['Hadal Sovereign',2760,2200000]
+    ['Saltwind',160,1150],['Silver Current',300,7500],['Cobalt Pike',480,27500],
+    ['Stormglass',700,70000],['Tidal Engine',960,150000],['Phantom Line',1260,250000],
+    ['Abyss Loom',1590,400000],['Trench Reaper',1960,550000],
+    ['Event Horizon',2350,780000],['Hadal Sovereign',2760,1100000]
   ]
   const bands=[
     ['Sunlit Shelf','#64ebda','Sprat|Mullet|Blue Tang|Bream|Needlefish|Puffer'],
@@ -152,10 +152,11 @@ const ocean=(()=>{
     boss={hp:6,life:5,shots:[],delay:1.9,cool:0,t:0,offset:0}
     say('Dodge with ▲ ▼ · Fire when aligned with the captain',4)
   }
-  function spawn(){
-    const px=x+(random()-.32)*W
-    const low=max(12,cam-water+10),high=min(bottom(px)-6,cam+H-water-12)
-    if(high<=low||px<0)return
+  function spawn(padX,padY){
+    const left=max(0,x-focus-padX),right=x+W-focus+padX
+    const px=left+random()*(right-left)
+    const low=max(12,cam-water+10-padY),high=min(bottom(px)-6,cam+H-water-12+padY)
+    if(high<=low)return
     const d=low+random()*(high-low),b=band(d),id=b*6+floor(random()*6)
     const p={x:px,z:d,id,size:10+b*2.1+random()*4,v:(random()<.5?1:-1)*(12+random()*28),seed:random()*tau}
     if(sub()&&z>=2520&&b===9&&random()<1/100000&&!fish.some(a=>a.type==='shark')){
@@ -263,10 +264,23 @@ const ocean=(()=>{
       p.x+=dt*p.v
       if(p.type==='pirate'&&Math.hypot(p.x-x,p.z-z)<108){fight();return}
     }
-    fish=fish.filter(p=>!p.gone&&p.x>x-focus-100&&p.x<x+W-focus+100&&p.z>=cam-water-55&&p.z<cam+H-water+45)
-    if(fish.length<min(55,ceilCount()))spawn()
+    // Keep a school just outside the view without counting it against visible fish.
+    const padX=W*.22,padY=H*.18
+    const goal=min(88,42+floor(W/50))
+    let visible=0
+    fish=fish.filter(p=>{
+      if(p.gone)return false
+      const u=p.x-x+focus,v=p.z+water-cam
+      if(u>=0&&u<W&&v>=0&&v<H)visible++
+      return u>=-padX&&u<W+padX&&v>=-padY&&v<H+padY
+    })
+    const count=min(4,goal*2-fish.length)
+    for(let i=0;i<count;i++){
+      if(visible+i<goal)spawn(0,0)
+      else if(fish.length<goal*1.5)spawn(padX,padY)
+      else break
+    }
   }
-  function ceilCount(){return 26+floor(W/80)}
   let cursor=null
   function sweep(u,v){
     if(!active||panel)return
@@ -426,6 +440,7 @@ const ocean=(()=>{
     for(const p of fish){
       if(p.type)continue
       const u=p.x-x+focus,v=p.z+sy
+      if(u<-70||u>W+70||v<-70||v>H+70)continue
       drawSeaFish(c,p,u,v,clock,bands[band(p.z)].color)
     }
     const submarine=sub()
