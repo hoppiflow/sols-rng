@@ -2,7 +2,7 @@
 const bottles=goods.slice()
 function potion(id,name,odds,color,seconds,luck=0,speed=0,group=name,extra={}){
   // Keep the displayed denominator and the drop table in sync.
-  odds=Math.round(odds/1.2)
+  odds=extra.fixedOdds?odds:Math.round(odds/1.2)
   const info=[]
   if(luck)info.push((luck>0?'+':'')+luck+'% luck')
   if(speed)info.push((speed>0?'+':'')+speed+'% speed')
@@ -22,7 +22,13 @@ potion(1,'Speed Potion',65,'#78ddff',60,0,10,'speed')
 special(4,'Oblivion Potion',150000,'#bc8aff',600000,' Overrides other luck. MEMORY 1/100 · OBLIVION 1/2,000.')
 potion(5,'Stardust',3200,'#fff484',600,100)
 potion(6,'Sands of Time',2750,'#79daff',300,0,50)
-warp(7,'Transcendent Potion',250000,20000,'#ffec96')
+const transcendCooldown=20000
+potion(7,'Transcendent Potion',300000,'#ffec96',0,0,0,'warp',{
+  fixedOdds:true,rolls:20000,desc:'No roll cooldown for 20,000 rolls. Use once every 20,000 rolls.'
+})
+function transcendRemaining(){
+  return Math.max(0,(inventoryData.transcendReadyAt||0)-state.rolls)
+}
 special(8,'Godlike Potion',90000,'#24edff',400000)
 potion(9,'Godly Potion (Zeus)',15000,'#ffb745',14400,200,30,'godly')
 special(10,'Heavenly Potion',24000,'#ffa6df',150000)
@@ -114,6 +120,10 @@ function restorePotions(saved){
   prioritizeEffects()
 }
 function activatePotion(id,count){
+  if(id===7){
+    if(count!==1||transcendRemaining())return false
+    inventoryData.transcendReadyAt=state.rolls+transcendCooldown
+  }
   tickPotions()
   const p=bottles[id],list=inventoryData.effects
   const left=count*(p.seconds*1000||p.rolls||1)
