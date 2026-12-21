@@ -33,7 +33,7 @@ const ocean=(()=>{
   const restore=raw=>{
     const num=v=>Number.isSafeInteger(v)&&v>=0?v:0
     f.sea={boat:clamp(num(raw?.boat+1)-1,-1,7),rodVersion:2,rod:raw?.rodVersion===2?min(num(raw.rod),rods.length):0,
-      redeemed:raw?.redeemed===true,book:Array.from({length:60},(_,i)=>num(raw?.book?.[i])),record:num(raw?.record)}
+      redeemed:raw?.redeemed===true,book:Array.from({length:60},(_,i)=>num(raw?.book?.[i])),record:num(raw?.record),furthest:num(raw?.furthest)}
   }
   let startedAuto=false,active=false,x=0,z=0,cam=0,clock=0,last=0,scale=1,W=1000,H=600,water=145,focus=400
   let fish=[],hook=null,loot=[],air=0,boss=null,notice='',until=0,panel='',target=null
@@ -76,6 +76,7 @@ const ocean=(()=>{
     if(air)settle()
     if(startedAuto&&state.autoRoll)autoBtn.click()
     startedAuto=false
+    saveGame()
     cursor=null;active=false;down.clear();hook=boss=null;fish=[];target=null
     document.body.classList.remove('atSea');el('seaControls').hidden=true
     el('destination').hidden=el('beachShopBtn').hidden=false
@@ -162,9 +163,11 @@ const ocean=(()=>{
     const p={x:px,z:d,id,size:10+b*2.1+random()*4,v:(random()<.5?1:-1)*(12+random()*28),seed:random()*tau}
     if(sub()&&z>=2520&&b===9&&random()<1/100000&&!fish.some(a=>a.type==='shark')){
       Object.assign(p,{type:'shark',x:x+min(230,W*.47),z:max(z,2520),size:78,v:0})
+      oceanAlert(true)
       say('Megalodon sighted · Tag it with your bow hook!',8)
     }else if(sub()&&random()<1/250000&&!fish.some(a=>a.type==='pirate')){
       Object.assign(p,{type:'pirate',x:x+min(240,W*.46),z,size:52,v:-12})
+      oceanAlert(false)
       say('Pirate sighted · Sail closer to challenge him',8)
     }
     fish.push(p)
@@ -257,6 +260,12 @@ const ocean=(()=>{
     if(hook)updateLine(dt,dx,dy)
     else{
       x=max(0,x+dx*dt*fleet[S().boat][2])
+      if(x>S().furthest){
+        const old=S().furthest
+        S().furthest=floor(x)
+        if(old<1e6&&x>=1e6){checkAwards();say('Beyond the Sea · 1,000,000 m',6)}
+        if(floor(old/10000)!==floor(x/10000))saveGame()
+      }
       z=sub()?clamp(z+dy*dt*240,0,cap()):0
     }
     const follow=hook&&!sub()?hook.z:z

@@ -18,12 +18,28 @@ function tickWhirlpools(){
 }
 let seaAudio
 function enableSeaAudio(){
-  if(!window.AudioContext||(!prefs.krakenSound&&!prefs.leviathanSound))return
+  if(!window.AudioContext||(!prefs.krakenSound&&!prefs.leviathanSound&&!prefs.megaSound&&!prefs.captainSound))return
   seaAudio??=new AudioContext()
   if(seaAudio.state==='suspended')seaAudio.resume().catch(()=>{})
 }
 window.addEventListener('pointerdown',enableSeaAudio)
 window.addEventListener('keydown',enableSeaAudio)
+function oceanAlert(shark){
+  if(!seaAudio||!(shark?prefs.megaSound:prefs.captainSound))return
+  const notes=shark?[164,123,82]:[392,587,784,1175]
+  notes.forEach((hz,i)=>{
+    const start=seaAudio.currentTime+i*(shark?.3:.17)
+    const osc=seaAudio.createOscillator(),gain=seaAudio.createGain()
+    osc.type=shark?'triangle':'sine'
+    osc.frequency.setValueAtTime(hz,start)
+    osc.frequency.exponentialRampToValueAtTime(hz*(shark?.42:1.002),start+.8)
+    gain.gain.setValueAtTime(0,start)
+    gain.gain.linearRampToValueAtTime(shark?.22:.12,start+.015)
+    gain.gain.exponentialRampToValueAtTime(.0001,start+1)
+    osc.connect(gain).connect(seaAudio.destination)
+    osc.start(start);osc.stop(start+1.05)
+  })
+}
 function whirlpoolSound(kraken){
   if(!seaAudio||!(kraken?prefs.krakenSound:prefs.leviathanSound))return
   const notes=kraken?[196,147,98]:[330,494,659,988,1318]

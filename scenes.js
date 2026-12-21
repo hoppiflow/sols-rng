@@ -63,7 +63,7 @@ function sceneCaption(style,a,remote,name,y,scale){
 function drawSceneAvatar(id,style,t,actor,equipment,size){
   const suit=actor===player?wardrobe.worn:actor.outfit
   const seated=['sovereign','hellborn','monarch'].includes(id), side=id==='ruins'||id==='gargantua'
-  const pale=['memory','symphony','luminosity','starscourge_radiant','chromatic_genesis','ruins'].includes(id)
+  const pale=['gasharpoon','memory','symphony','luminosity','starscourge_radiant','chromatic_genesis','ruins'].includes(id)
   const coat=pale?'#dce4f9':'#17172a',shadow=pale?'#7381ae':'#080914'
   const accent=style.color
   const drift=Math.sin(t*2.35)
@@ -99,6 +99,13 @@ function drawSceneAvatar(id,style,t,actor,equipment,size){
   wearPart(ctx,1,suit?.[1],0,-16,.94,.88)
   for(const d of [-1,1]){
     ctx.save();ctx.translate(18*d,-15)
+    if(id==='gasharpoon'&&d===1){
+      block(-6,-4,17,14,'#5e7299','#242a45')
+      ctx.translate(9,0)
+      drawGashArm(t,walk)
+      ctx.restore()
+      continue
+    }
     const raised=id==='atlas'?2.8:id==='archangel'&&d===-1?1.12:['luminosity','pixelation'].includes(id)?1.3:seated ? .44 : side ? .89 : .32
     ctx.rotate(-d*(raised+.12*drift)+walk*.24)
     block(-5,0,11,25,coat,shadow)
@@ -108,7 +115,11 @@ function drawSceneAvatar(id,style,t,actor,equipment,size){
     drawGlove(0,24,equipment[d<0?'right':'left'])
     ctx.restore()
   }
-  block(-12,-38,24,21,'#efdad5','#b39599')
+  block(-12,-38,24,21,id==='gasharpoon'?'#dceaff':'#efdad5','#b39599')
+  if(id==='gasharpoon'){
+    for(let i=0;i<6;i++)linePath('#273645',1.3,[-5,-28,-8+i,-26+i*2])
+    bloom(5,-27,11,accent,.88)
+  }
   ctx.fillStyle='#171329'
   ctx.fillRect(-7,-28,3,4);ctx.fillRect(4,-28,3,4)
   for(let i=0;i<9;i++){
@@ -324,6 +335,48 @@ for(const id of ['oblivion','memory','neferkhaf','crimson_moon']){
     }
   }
   register('hellborn','H E L L B O R N','bold 23px Georgia','#ffd281','#ff370d',-269,throne(true))
+  register('dreammetric','D R E A M M E T R I C','bold 17px Georgia','#ffedff','#e031ff',-66,(t,remote,front,hue)=>{
+    const pulse=.5+.5*sin(t*3),y=-166+6*sin(1.7*t)
+    if(!front){
+      bloom(0,y,175,hue,.7)
+      for(let j=0;j<7;j++){
+        const x=sin(j*3.43+t*.24)*44
+        poly('#ff69ff25',null,x-2,45,x-13,y,x+8,y,x+4,45)
+        linePath('#ffabff88',1,[x,y,x*.66,44])
+      }
+      at(0,y,0,1,1,()=>{
+        c.globalCompositeOperation='lighter'
+        for(let l=0;l<3;l++){
+          const r=[78+6*pulse,54,30][l]
+          at(0,0,l===0?.08*sin(t*1.6):t*(l===1?.44:-.7),1,1,()=>{
+            for(let k=0;k<5;k++)at(0,0,k*tau/5,1,1,()=>{
+              const x=r*.27,b=-r*.37
+              poly('#940ed449',null,0,-r,-x,b,0,0)
+              poly('#ff97f13a',null,0,-r,x,b,0,0)
+              linePath('#af11e875',9,[0,-r,-x,b,0,0,x,b,0,-r])
+              linePath('#ffbaff',1.8,[-x,b,0,-r,x,b])
+              linePath('#eb5bff99',1,[0,0,0,-r])
+              bloom(0,-r,r*.42,hue,.95)
+              if(!l)flare(0,-r,5,'#ffbafa')
+            })
+          })
+        }
+        at(0,0,0,1,.04,()=>bloom(0,0,177,'#ef75ff',.85))
+        flare(0,0,14+pulse*5,'#ffd9ff')
+        if(!remote)haze(0,0,212,190,t*.3,hue,.45)
+      })
+    }
+    for(let i=0;i<3;i++){
+      const a=i*tau/3+t*.84
+      if(front!==(sin(a)>0))continue
+      const x=cos(a)*135,v=-119+sin(a)*27+12*cos(3*t+i)
+      bloom(x,v,48,hue,.78)
+      at(x,v,a,1,1,()=>{
+        for(let j=0;j<4;j++)at(0,0,j*tau/4,1,1,()=>poly('#ffa6ff80','#fff2ff',0,-21,-5,-5,0,3,5,-5))
+        flare(0,0,9,'#ff85ff')
+      })
+    }
+  })
   register('monarch','M O N A R C H','bold 24px Georgia','#f3d9ff','#8732ff',-270,throne(false))
 
   register('pixelation','▣ PIXELATION ▣','bold 23px Silkscreen','#83fffb','#36e4ff',-71,(t,remote,front)=>{

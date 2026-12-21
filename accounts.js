@@ -128,7 +128,7 @@ function initAccounts(){
       return request('save',{version:remote.version,snapshot:payload})
     }).then(data=>{
       if(JSON.parse(localStorage.getItem('orbit.cloud'))?.prefix!==cloudState.prefix)throw Error('Account changed.')
-      if(data.canInspect)initInventoryViewer(panel,request)
+      if(data.canInspect){byId('inspectBtn').hidden=false;byId('mailInbox').hidden=false}
       cloudState.version=data.version
       localStorage.setItem('orbit.cloud',JSON.stringify(cloudState))
       if(localStorage.getItem(marker)===payload.writeId)localStorage.removeItem(marker)
@@ -174,7 +174,9 @@ function initAccounts(){
   window.addEventListener('storage',e=>{
     if(e.key==='orbit.cloud'&&JSON.parse(e.newValue)?.prefix!==cloudState?.prefix)location.reload()
   })
+  initMailbox(request,panel)
   if(!cloudState){
+    window.viewPlayerInventory=()=>panel.showModal()
     mode.onchange()
     if(sessionStorage.getItem('orbit.sessionEnded')){
       sessionStorage.removeItem('orbit.sessionEnded')
@@ -184,6 +186,7 @@ function initAccounts(){
     }
     return
   }
+  initInventoryViewer(panel,request)
   watch=new EventSource('/account')
   watch.addEventListener('revoked',endSession)
   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
@@ -226,6 +229,7 @@ function initAccounts(){
 function initInventoryViewer(panel,request){
   if(byId('inspectBtn'))return
   const open=document.createElement('button')
+  open.hidden=true
   open.id='inspectBtn'
   open.textContent='Player inventories'
   panel.insertBefore(open,byId('cloudSave'))
@@ -291,7 +295,7 @@ function initInventoryViewer(panel,request){
     }catch(e){
       if(seq!==sequence)return
       body.replaceChildren()
-      status.textContent=e.status===404?'No cloud account found. Check the nickname.':e.status===400?'Enter a valid nickname.':e.status===403||e.status===401?'Access denied.':'Cloud unavailable. Retrying…'
+      status.textContent=e.status===404?'No cloud account found. Check the nickname.':e.status===400?'Enter a valid nickname.':e.status===403||e.status===401?'This account cannot view other inventories.':'Cloud unavailable. Retrying…'
       if(e.status<500)selected=''
     }finally{if(seq===sequence)loading=false}
   }
@@ -305,6 +309,13 @@ function initInventoryViewer(panel,request){
     clearInterval(timer);sequence++;loading=false;selected='';input.value=''
     body.replaceChildren();status.textContent='Enter an account name.'
   }
+  window.viewPlayerInventory=name=>{
+    if(!view.open)view.showModal()
+    clearInterval(timer)
+    timer=setInterval(check,15000)
+    input.value=name
+    if(name)view.querySelector('form').requestSubmit()
+  }
   open.onclick=async()=>{
     view.showModal()
     timer=setInterval(check,15000)
@@ -314,4 +325,69 @@ function initInventoryViewer(panel,request){
       byId('viewerNames').replaceChildren(...names.map(name=>new Option(name,name)))
     }catch{} // Exact nickname lookup works without the leaderboard.
   }
+}
+
+function initMailbox(request,account){
+  const button=document.createElement('button')
+  button.title='Suggestions & complaints'
+  button.setAttribute('aria-label',button.title)
+  button.id='mailButton'
+  button.innerHTML='<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M3 6l9 7 9-7"/></svg>'
+  byId('updateBtn').after(button)
+  const box=document.createElement('dialog')
+  box.id='mailBox'
+  box.innerHTML=`<style>
+  #mailBox{margin:auto;padding:16px;width:min(460px,95vw);max-height:90dvh;color:white;background:#091423;border:1px solid #86ceff;font:14px Goldman}
+  #mailBox::backdrop{background:#010719bf}
+  #mailBox :is(textarea,button,select){border:1px solid #6598bb;background:#12273d;color:white;padding:10px;font:inherit;margin:5px 0}
+  #mailBox textarea{display:block;width:100%;height:130px;resize:vertical;user-select:text;font-size:16px}
+  #mailBox header{display:flex;align-items:center;justify-content:space-between}
+  #mailBox p{color:#91dfff;line-height:1.55;margin:6px 0}
+  #mailBox article{border-top:1px solid #42648a;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 0;user-select:text}
+  </style>
+  <header><b>Suggestions &amp; complaints</b><button aria-label="Close">✕</button></header>
+  <form><select aria-label="Category"><option value="suggestion">Suggestion</option><option value="complaint">Complaint</option></select>
+  <textarea placeholder="Describe an idea or issue. Never include your password or recovery code." maxlength="1000" required></textarea>
+  <small>Your nickname and message will be sent to the game owner.</small><br><button>Send</button></form>
+  <button id="mailInbox" hidden>Inbox</button><p role="status"></p><section></section><button hidden id="mailMore">Older messages</button>`
+  document.body.append(box)
+  const form=box.querySelector('form'),area=form.querySelector('textarea'),status=box.querySelector('p'),list=box.querySelector('section')
+  const inbox=byId('mailInbox'),more=byId('mailMore')
+  box.onkeydown=e=>e.stopPropagation()
+  box.querySelector('header button').onclick=()=>box.close()
+  button.onclick=()=>{
+    if(!cloudState){account.showModal();return}
+    box.showModal()
+  }
+  form.onsubmit=async e=>{
+    e.preventDefault()
+    if(!area.value.trim())return
+    const submit=form.querySelector('button')
+    submit.disabled=true
+    try{
+      await request('feedback',{kind:form.querySelector('select').value,message:area.value})
+      area.value='';status.textContent='Sent. Thank you!'
+    }catch(err){status.textContent=err.status===429?'Please wait 30 seconds between messages.':'Could not send. Please retry.'}
+    finally{submit.disabled=false}
+  }
+  let cursor
+  async function load(older){
+    inbox.disabled=more.disabled=true
+    try{
+      const data=await request('inbox',{cursor:older?cursor:null})
+      if(!box.open)return
+      if(!older)list.replaceChildren()
+      for(const item of data.letters){
+        const row=document.createElement('article'),label=document.createElement('p')
+        label.textContent=item.kind+' · '+item.sender+' · '+new Date(item.created_at).toLocaleString()
+        row.append(label,item.message);list.append(row);cursor=item.id
+      }
+      more.hidden=data.letters.length<25
+      status.textContent=list.childElementCount?'Inbox':'No messages yet.'
+    }catch{status.textContent='Could not open inbox.'}
+    finally{inbox.disabled=more.disabled=false}
+  }
+  inbox.onclick=()=>load(false)
+  more.onclick=()=>load(true)
+  box.onclose=()=>{list.replaceChildren();more.hidden=true;status.textContent=''}
 }

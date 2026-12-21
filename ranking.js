@@ -3,6 +3,12 @@ const rankTitles=['Playtime','Best Aura','Rolls','Fish Caught','Challenge','Chal
 const rankColors=['#78e9ff','#ffdb81','#bc9aff','#85ffcb','#ffb573','#ff7397']
 let rankData,rankTab=0,rankLoading=false,rankOffline=false
 const updates=[{
+  title:'Dreammetric · Beyond the Sea',
+  changes:['Dreammetric · Challenge+ · 1 in 320,000,000 in Dreamspace only. Runes do not apply.',
+  'Reach 1,000,000 m east of port for Beyond the Sea. Two new titles and achievement rewards.',
+  'Gasharpoon now transforms your arm. Megalodon and the Captain have separate sound alerts.',
+  'Select players on leaderboards to view cloud inventories. Send suggestions and reports from the envelope menu.']
+},{
   title:'Open Seas · Deepwater Rods',
   changes:['Hover over airborne fish or swipe across them for double FP.',
     'Ocean rods now have 10 levels. Previous ocean rods have been reset. Owners receive 10 random Heavenly, Oblivion or Godlike Potions once.']
@@ -117,7 +123,7 @@ const updates=[{
 function rankValue(row,i,short=false){
   if(i>=4){
     const names=(row.owned||[]).filter(id=>challengeTier(id)===rankTitles[i]).map(id=>auraIndex.get(id)?.name||id)
-    return names.length+'/3 · '+names.join(', ')
+    return names.length+'/'+AURAS.filter(a=>challengeTier(a.id)===rankTitles[i]).length+' · '+names.join(', ')
   }
   if(i===3)return (row.caught||0).toLocaleString('en-US')
   if(i===2)return (row.rolls||0).toLocaleString('en-US')
@@ -152,9 +158,13 @@ function renderRankings(){
       cell.textContent=text
       line.append(cell)
     }
+    line.tabIndex=0;line.setAttribute('role','button')
+    line.title='View inventory · '+row.name
+    line.onclick=()=>window.viewPlayerInventory?.(row.name)
+    line.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();line.click()}}
     list.append(line)
   })
-  byId('rankStatus').textContent=rankOffline?'Offline · Showing available records':rankLoading?'Refreshing…':rows.length?'All rooms · '+rows.length+' players':'No entries yet'
+  byId('rankStatus').textContent=rankOffline?'Offline · Showing available records':rankLoading?'Refreshing…':rows.length?'Select a player to view inventory · '+rows.length+' players':'No entries yet'
 }
 async function refreshRankings(){
   if(rankLoading)return

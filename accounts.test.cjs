@@ -12,7 +12,13 @@ async function memory(filter,change,insert){
   if(row)return structuredClone(Object.assign(row,change))
 }
 const ownerIdentity=randomBytes(32).toString('hex')
-const handle=require('./accounts.cjs')(memory,require('node:crypto').createHash('sha256').update(ownerIdentity).digest('hex'))
+const messages=[]
+const handle=require('./accounts.cjs')(memory,require('node:crypto').createHash('sha256').update(ownerIdentity).digest('hex'),async(method,args)=>{
+  assert.equal(method,'orbit_feedback')
+  if(args.kind_arg==='inbox')return {letters:messages}
+  messages.push(args.message_arg)
+  return {sent:true}
+})
 const name='Test'+randomBytes(5).toString('hex')
 const password=randomBytes(16).toString('hex')
 const snapshot={identity:randomBytes(32).toString('hex'),game:{rolls:25000,inventory:{memory:1},gear:{base:41},wallet:{gold:700},inventoryData:{freeOblivion:true},fishing:{points:23},wardrobe:{owned:['010']}}}
@@ -49,10 +55,19 @@ async function test(){
   await a('save',{version:first.version,snapshot},409)
   const owner=device(),other=device()
   await owner('inspect',{name},401)
-  await a('inspect',{name:'Hoppi'},403)
+  await a('inbox',{},403)
+  await a('feedback',{kind:'inbox',message:'test'},400)
+  const blocked=device()
+  await blocked('register',{name:'Mydgjy',snapshot})
+  await blocked('inspect',{name},403)
+  await blocked('inspect',{name:'Mydgjy'})
+  assert.equal((await a('inspect',{name:'Mydgjy'})).name,'Mydgjy')
   const ownerSave={...snapshot,identity:ownerIdentity}
   await owner('register',{name:'Hoppi',snapshot:ownerSave})
   assert.equal((await owner('save',{version:1,snapshot:ownerSave})).canInspect,true)
+  await a('feedback',{kind:'suggestion',message:'  New biome  '})
+  await blocked('feedback',{kind:'complaint',message:'Check roll count'})
+  assert.deepEqual((await owner('inbox')).letters,['New biome','Check roll count'])
   const before=structuredClone(rows)
   const view=await owner('inspect',{name})
   assert.deepEqual(rows,before)

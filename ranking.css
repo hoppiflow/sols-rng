@@ -26,3 +26,6 @@
   #rankList li{grid-template-columns:2.4em 1fr 1.35fr;font-size:12px}
   #rankProfile{font-size:12px}
 }
+
+#rankList [role=button]{cursor:pointer}
+#rankList [role=button]:is(:focus-visible,:hover){outline:1px solid var(--tone);outline-offset:-1px;background:#22446688}

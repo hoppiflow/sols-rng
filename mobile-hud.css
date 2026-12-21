@@ -91,3 +91,5 @@
   #autoBtn,#rollBtn{width:105px}
   #stats{font-size:10px}
 }
+
+@media (max-width:520px){#system button{width:clamp(28px,8.7vw,41px);padding:6px}#board{width:calc(100vw - 6 * clamp(28px,8.7vw,41px) - 66px)}}

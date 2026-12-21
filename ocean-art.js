@@ -123,7 +123,7 @@ function drawSeaFish(c,p,x,y,t,hue){
 ;(()=>{
   const style=(title,color,glow)=>({title,color,glow,font:'bold 24px Georgia',line:true,y:-261})
   sceneStyles.megalodon=style('M E G A L O D O N','#8affff','#009cff')
-  sceneStyles.gasharpoon={title:'Gasharpoon',font:'italic 27px Georgia',color:'#82afff',glow:'#82afff',y:-158}
+  sceneStyles.gasharpoon={title:'Gasharpoon',font:'italic 27px Georgia',color:'#82afff',glow:'#82afff',y:-133}
   featuredIds.push('megalodon','gasharpoon')
   const c=ctx,{sin,cos}=Math
   const poly=(...p)=>seaPoly(c,...p),oval=(...p)=>seaOval(c,...p)
@@ -234,8 +234,9 @@ function drawSeaFish(c,p,x,y,t,hue){
     foam.set(color,img)
     return img
   }
-  function relic(t,color,pulse){
-    at(42+sin(t)*4,-29+4*sin(2*t),-.28+.045*sin(t*1.6),1,()=>{
+  window.drawGashArm=(t,walk)=>{
+    const color=lights[Math.floor(t/13)%3],pulse=.5+.5*sin(3*t)
+    at(1,1,-.21+.07*sin(t*1.6)+walk*.19,.98,()=>{
       const metal='#39435e',edge='#bfdaee'
       poly('#091429',-14,-49,12,-51,20,20,3,68,-13,36)
       poly(metal,0,8,20,19,3,68)
@@ -275,7 +276,7 @@ function drawSeaFish(c,p,x,y,t,hue){
     sceneStyles.gasharpoon.color=['#deefff','#dbffea','#f4e3ff'][phase]
     if(!front){
       bloom(0,-28,160,color,.47)
-      relic(t,color,pulse)
+      bloom(0,32,55,color,.65)
     }
     c.globalCompositeOperation='lighter'
     const cloud=mist(color)

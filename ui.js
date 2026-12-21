@@ -51,7 +51,7 @@ function auraFont(a){
 }
 function challengeTier(id){
   if(['memory','neferkhaf','crimson_moon','leviathan'].includes(id))return 'Challenge'
-  if(['oppression','oblivion','hellborn','monarch','megalodon','gasharpoon'].includes(id))return 'Challenge+'
+  if(['oppression','oblivion','hellborn','monarch','megalodon','gasharpoon','dreammetric'].includes(id))return 'Challenge+'
   return ''
 }
 function awardLeviathan(){

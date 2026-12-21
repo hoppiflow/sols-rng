@@ -3,12 +3,15 @@ const derive=require('node:util').promisify(scrypt)
 const random=()=>randomBytes(32).toString('hex')
 const digest=s=>createHash('sha256').update(s).digest('hex')
 const same=(a,b)=>a.length===b.length&&timingSafeEqual(Buffer.from(a),Buffer.from(b))
-async function db(filters,patch,insert){
+function db(filters,patch,insert){
+  return rpc('orbit_store',{filters,patch:patch??null,adding:!!insert})
+}
+async function rpc(method,args){
   const {SUPABASE_URL:url,SUPABASE_PUBLISHABLE_KEY:key,ORBIT_SERVER_KEY:proof}=process.env
   if(!url||!key||!proof)throw Error('Not configured')
   const headers={apikey:key,'Content-Type':'application/json'}
-  const body=JSON.stringify({proof,filters,patch:patch??null,adding:!!insert})
-  const r=await fetch(url+'/rest/v1/rpc/orbit_store',{method:'POST',headers,body,signal:AbortSignal.timeout(12000)})
+  const body=JSON.stringify({proof,...args})
+  const r=await fetch(url+'/rest/v1/rpc/'+method,{method:'POST',headers,body,signal:AbortSignal.timeout(12000)})
   if(!r.ok)throw Error('Database unavailable')
   return r.json()
 }
@@ -27,7 +30,7 @@ function inventoryView(row){
     clothes:Array.isArray(g.wardrobe?.owned)?g.wardrobe.owned.filter(k=>typeof k==='string'&&/^[0-3][1-9]\d?$/.test(k)):[]
   }
 }
-module.exports=function accounts(store=db,viewerId=ownerId){
+module.exports=function accounts(store=db,viewerId=ownerId,mail=rpc){
   const watchers=new Map()
   function revoke(login){
     const peers=watchers.get(login)
@@ -74,14 +77,23 @@ module.exports=function accounts(store=db,viewerId=ownerId){
     const valid=()=>Number.isSafeInteger(snapshot?.game?.rolls)&&snapshot.game.rolls>=0&&snapshot.game.inventory&&snapshot.game.inventoryData&&snapshot.game.gear&&snapshot.game.wallet&&/^[a-f0-9]{64}$/.test(snapshot.identity)
     let counted=false
     try{
-      if(['save','logout','resume','inspect'].includes(action)){
+      if(['save','logout','resume','inspect','feedback','inbox'].includes(action)){
         if(!session)return send(401)
         const filter={session:digest(session)}
         const row=await store(filter)
         if(!row||row.expires<Date.now())return send(401)
         const canInspect=row.login==='hoppi'&&digest(row.snapshot.identity)===viewerId
+        if(action==='feedback'||action==='inbox'){
+          const inbox=action==='inbox'
+          if(inbox&&!canInspect)return send(403)
+          const message=typeof data.message==='string'?data.message.trim():''
+          if(!inbox&&(!['suggestion','complaint'].includes(data.kind)||!message||message.length>1000))return send(400)
+          const result=await mail('orbit_feedback',{session_hash:filter.session,kind_arg:inbox?'inbox':data.kind,
+            message_arg:inbox?null:message,cursor_id:Number.isSafeInteger(data.cursor)?data.cursor:null})
+          return result.wait?send(429):send(200,result)
+        }
         if(action==='inspect'){
-          if(!canInspect)return send(403)
+          if(row.login==='mydgjy'&&(typeof name!=='string'||name.toLowerCase()!==row.login))return send(403)
           if(typeof name!=='string'||!/^[-_\p{L}\p{N}]{3,16}$/u.test(name))return send(400)
           const target=await store({login:name.normalize('NFC').toLowerCase()})
           return target?send(200,inventoryView(target)):send(404)

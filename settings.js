@@ -1,4 +1,4 @@
-const prefs={krakenSound:true,leviathanSound:true,autoEquip:true,equipLimit:1,skipLow:true,sceneLimit:1000,buffs:true,warnFull:true,playNew:true,skipAll:false,filter:{}}
+const prefs={megaSound:true,captainSound:true,krakenSound:true,leviathanSound:true,autoEquip:true,equipLimit:1,skipLow:true,sceneLimit:1000,buffs:true,warnFull:true,playNew:true,skipAll:false,filter:{}}
 function shouldPlayScene(a,fresh){
   if(prefs.skipAll||prefs.filter[a.id]==='Skip')return false
   if(fresh&&prefs.playNew)return true

@@ -18,6 +18,7 @@ badge('challenge','Rise to the Challenge','Find a Challenge aura',['Challenger',
 badge('plus','Beyond the Challenge','Find a Challenge+ aura',['Ascendant','✵','#ff647a'])
 badge('metglitch','System Error','Encounter Glitched for the first time',['Data Ghost','▥','#54ffe2'])
 badge('metdream','Lucid Dream','Encounter Dreamspace for the first time',['Dreamweaver','☽','#efb2ff'])
+milestones('distance',[1000000],['Beyond the Sea'],[['Beyond the Sea','⚓','#79ffff']],'m east of port')
 badge('double','Back to Back','Roll two 100M+ auras in a row')
 milestones('total',[10,20,30,40],['First Decade','Collector','Hall of Fame','Perfect Record'],
  [,,['Paragon','❖','#74ffd2'],['Completionist','✪','#ffe687']],'achievements')
@@ -28,6 +29,7 @@ for(const [id,title,icon,color] of [
  ['leviathan','Abyssal Lord','♆','#52fff1'],['oblivion','Voidwalker','◈','#af7dff'],
  ['hellborn','Infernal Heir','♨','#ff7841'],['monarch','Crown of Ruin','♕','#db88ff'],
  ['megalodon','Abyss Predator','◈','#40edff'],['gasharpoon','The Drowned Captain','⚓','#ffad69'],
+ ['dreammetric','Lucid Architect','✰','#ff94ff'],
  ['illusionary','Dream Knight','♞','#91adff']
 ]){
   const name=auraIndex.get(id).name
@@ -59,6 +61,8 @@ const titleStyles={
   hellborn:['Barlow Condensed','cinder','♨',1900],
   monarch:['Eczar','regalia','♕',2900],
   megalodon:['Impact','jaw','◢',2300],gasharpoon:['Palatino Linotype','anchor','⚓',3500],
+  distance1000000:['Georgia','horizon','≋',3800],
+  dreammetric:['Trebuchet MS','lucent','✰',2200],
   illusionary:['Cormorant Garamond','knight','♟',3350]
 }
 const titleCatalog=new Map()
@@ -94,7 +98,7 @@ function trackRoll(a){
 function awardStats(){
   const stats=profileStats(),seen=new Set(inventoryData.seen)
   if(stats.best)seen.add(stats.best)
-  const result={metglitch:+(world.index===glitchIndex),metdream:+(world.index===dreamIndex),rolls:state.rolls,seconds:stats.seconds,breaks:achievements.breaks,double:+achievements.double,rarity:0}
+  const result={distance:fishingData.sea?.furthest||0,metglitch:+(world.index===glitchIndex),metdream:+(world.index===dreamIndex),rolls:state.rolls,seconds:stats.seconds,breaks:achievements.breaks,double:+achievements.double,rarity:0}
   for(const id of seen){
     if(!auraIndex.has(id))continue
     result[id]=1
@@ -139,6 +143,7 @@ const cardThemes={
   snow:['❅ ·','Fall',-25],rupture:['✠ ▪','Pulse',90],tide:['≈ ♆','Wave',8],
   signal:['01 ▦','Pulse',92],lullaby:['☽ ✧','Stars',12],
   quasar:['∞ ✦','Stars',25],cinder:['♨ ✧','Fall',-70],regalia:['♕ ❀','Wave',-24],
+  horizon:['≈ ⚓','Wave',5],lucent:['✧ ✰','Stars',52],
   jaw:['◢ ◣','Wave',10],anchor:['⚓ ✦','Fall',56],
   sink:['◈ ⋄','Stars',-60],knight:['♞ ♟','Wave',45]
 }
@@ -206,7 +211,7 @@ function renderAwards(stats){
     const scale=a.stat==='seconds'?3600:1
     const value=format(Math.floor(amount/scale*100)/100)
     const info=a.goal===1?a.unit:a.stat==='rarity'?'Find an aura · 1 in '+format(a.goal)+' or rarer':value+' / '+format(a.goal/scale)+' '+a.unit
-    row.querySelector('p').textContent=(owned?'✓ ':'')+info+(a.bonus?' · +'+a.bonus+'% luck':'')+(a.goal===40?' · Future update':'')
+    row.querySelector('p').textContent=(owned?'✓ ':'')+info+(a.bonus?' · +'+a.bonus+'% luck':'')+(a.goal===40&&awards.length<=40?' · Future update':'')
     if(a.title){
       const prize=achievements.rewards[a.id]
       row.querySelector('p').textContent+=' · '+(owned?bottles[prize].name+' ✓':'Random potion ×1')
