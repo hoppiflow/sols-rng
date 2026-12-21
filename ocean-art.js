@@ -203,7 +203,7 @@ function drawSeaFish(c,p,x,y,t,hue){
       const a=i*tau/16+.07*t
       at(77*cos(a),-29+77*sin(a),a,1,()=>poly('#ffb655bb',0,-2,13+7*sin(i+t),0,0,2))
     }
-    at(0,7+4*sin(1.7*t),-.055+.04*sin(t),1,()=>{
+    at(0,-6+4*sin(1.7*t),-.055+.04*sin(t),1.08,()=>{
       for(let j=-1;j<=1;j++){
         const x=j*59,y=j? -58:-112
         linePath(ink,5,[x,25,x,y])
@@ -238,10 +238,59 @@ function drawSeaFish(c,p,x,y,t,hue){
       poly(gold,-13,15,0,44,13,15,0,6)
       nova(0,19,10,'white')
     })
+    const sway=5*sin(2*t)
+    at(0,sway,0,1,()=>{
+      // Split coat tails frame the wearer.
+      for(const d of [-1,1]){
+        const end=d*(85+10*sin(t*3+d))
+        poly(ink,d*20,-22,d*49,-16,end,76,d*70,63,d*76,98,d*37,62,d*19,67)
+        poly('#ad1c23',d*37,2,end,76,d*51,47,d*59,77,d*25,42)
+        linePath(gold,2,[d*45,-13,end,76])
+        poly('#28172a',d*5,25,d*35,25,d*44,65,d*18,64)
+        poly(ink,d*12,56,d*44,54,d*52,74,d*16,72)
+        linePath(gold,3,[d*15,58,d*44,56])
+      }
+      poly(fade(-36,50,'#521627','#140f20','#420e1d'),-47,-35,47,-35,31,43,-31,43)
+      poly('#ffe1ac',-24,-36,22,-36,0,15)
+      poly('#dba677',-16,-21,0,-12,13,-21,0,6)
+      for(const d of [-1,1]){
+        poly('#90162b',d*15,-26,d*45,-48,d*32,-17,d*39,-12,d*4,11)
+        linePath(gold,1.8,[d*43,-46,d*30,-18,d*37,-13,d*6,10])
+        for(let i=0;i<4;i++)oval(d*(25-2*i),i*9-8,2,2,gold)
+      }
+      poly('#ad151e',-36,17,36,13,35,29,-35,32)
+      poly(gold,-10,17,10,16,10,30,-10,31)
+      poly(ink,-6,20,6,20,6,27,-6,27)
+      // The captain's gold face, torn scarf, skull tricorn and glowing eye.
+      at(0,-54,-.08+.035*sin(t*2),1.85,()=>{
+        poly('#ffce78',-15,-14,15,-14,15,12,10,16,-11,16,-15,11)
+        poly('#bf682f',-15,-8,-10,9,-2,16,-11,16,-15,11)
+        pirateHat(c)
+        poly(ink,3,3,13,-1,10,4,5,5)
+        poly(ink,-8,8,2,10,12,6,6,12,-2,12)
+        linePath('#ffefd0',1,[-3,10,3,11,9,8])
+        bloom(8,3,12,'#ff401e',1);nova(8,3,3,'white')
+        linePath(gold,1,[-23,-18,0,-11,23,-18])
+        poly('#ff3d26',-18,-20,-35,-35,-23,-29,-24,-34,-10,-20)
+        oval(-16,9,2,4,gold)
+      })
+    })
     for(const d of [-1,1]){
       const lift=24+sin(2*t+d)*7
-      for(let i=0;i<22;i++){
-        const a=i/21,x=d*(36+84*a),y=41+a*(lift-3)+63*sin(a*Math.PI)+sin(t*2+i*.2)*4*sin(a*Math.PI)
+      const hand=lift-17
+      at(42*d,sway-21,-d*.42,1,()=>{
+        poly(ink,-17,-10,17,-10,20,37,-17,42)
+        for(let j=0;j<6;j++)seaBox(c,-16,-6+j*7,33,5,d<0?'#ead9b8':'#973133')
+        poly(gold,-21,-9,0,-18,21,-10,18,-2,-18,-2)
+        for(let j=-2;j<=2;j++)linePath(gold,2,[j*7,-4,j*7,5])
+      })
+      at(d*57,hand,0,1,()=>{
+        oval(0,0,15,13,ink)
+        for(let j=0;j<3;j++)linePath(gold,2,[-9,j*5-5,8,j*5-6])
+        bloom(0,0,26,d<0?'#ff8b38':red,.8)
+      })
+      for(let i=0;i<18;i++){
+        const a=i/17,x=d*(57+63*a),y=hand+a*55+43*sin(a*Math.PI)+sin(t*2+i*.2)*4*sin(a*Math.PI)
         c.beginPath();c.ellipse(x,y,6,i%2?2:4,d*cos(a*2.7),0,tau)
         c.strokeStyle=i%2?'#b84b2a':gold;c.lineWidth=1.6;c.stroke()
       }

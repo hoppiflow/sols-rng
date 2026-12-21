@@ -129,6 +129,7 @@ const ocean=(()=>{
       list.insertAdjacentHTML('beforeend','<small>Deepest cast · '+format(S().record)+' m　/　'+S().book.filter(Boolean).length+' of 60 discovered</small>')
       bands.forEach((b,j)=>add(b.name+' · '+j*280+'–'+(j+1)*280+' m',b.names.map((n,k)=>n+' ×'+S().book[j*6+k]).join('　·　')))
     }else if(type==='help'){
+      if(mobileLayout.mobile.matches)add('Controls','Drag ocean buttons','Edit layout',()=>{close();mobileLayout.edit()})
       add('01　Explore','A / D or ◀ ▶ to sail. The seabed drops as you go east. Return to port to upgrade your boat.')
       add('02　Drop','Space or Cast sends the hook down. Steer through fish with the arrows or drag. The hook keeps going until the line runs out or hits bottom. Press Reel to return early.')
       add('03　Sweep','Both the hook and harpoon collect fish on the way out and back. Hover over airborne fish or swipe across them for double FP. All other fish sell automatically.')
@@ -345,7 +346,7 @@ const ocean=(()=>{
       b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>down.delete(b.dataset.dir)
     }
     window.addEventListener('keydown',e=>{
-      if(!active||panel)return
+      if(!active||panel||el('moveEditor'))return
       e.stopImmediatePropagation()
       if(e.code==='Escape')return leave()
       e.preventDefault()

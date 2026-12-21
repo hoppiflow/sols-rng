@@ -72,6 +72,18 @@ function initAccounts(){
     localStorage.setItem('orbit.cloud',JSON.stringify({prefix,name:data.name,version:data.version}))
   }
   function message(value){status.textContent=value}
+  let watch
+  function endSession(){
+    watch?.close()
+    failed=true
+    state.autoRoll=false
+    const current=JSON.parse(localStorage.getItem('orbit.cloud'))
+    if(current?.prefix===cloudState.prefix){
+      localStorage.removeItem('orbit.cloud')
+      sessionStorage.setItem('orbit.sessionEnded','1')
+    }
+    location.reload()
+  }
   function error(e){
     message(e.message)
     if(!cloudState)return
@@ -86,13 +98,7 @@ function initAccounts(){
       if(!panel.open)panel.showModal()
       return
     }
-    if(e.status===401){
-      failed=true
-      save.hidden=true
-      logout.textContent='Return to guest · Keep local backup'
-      message(e.message+' Sign in again to load the cloud copy.')
-      if(!panel.open)panel.showModal()
-    }
+    if(e.status===401)endSession()
   }
   async function sync(){
     if(!cloudState||failed)return
@@ -167,7 +173,19 @@ function initAccounts(){
   window.addEventListener('storage',e=>{
     if(e.key==='orbit.cloud'&&JSON.parse(e.newValue)?.prefix!==cloudState?.prefix)location.reload()
   })
-  if(!cloudState){mode.onchange();return}
+  if(!cloudState){
+    mode.onchange()
+    if(sessionStorage.getItem('orbit.sessionEnded')){
+      sessionStorage.removeItem('orbit.sessionEnded')
+      mode.value='login';mode.onchange()
+      message('Session ended. Your account was opened elsewhere or expired. Local backup kept.')
+      panel.showModal()
+    }
+    return
+  }
+  watch=new EventSource('/account')
+  watch.addEventListener('revoked',endSession)
+  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
   byId('nickname').value=cloudState.name
   byId('nickname').readOnly=true
   message(cloudState.name+' · Syncing…')

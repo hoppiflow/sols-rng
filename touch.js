@@ -97,3 +97,84 @@ const touchMovement=(()=>{
   }
   return ()=>motion
 })()
+
+// Layout belongs to the device, independent of the player's cloud save.
+const mobileLayout=(()=>{
+  const mobile=matchMedia('(any-pointer:coarse),(max-width:700px),(max-height:550px)')
+  const key=()=> 'orbit.controls.v1.'+(innerWidth>innerHeight?'wide':'tall')
+  const read=()=>{try{return JSON.parse(localStorage.getItem(key()))||{}}catch{return {}}}
+  const controls=()=>[...document.querySelectorAll('#rail button,#netBtn,#chatBtn,#worldBtn,#autoBtn,#rollBtn,#hotbar,#seaControls button:not(#seaHelp)')]
+  const id=b=>b.id||b.dataset.dir||b.getAttribute('aria-label')
+  const clamp=(n,max)=>Math.max(0,Math.min(n,max))
+  let editor,positions,drag
+  function move(b,x,y){
+    b.style.translate=''
+    const r=b.getBoundingClientRect()
+    if(!r.width)return
+    b.style.translate=(clamp(x*(innerWidth-r.width),innerWidth-r.width)-r.x)+'px '+(clamp(y*(innerHeight-r.height),innerHeight-r.height)-r.y)+'px'
+  }
+  function apply(data=read()){
+    for(const b of controls()){
+      const p=data[id(b)]
+      if(mobile.matches&&Array.isArray(p))move(b,...p)
+      else b.style.translate=''
+    }
+  }
+  function finish(){
+    editor?.remove();editor=drag=null
+    document.body.classList.remove('movingButtons')
+    apply()
+  }
+  function edit(){
+    closeModals()
+    positions=read()
+    editor=document.createElement('div')
+    editor.id='moveEditor'
+    editor.innerHTML='<div class="frame">Drag buttons <button>Reset</button><button>Cancel</button><button>Save</button></div>'
+    document.body.append(editor)
+    document.body.classList.add('movingButtons')
+    const [reset,cancel,save]=editor.querySelectorAll('button')
+    reset.onclick=()=>{positions={};apply(positions)}
+    cancel.onclick=finish
+    save.onclick=()=>{localStorage.setItem(key(),JSON.stringify(positions));finish()}
+    const tools=editor.firstElementChild
+    tools.onpointerdown=e=>{
+      if(e.target!==tools)return
+      const r=tools.getBoundingClientRect()
+      tools.style.top=(r.top<innerHeight/2?'85%':'15%')
+    }
+    editor.onpointerdown=e=>{
+      if(e.target!==editor||drag)return
+      const x=e.clientX,y=e.clientY
+      for(const b of controls().reverse()){
+        const r=b.getBoundingClientRect()
+        if(!r.width||x<r.left||x>r.right||y<r.top||y>r.bottom)continue
+        drag={b,r,x,y,p:e.pointerId}
+        editor.setPointerCapture(e.pointerId)
+        break
+      }
+    }
+    editor.onpointermove=e=>{
+      if(!drag||drag.p!==e.pointerId)return
+      const {b,r,x,y}=drag
+      const p=[clamp((r.x+e.clientX-x)/Math.max(1,innerWidth-r.width),1),clamp((r.y+e.clientY-y)/Math.max(1,innerHeight-r.height),1)]
+      positions[id(b)]=p
+      move(b,...p)
+    }
+    editor.onlostpointercapture=()=>drag=null
+  }
+  window.addEventListener('load',()=>{
+    const row=document.createElement('div')
+    row.className='frame wide'
+    row.innerHTML='Mobile controls <button class="frame">Edit layout</button>'
+    document.getElementById('options').append(row)
+    row.querySelector('button').onclick=edit
+    const refresh=()=>{row.hidden=!mobile.matches;finish()}
+    refresh()
+    window.addEventListener('resize',()=>requestAnimationFrame(refresh))
+    new MutationObserver(()=>{if(!editor)apply()}).observe(document.body,{attributes:true,attributeFilter:['class']})
+    const observer=new ResizeObserver(()=>{if(!editor)apply()})
+    for(const node of document.querySelectorAll('#seaPad,#seaRail,#hotbar,#system'))observer.observe(node)
+  })
+  return {edit,mobile}
+})()

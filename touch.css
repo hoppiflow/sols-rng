@@ -30,3 +30,13 @@
 @media(pointer:coarse) {
   #ability kbd {display:none}
 }
+
+#moveEditor{position:fixed;inset:0;z-index:999;background:#01112347;touch-action:none}
+#moveEditor>div{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);white-space:nowrap;display:flex;align-items:center;gap:6px;padding:5px 8px;font-size:12px;background-color:#081520}
+#moveEditor button{padding:10px 6px;color:#8ceaff}
+#moveEditor button:last-child{color:#8cffac}
+.movingButtons :is(#rail button,#netBtn,#chatBtn,#autoBtn,#rollBtn,#worldBtn,#hotbar,#seaControls button:not(#seaHelp)){outline:2px dashed #85faff;outline-offset:-2px;opacity:1}
+@media (any-pointer:coarse),(max-width:700px),(max-height:550px){
+  #rail,.controls{pointer-events:none}
+  #rail button,.controls button{pointer-events:auto}
+}

@@ -13,10 +13,37 @@ async function db(filters,patch,insert){
   return r.json()
 }
 module.exports=function accounts(store=db){
+  const watchers=new Map()
+  function revoke(login){
+    const peers=watchers.get(login)
+    if(!peers)return
+    watchers.delete(login)
+    for(const res of peers)res.end('event: revoked\ndata: 1\n\n')
+  }
+  async function watch(req,res){
+    const token=req.headers.cookie?.match(/(?:^|;\s*)orbit_cloud=([a-f0-9]{64})/)?.[1]
+    let row
+    try{if(token)row=await store({session:digest(token)})}
+    catch{return res.writeHead(503).end()}
+    if(res.destroyed)return
+    res.writeHead(200,{'Content-Type':'text/event-stream','X-Accel-Buffering':'no'})
+    if(!row||row.expires<Date.now())return res.end('event: revoked\ndata: 1\n\n')
+    const peers=watchers.get(row.login)||new Set()
+    watchers.set(row.login,peers)
+    peers.add(res)
+    res.write(': connected\n\n')
+    const timer=setInterval(()=>res.write(': alive\n\n'),20000)
+    res.on('close',()=>{
+      clearInterval(timer)
+      peers.delete(res)
+      if(!peers.size&&watchers.get(row.login)===peers)watchers.delete(row.login)
+    })
+  }
   const attempts=new Map()
   let busy=0
   setInterval(()=>attempts.clear(),600000).unref()
   return async(req,res)=>{
+    if(req.method==='GET'&&req.headers.accept==='text/event-stream')return watch(req,res)
     const send=(n,data={})=>res.writeHead(n,{'Content-Type':'application/json'}).end(JSON.stringify(data))
     if(req.method!=='POST'||req.headers['content-type']!=='application/json'||req.headers['x-orbit']!=='1')return send(403)
     let data
@@ -70,6 +97,7 @@ module.exports=function accounts(store=db){
       else next.version=row.version+1
       const saved=await store(register?{}:{login,version:row.version},next,register)
       if(!saved)return send(409)
+      if(!register)revoke(login)
       cookie(secret)
       return send(200,{name:saved.name,version:saved.version,snapshot:saved.snapshot,recovery})
     }catch{return send(503)}
