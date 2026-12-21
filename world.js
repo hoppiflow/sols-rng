@@ -96,6 +96,7 @@ function restoreWallet(data){
 }
 function rewardRoll(a){
   spendPotionRoll()
+  if(inventoryData.transcendReadyAt>=state.rolls)refreshTranscendentControls()
   wallet.gold+=2+Math.floor(Math.log10(a.chance))
   if(prefs.buffs)for(const k of ['lucky','fast','oblivion','large','tiny']) if(wallet[k]) wallet[k]--
   refreshWorld()
