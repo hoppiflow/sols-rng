@@ -6,11 +6,13 @@ async function memory(filter,change,insert){
   if(insert){
     if(rows.some(r=>r.login===change.login))return null
     rows.push(structuredClone(change))
+    return structuredClone(change)
   }
   const row=rows.find(r=>Object.entries(filter).every(([k,v])=>r[k]===v))
   if(row)return structuredClone(Object.assign(row,change))
 }
-const handle=require('./accounts.cjs')(memory)
+const ownerIdentity=randomBytes(32).toString('hex')
+const handle=require('./accounts.cjs')(memory,require('node:crypto').createHash('sha256').update(ownerIdentity).digest('hex'))
 const name='Test'+randomBytes(5).toString('hex')
 const password=randomBytes(16).toString('hex')
 const snapshot={identity:randomBytes(32).toString('hex'),game:{rolls:25000,inventory:{memory:1},gear:{base:41},wallet:{gold:700},inventoryData:{freeOblivion:true},fishing:{points:23},wardrobe:{owned:['010']}}}
@@ -45,6 +47,25 @@ async function test(){
   updated.game.rolls++
   const saved=await a('save',{version:first.version,snapshot:updated})
   await a('save',{version:first.version,snapshot},409)
+  const owner=device(),other=device()
+  await owner('inspect',{name},401)
+  await a('inspect',{name:'Hoppi'},403)
+  const ownerSave={...snapshot,identity:ownerIdentity}
+  await owner('register',{name:'Hoppi',snapshot:ownerSave})
+  assert.equal((await owner('save',{version:1,snapshot:ownerSave})).canInspect,true)
+  const before=structuredClone(rows)
+  const view=await owner('inspect',{name})
+  assert.deepEqual(rows,before)
+  assert.deepEqual(view.auras,[['memory',1]])
+  assert.equal(view.fp,23)
+  assert.equal(view.gold,700)
+  assert.deepEqual(view.clothes,['010'])
+  assert.ok(!JSON.stringify(view).includes(snapshot.identity))
+  assert.ok(!['session','pass','recovery','identity','snapshot','settings','profile'].some(k=>k in view))
+  await owner('inspect',{name:'Absent'},404)
+  await other('login',{name:'Hoppi'})
+  await owner('inspect',{name},401)
+  assert.deepEqual(await other('inspect',{name}),view)
   const firstStream=await a('watch')
   assert.match(firstStream[0],/connected/)
   const second=await b('login')
@@ -63,6 +84,6 @@ async function test(){
   await a('resume',{},401)
   assert.deepEqual((await b('login',{password:password+'2'})).snapshot,updated)
   assert.deepEqual(rows[0].original,snapshot)
-  console.log('PASS migration, second device, stale write, rotation, logout')
+  console.log('PASS migration, second device, stale write, rotation, logout, read-only inventory access')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})

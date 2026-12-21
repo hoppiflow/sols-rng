@@ -12,7 +12,22 @@ async function db(filters,patch,insert){
   if(!r.ok)throw Error('Database unavailable')
   return r.json()
 }
-module.exports=function accounts(store=db){
+const ownerId='aa902a3c75b7fb1c39fc759cee469b47859265b03059c01548d6aa1eef4f55c1'
+// Build a new response from item counts. No raw saves or nested client data.
+function inventoryView(row){
+  const g=row.snapshot.game,f=g.fishing||{},s=f.sea||{}
+  const count=v=>Number.isSafeInteger(v)&&v>0?v:0
+  const entries=obj=>Object.entries(obj||{}).filter(([id,n])=>/^[a-z0-9_]{1,60}$/.test(id)&&count(n)>0)
+  return {
+    name:row.name,version:row.version,rolls:count(g.rolls),
+    gold:count(g.wallet.gold),voids:count(g.wallet.voids),fp:count(f.points),points:count(g.gear.points),
+    base:count(g.gear.base),gear:entries(g.gear.owned),auras:entries(g.inventory),
+    items:entries(g.inventoryData.potions),fish:entries(f.bag),kraken:count(f.kraken),
+    boat:count(s.boat+1),rod:count(s.rod),beachRod:count(f.rod),
+    clothes:Array.isArray(g.wardrobe?.owned)?g.wardrobe.owned.filter(k=>typeof k==='string'&&/^[0-3][1-9]\d?$/.test(k)):[]
+  }
+}
+module.exports=function accounts(store=db,viewerId=ownerId){
   const watchers=new Map()
   function revoke(login){
     const peers=watchers.get(login)
@@ -59,11 +74,18 @@ module.exports=function accounts(store=db){
     const valid=()=>Number.isSafeInteger(snapshot?.game?.rolls)&&snapshot.game.rolls>=0&&snapshot.game.inventory&&snapshot.game.inventoryData&&snapshot.game.gear&&snapshot.game.wallet&&/^[a-f0-9]{64}$/.test(snapshot.identity)
     let counted=false
     try{
-      if(['save','logout','resume'].includes(action)){
+      if(['save','logout','resume','inspect'].includes(action)){
         if(!session)return send(401)
         const filter={session:digest(session)}
         const row=await store(filter)
         if(!row||row.expires<Date.now())return send(401)
+        const canInspect=row.login==='hoppi'&&digest(row.snapshot.identity)===viewerId
+        if(action==='inspect'){
+          if(!canInspect)return send(403)
+          if(typeof name!=='string'||!/^[-_\p{L}\p{N}]{3,16}$/u.test(name))return send(400)
+          const target=await store({login:name.normalize('NFC').toLowerCase()})
+          return target?send(200,inventoryView(target)):send(404)
+        }
         if(action==='resume')return send(200,{name:row.name,version:row.version,snapshot:row.snapshot})
         if(row.version!==version)return send(409)
         if(action==='logout'){
@@ -72,7 +94,7 @@ module.exports=function accounts(store=db){
         }
         if(!valid()||snapshot.identity!==row.snapshot.identity||snapshot.game.rolls<row.snapshot.game.rolls)return send(409)
         const next=await store({...filter,version},{version:version+1,snapshot,previous:row.snapshot})
-        return next?send(200,{version:next.version}):send(409)
+        return next?send(200,{version:next.version,canInspect}):send(409)
       }
       if(!['register','login','recover'].includes(action)||typeof name!=='string'||!/^[-_\p{L}\p{N}]{3,16}$/u.test(name)||typeof password!=='string'||password.length<10||password.length>128)return send(400)
       const login=name.normalize('NFC').toLowerCase()

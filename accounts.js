@@ -128,6 +128,7 @@ function initAccounts(){
       return request('save',{version:remote.version,snapshot:payload})
     }).then(data=>{
       if(JSON.parse(localStorage.getItem('orbit.cloud'))?.prefix!==cloudState.prefix)throw Error('Account changed.')
+      if(data.canInspect)initInventoryViewer(panel,request)
       cloudState.version=data.version
       localStorage.setItem('orbit.cloud',JSON.stringify(cloudState))
       if(localStorage.getItem(marker)===payload.writeId)localStorage.removeItem(marker)
@@ -219,4 +220,98 @@ function initAccounts(){
   document.addEventListener('visibilitychange',()=>{if(document.hidden)autosave()})
   window.addEventListener('pagehide',autosave)
   autosave()
+}
+
+// Read-only view. Keep the selected player's data out of the local save.
+function initInventoryViewer(panel,request){
+  if(byId('inspectBtn'))return
+  const open=document.createElement('button')
+  open.id='inspectBtn'
+  open.textContent='Player inventories'
+  panel.insertBefore(open,byId('cloudSave'))
+  const view=document.createElement('dialog')
+  view.id='inventoryViewer'
+  view.innerHTML=`
+    <style>
+    #inventoryViewer{margin:auto;background:#06111df7;color:white;border:1px solid #8ce2ff;width:min(680px,95vw);max-height:90dvh;padding:14px;font:14px Goldman}
+    #inventoryViewer::backdrop{background:#010710bc}
+    #inventoryViewer form,#inventoryViewer header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    #inventoryViewer :is(button,input){background:#10263b;border:1px solid #579bbc;padding:10px;min-width:0}
+    #inventoryViewer input{flex:1;font-size:16px}
+    #inventoryViewer p{color:#a7d4ee;font-size:12px;line-height:1.55;margin:9px 0}
+    #inventoryViewer article{overflow:auto;max-height:54dvh;overscroll-behavior:contain}
+    #inventoryViewer h3{margin:14px 0 5px;color:#8ce2ff}
+    #inventoryViewer section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:4px}
+    #inventoryViewer section div{display:flex;justify-content:space-between;gap:6px;padding:8px;background:#102234}
+    #inventoryViewer b{color:#ffdc84}
+    </style>
+    <header><strong>Player inventories</strong><button aria-label="Close">✕</button></header>
+    <p>Read only · Latest cloud save · Checks every 15 seconds</p>
+    <form><input list="viewerNames" required maxlength="16" placeholder="Account nickname" aria-label="Account nickname" autocomplete="off"><datalist id="viewerNames"></datalist><button>View</button></form>
+    <p role="status">Enter an account name. Guest inventories are stored locally.</p>
+    <article></article>`
+  document.body.append(view)
+  const input=view.querySelector('input'),body=view.querySelector('article'),status=view.querySelector('[role=status]')
+  let timer,selected='',sequence=0,loading=false
+  function render(d){
+    const scroll=body.scrollTop
+    body.replaceChildren()
+    const section=(title,rows)=>{
+      const items=rows.filter(([label,n])=>label&&n>0)
+      if(!items.length)return
+      const heading=document.createElement('h3'),grid=document.createElement('section')
+      heading.textContent=title
+      for(const [label,n,color] of items){
+        const line=document.createElement('div'),value=document.createElement('b')
+        line.textContent=label
+        if(color)line.style.color=color
+        value.textContent=format(n);line.append(value);grid.append(line)
+      }
+      body.append(heading,grid)
+    }
+    section('Balances',[['Gold',d.gold],['Void Coins',d.voids],['Fish Points',d.fp],['Points',d.points]])
+    const auras=d.auras.map(([id,n])=>[auraIndex.get(id),n]).filter(([a])=>a)
+    auras.sort(([a],[b])=>Number(!!challengeTier(b.id))-Number(!!challengeTier(a.id))||b.chance-a.chance)
+    section('Auras · '+auras.length,auras.map(([a,n])=>[a.name,n,a.color]))
+    section('Potions & runes',d.items.map(([i,n])=>[bottles[i]?.name,n,bottles[i]?.color]))
+    section('Gear & materials',[['Gear Basing',d.base],...d.gear.map(([id,n])=>[recipes[id]?.name,n,recipes[id]?.color])])
+    section('Fishing',[[rodShop[d.beachRod]?.[0],1],['Ocean rod · Level '+d.rod,d.rod?1:0],['Boat · Level '+d.boat,d.boat?1:0],['Kraken',d.kraken],...d.fish.map(([i,n])=>[(i%2?'Luminous ':'')+(fishTable[i>>1]?.[0]||'Fish'),n])])
+    section('Wardrobe',d.clothes.map(k=>[collections[+k.slice(1)]?.[0]+' · '+wearSlots[+k[0]],1]))
+    body.scrollTop=scroll
+  }
+  async function check(){
+    if(!view.open||!selected||loading||document.hidden)return
+    const seq=++sequence
+    loading=true
+    try{
+      const data=await request('inspect',{name:selected})
+      if(seq!==sequence)return
+      render(data)
+      status.textContent=data.name+' · '+format(data.rolls)+' rolls · Checked '+new Date().toLocaleTimeString()
+    }catch(e){
+      if(seq!==sequence)return
+      body.replaceChildren()
+      status.textContent=e.status===404?'No cloud account found. Check the nickname.':e.status===400?'Enter a valid nickname.':e.status===403||e.status===401?'Access denied.':'Cloud unavailable. Retrying…'
+      if(e.status<500)selected=''
+    }finally{if(seq===sequence)loading=false}
+  }
+  view.querySelector('form').onsubmit=e=>{
+    e.preventDefault();sequence++;loading=false;selected=input.value.trim()
+    body.replaceChildren();status.textContent='Loading…';check()
+  }
+  view.onkeydown=e=>e.stopPropagation()
+  view.querySelector('header button').onclick=()=>view.close()
+  view.onclose=()=>{
+    clearInterval(timer);sequence++;loading=false;selected='';input.value=''
+    body.replaceChildren();status.textContent='Enter an account name.'
+  }
+  open.onclick=async()=>{
+    view.showModal()
+    timer=setInterval(check,15000)
+    try{
+      const data=await fetchLeaders()
+      const names=[...new Set(data.rolls.map(p=>p.name))].sort()
+      byId('viewerNames').replaceChildren(...names.map(name=>new Option(name,name)))
+    }catch{} // Exact nickname lookup works without the leaderboard.
+  }
 }
