@@ -22,6 +22,7 @@ for(const [,id,odds] of catalog.matchAll(/\bid:\s*'([a-z0-9_]+)',\s*name:\s*'[^\
   if(rarity.get(id)>=100000000)globalIds.add(id)
 }
 files.set('/potions.js','potions.js')
+files.set('/music.js','music.js')
 files.set('/settings.js','settings.js')
 for(const name of ['mobile-hud.css','mobile-panels.css','touch.css','touch.js'])files.set('/'+name,name)
 for(const name of ['gears.js','cutscenes.js','coins.js','coin-field.js','scenes.js','celestial.js','legends.js'])files.set('/'+name,name)

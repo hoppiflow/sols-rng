@@ -127,6 +127,8 @@
     <label class="inv-row">Skip All Cutscenes<input id="skipAll" type="checkbox" style="width:auto"></label>
     <p>Scenes start at 1 in 1,000. Play New Aura Cutscene bypasses rarity limits on first discovery. Skip All and Aura Filter skips take priority.</p>
     <p>Turn buffs off to pause potion effects and their timers.</p>
+    <label class="inv-row">Aura music (YouTube)<input type="checkbox" id="auraMusicOn" style="width:auto"></label>
+    <label class="inv-row">Music volume<input type="range" min="0" max="100" id="auraVolume" style="width:45%"></label>
     <label class="inv-row">Cutscene sound<input id="chimes" type="checkbox" checked style="width:auto"></label>
     <p>Skip a cutscene with Space or Esc. Roll results are saved before the animation starts.</p>
     <p>Every roll can drop a potion. Select one in Inventory to see its odds. Matching effects extend in time. Different tiers in one family wait their turn. Auto roll unlocks at 100 rolls.</p>
@@ -1040,6 +1042,7 @@
   <script src="relic-art.js"></script>
   <script src="celestial.js"></script>
   <script src="legends.js"></script>
+  <script src="music.js"></script>
   <script src="settings.js"></script>
   <script src="cutscenes.js"></script>
   <script src="touch.js"></script>
@@ -1081,6 +1084,7 @@
     initGlobalFeed()
     initRankings()
     initAccounts()
+    initAuraMusic()
     updateHUD()
     loop()
   </script>
