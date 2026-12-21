@@ -51,7 +51,7 @@ function auraFont(a){
 }
 function challengeTier(id){
   if(['memory','neferkhaf','crimson_moon','leviathan'].includes(id))return 'Challenge'
-  if(['oppression','oblivion'].includes(id))return 'Challenge+'
+  if(['oppression','oblivion','hellborn','monarch'].includes(id))return 'Challenge+'
   return ''
 }
 function awardLeviathan(){
@@ -141,7 +141,7 @@ function renderInventory(){
     const fav=favorites.includes(a.id)
     info.innerHTML='<p>'+(challengeTier(a.id)||'1 in '+format(a.chance))+'<br>Owned ×'+format(state.inventory[a.id])+(nativeBoost(a)>1?'<br>Biome boost ×'+nativeBoost(a):'')+'</p>'
     if(a.source)info.firstChild.append(' · '+a.source)
-    if(glitchExclusive.has(a.id))info.firstChild.append(' · Glitched only')
+    if(exclusiveBiome.has(a.id))info.firstChild.append(' · '+exclusiveBiome.get(a.id)+' only')
     const mark=document.createElement('button')
     mark.textContent=fav?'★ Unstar':'☆ Favorite'
     mark.onclick=()=>toggleMark('favorites')
