@@ -51,7 +51,8 @@ function sceneCaption(style,a,remote,name,y,scale){
   }
   if(style.eyebrow)write(style.eyebrow,-19,'italic 13px Georgia',style.color,2)
   write(challengeTier(a.id)||'1 in '+format(a.chance),style.below?18:-gap,'bold 12px Goldman',style.color,2.4)
-  if(a.id==='leviathan')drawLeviathanTitle()
+  if(style.caption)style.caption()
+  else if(a.id==='leviathan')drawLeviathanTitle()
   else write(style.title,0,style.font,style.color,style.inverse?2:3.4)
   if(style.subtitle)write(style.subtitle,17,'bold italic 13px Georgia',style.color,2)
   if(name)write(name,-gap-17,'bold 15px Goldman','#a6ffea',3)

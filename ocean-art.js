@@ -123,7 +123,7 @@ function drawSeaFish(c,p,x,y,t,hue){
 ;(()=>{
   const style=(title,color,glow)=>({title,color,glow,font:'bold 24px Georgia',line:true,y:-261})
   sceneStyles.megalodon=style('M E G A L O D O N','#8affff','#009cff')
-  sceneStyles.gasharpoon=style('G A S H A R P O O N','#ffdf9a','#ff4829')
+  sceneStyles.gasharpoon={title:'Gasharpoon',font:'italic 27px Georgia',color:'#82afff',glow:'#82afff',y:-158}
   featuredIds.push('megalodon','gasharpoon')
   const c=ctx,{sin,cos}=Math
   const poly=(...p)=>seaPoly(c,...p),oval=(...p)=>seaOval(c,...p)
@@ -194,120 +194,149 @@ function drawSeaFish(c,p,x,y,t,hue){
     linePath('#edffff',1,[34,-17,111,-17])
     for(const [x,y] of [[-60,-62],[-118,49],[89,-62],[149,8]])nova(x,y,4+2*sin(t*3+x),ice)
   }
-  function wreck(t){
-    const gold='#ffc16a',red='#ff3e25',ink='#110d21'
-    bloom(0,-29,162,red,.88)
-    oval(0,-29,75,75,'#ff912a')
-    oval(-3,-31,72,72,fade(-107,42,'#210718','#8b1622','#ff7223'))
-    for(let i=0;i<16;i++){
-      const a=i*tau/16+.07*t
-      at(77*cos(a),-29+77*sin(a),a,1,()=>poly('#ffb655bb',0,-2,13+7*sin(i+t),0,0,2))
-    }
-    at(0,-6+4*sin(1.7*t),-.055+.04*sin(t),1.08,()=>{
-      for(let j=-1;j<=1;j++){
-        const x=j*59,y=j? -58:-112
-        linePath(ink,5,[x,25,x,y])
-        linePath(gold,1,[x-2,10,x-2,y])
-        poly('#b52322',x,y,x+19,y-5,x+43,y+sin(t*3)*6,x+22,y+4,x+14,y+11,x,y+9)
-        const w=j?24:36
-        for(let i=0;i<2;i++){
-          const top=y+16+i*(j?27:42),b=top+(j?23:38),k=w+i*5
-          linePath(ink,4,[x-k-5,top,x+k+5,top])
-          linePath(gold,1,[x-k-5,top-2,x+k+5,top-2])
-          for(const d of [-1,1])linePath('#e8a05aab',.8,[x,y,x+d*k,top,x+d*k,15])
-          const sail=fade(top,b,'#250d24','#53102a','#b22625')
-          for(let n=0;n<9;n++){
-            const u=x-k+2*k*n/9,v=u+2*k/9,drift=sin(t*2+j)*4
-            poly(sail,u,top,v+.6,top,v+drift+1,b-4*cos(n*4),u+drift,b+4*sin(n*6.7))
-          }
-        }
-      }
-      oval(0,-42,14,12,'#ffdb93')
-      for(const d of [-1,1]){
-        poly(ink,d*2,-41,d*11,-46,d*8,-37,d*3,-37)
-        linePath(gold,2,[d*18,-28,-d*18,-15])
-      }
-      poly(gold,-8,-36,8,-36,6,-27,-6,-27)
-      poly(ink,-112,-6,-78,9,65,10,125,-20,85,40,44,55,-55,49,-97,28)
-      for(let i=0;i<4;i++)linePath(i===0?gold:'#893531',2,[-108+i*7,-2+i*9,-59,17+i*8,64,16+i*9,117-i*8,-12+i*13])
-      for(let i=-5;i<=5;i++){
-        const x=i*15,y=27-9*(i/5)**2
-        bloom(x,y,13,red,.8);seaBox(c,x-3,y-3,6,6,gold)
-      }
-      poly('#9f3426',-20,14,0,59,20,14,0,3)
-      poly(gold,-13,15,0,44,13,15,0,6)
-      nova(0,19,10,'white')
-    })
-    const sway=5*sin(2*t)
-    at(0,sway,0,1,()=>{
-      // Split coat tails frame the wearer.
-      for(const d of [-1,1]){
-        const end=d*(85+10*sin(t*3+d))
-        poly(ink,d*20,-22,d*49,-16,end,76,d*70,63,d*76,98,d*37,62,d*19,67)
-        poly('#ad1c23',d*37,2,end,76,d*51,47,d*59,77,d*25,42)
-        linePath(gold,2,[d*45,-13,end,76])
-        poly('#28172a',d*5,25,d*35,25,d*44,65,d*18,64)
-        poly(ink,d*12,56,d*44,54,d*52,74,d*16,72)
-        linePath(gold,3,[d*15,58,d*44,56])
-      }
-      poly(fade(-36,50,'#521627','#140f20','#420e1d'),-47,-35,47,-35,31,43,-31,43)
-      poly('#ffe1ac',-24,-36,22,-36,0,15)
-      poly('#dba677',-16,-21,0,-12,13,-21,0,6)
-      for(const d of [-1,1]){
-        poly('#90162b',d*15,-26,d*45,-48,d*32,-17,d*39,-12,d*4,11)
-        linePath(gold,1.8,[d*43,-46,d*30,-18,d*37,-13,d*6,10])
-        for(let i=0;i<4;i++)oval(d*(25-2*i),i*9-8,2,2,gold)
-      }
-      poly('#ad151e',-36,17,36,13,35,29,-35,32)
-      poly(gold,-10,17,10,16,10,30,-10,31)
-      poly(ink,-6,20,6,20,6,27,-6,27)
-      // The captain's gold face, torn scarf, skull tricorn and glowing eye.
-      at(0,-54,-.08+.035*sin(t*2),1.85,()=>{
-        poly('#ffce78',-15,-14,15,-14,15,12,10,16,-11,16,-15,11)
-        poly('#bf682f',-15,-8,-10,9,-2,16,-11,16,-15,11)
-        pirateHat(c)
-        poly(ink,3,3,13,-1,10,4,5,5)
-        poly(ink,-8,8,2,10,12,6,6,12,-2,12)
-        linePath('#ffefd0',1,[-3,10,3,11,9,8])
-        bloom(8,3,12,'#ff401e',1);nova(8,3,3,'white')
-        linePath(gold,1,[-23,-18,0,-11,23,-18])
-        poly('#ff3d26',-18,-20,-35,-35,-23,-29,-24,-34,-10,-20)
-        oval(-16,9,2,4,gold)
-      })
-    })
-    for(const d of [-1,1]){
-      const lift=24+sin(2*t+d)*7
-      const hand=lift-17
-      at(42*d,sway-21,-d*.42,1,()=>{
-        poly(ink,-17,-10,17,-10,20,37,-17,42)
-        for(let j=0;j<6;j++)seaBox(c,-16,-6+j*7,33,5,d<0?'#ead9b8':'#973133')
-        poly(gold,-21,-9,0,-18,21,-10,18,-2,-18,-2)
-        for(let j=-2;j<=2;j++)linePath(gold,2,[j*7,-4,j*7,5])
-      })
-      at(d*57,hand,0,1,()=>{
-        oval(0,0,15,13,ink)
-        for(let j=0;j<3;j++)linePath(gold,2,[-9,j*5-5,8,j*5-6])
-        bloom(0,0,26,d<0?'#ff8b38':red,.8)
-      })
-      for(let i=0;i<18;i++){
-        const a=i/17,x=d*(57+63*a),y=hand+a*55+43*sin(a*Math.PI)+sin(t*2+i*.2)*4*sin(a*Math.PI)
-        c.beginPath();c.ellipse(x,y,6,i%2?2:4,d*cos(a*2.7),0,tau)
-        c.strokeStyle=i%2?'#b84b2a':gold;c.lineWidth=1.6;c.stroke()
-      }
-      at(d*134,lift,d*.35,1,()=>{
-        bloom(0,-73,47,red,.78)
-        poly(ink,-6,-74,6,-74,4,103,0,119,-5,103)
-        linePath(gold,2,[-3,95,-3,-77])
-        for(let j=0;j<14;j++)linePath('#bf4328',2,[-5,j*9-33,5,j*9-37])
-        poly('#77122b',0,-128,-25,-49,-8,-60,0,-38,8,-60,25,-49)
-        poly(gold,0,-128,-25,-49,-4,-74,0,-48,4,-74,25,-49)
-        poly(red,0,-119,-6,-78,0,-62,6,-78)
-        nova(0,-82,9,'white')
-      })
+  const lights=['#82afff','#6bffb5','#c792ff']
+  sceneStyles.gasharpoon.caption=()=>{
+    const style=sceneStyles.gasharpoon
+    c.font=style.font
+    c.fillStyle=fade(-20,5,'#fff',style.color,style.glow)
+    c.fillText(style.title,0,0,146)
+    linePath(style.glow,1,[-112,5,45,5])
+    c.font='italic 11px Georgia';c.fillStyle=style.color
+    c.fillText('Effloresced E.G.O',69,11)
+    for(const d of [-1,1])for(let i=0;i<3;i++){
+      const x=d*(82+i*13),r=8-i
+      c.shadowColor=lights[i]
+      linePath(lights[i],1.3,[x,-8-r,x+4,-8,x,-8+r,x-4,-8,x,-8-r])
+      poly(lights[i]+'a8',x,-8-r,x+4,-8,x,-8+r)
     }
   }
-  for(const id of ['megalodon','gasharpoon']){
-    const shark=id==='megalodon',h=sceneStyles[id].glow,l=sceneStyles[id].color
+  const foam=new Map()
+  // Cache a soft, grainy patch of sea spray for the rolling waves.
+  function mist(color){
+    if(foam.has(color))return foam.get(color)
+    const img=document.createElement('canvas')
+    img.width=480;img.height=240
+    const g=img.getContext('2d')
+    let seed=814
+    function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+    for(let i=0;i<470;i++){
+      const a=rand()*tau,r=rand()**.65,x=240+187*r*cos(a),y=120+80*r*sin(a),w=7+rand()*39
+      const grad=g.createRadialGradient(x,y,0,x,y,w)
+      grad.addColorStop(0,color+'0e');grad.addColorStop(1,color+'00')
+      g.fillStyle=grad;g.fillRect(x-w,y-w,2*w,2*w)
+    }
+    g.fillStyle='#e7ffff'
+    for(let i=0;i<7800;i++){
+      const a=rand()*tau,r=rand(),x=240+221*r*cos(a),y=120+110*r*sin(a)
+      g.globalAlpha=(1-r)*rand()*.83
+      g.fillRect(x,y,rand()*2+.4,rand()*1.7+.3)
+    }
+    foam.set(color,img)
+    return img
+  }
+  function relic(t,color,pulse){
+    at(42+sin(t)*4,-29+4*sin(2*t),-.28+.045*sin(t*1.6),1,()=>{
+      const metal='#39435e',edge='#bfdaee'
+      poly('#091429',-14,-49,12,-51,20,20,3,68,-13,36)
+      poly(metal,0,8,20,19,3,68)
+      poly(edge,3,68,17,20,20,16)
+      for(let j=-1;j<=1;j++){
+        at(j*11,-42,j*.16,1,()=>{
+          const y=j?-29:-46
+          seaBox(c,-3,y,6,-y,metal)
+          seaBox(c,-3,y,1,-y,edge)
+          poly('#13243b',-8,y,-5,y-9,0,y-18,7,y-8,8,y,0,y+6)
+          poly(lights[j+1],0,y-16,6,y-5,0,y+2,-6,y-5)
+          bloom(0,y-6,23,lights[j+1],.95)
+          nova(0,y-6,5,'#ffffff')
+        })
+      }
+      for(let j=0;j<7;j++){
+        const w=17+4*sin(j*.8),y=j*10-44
+        poly('#121c33',-w,y,w,y-4,w-2,y+7,-w+1,y+13)
+        poly(metal,-w,y,w,y-4,w-5,y+1,-w+5,y+9)
+        poly('#7991ab',-w,y,-w+7,y+3,-w+6,y+9,-w,y+12)
+        linePath(edge,1,[-w,y,w,y-4])
+        oval(w-5,y+3,1.4,1.4,edge)
+      }
+      for(const d of [-1,1]){
+        poly(edge,d*12,-20,d*26,-33,d*19,-9,d*9,8)
+        poly('#47577a',d*13,-16,d*24,-28,d*17,-7,d*9,8)
+      }
+      bloom(0,-29,60,color,.57);bloom(0,-29,23,'#ffffff',.9)
+      nova(0,-29,11+pulse*5,'#ffffff')
+      at(0,-29,0,1,()=>{c.scale(1,.035);bloom(0,0,98,color,.95)})
+    })
+  }
+  auraScenes.gasharpoon=(t,remote,front)=>{
+    const phase=Math.floor(t/13)%3,age=t%13,color=lights[phase]
+    const pulse=Math.exp(-4*Math.min(age,13-age))
+    sceneStyles.gasharpoon.glow=color
+    sceneStyles.gasharpoon.color=['#deefff','#dbffea','#f4e3ff'][phase]
+    if(!front){
+      bloom(0,-28,160,color,.47)
+      relic(t,color,pulse)
+    }
+    c.globalCompositeOperation='lighter'
+    const cloud=mist(color)
+    function wave(x,y,w,h,angle,alpha){
+      c.save();c.globalAlpha=alpha*.52;c.translate(x,y);c.rotate(angle)
+      c.drawImage(cloud,-w/2,-h/2,w,h);c.restore()
+    }
+    if(!front){
+      for(let i=0;i<4;i++){
+        const a=t*.56+i*1.57
+        wave(48*cos(a),36+19*sin(a),390+45*cos(a),90+28*sin(a),.12*sin(a),.68)
+      }
+      for(const d of [-1,1]){
+        for(let i=0;i<3;i++){
+          const a=t*.9+i*2.09+d
+          wave(d*(70+18*cos(a)),-12+18*sin(a),210,78,d*(.63+.31*sin(a)),.28)
+        }
+      }
+      for(let i=0;i<16;i++){
+        const x=88*sin(i*38+t*.09),y=-45+40*cos(i+t)
+        poly(color+'18',x-1,39,x,y-80,x+1,36)
+      }
+    }else{
+      wave(0,42,397,62,.02,.65)
+      wave(8*sin(t),53,262,47,-.05,.72)
+      for(let i=0;i<44;i++){
+        const f=(t*.42+i*.618)%1,x=sin(i*47+t*2)*f*55
+        c.globalAlpha=(1-f)*.68
+        oval(x,38+f*62,2+sin(t*3+i)*1.5,.7,color)
+      }
+      c.globalAlpha=1
+      bloom(0,35,42,color,.55)
+      for(let i=0;i<3;i++){
+        const f=(t*.36+i*.33)%1,x=sin(i*27+t*.13)*52
+        at(x,38-52*f,0,1,()=>{
+          c.scale(.056,1);bloom(0,0,82,color,sin(f*Math.PI)**4)
+        })
+      }
+      if(pulse>.01){
+        bloom(0,-46,150,color,pulse*.72)
+        at(0,-98,0,1,()=>{c.scale(1,.08);bloom(0,0,224,color,pulse)})
+      }
+    }
+    for(let i=0;i<(remote?55:172);i++){
+      const a=i*2.4+t*.29
+      if(front!==(sin(a)>0))continue
+      const f=(i*.618+t*(.09+i%5*.022))%1
+      const x=cos(a)*(42+i%17*8),y=43+sin(a)*26-f*f*(94+i%9*13)
+      c.globalAlpha=sin(Math.PI*f)*(.59+.34*sin(t*4+i))
+      if(i%13===0)at(x,y,a+t,1,()=>{
+        poly(color+'88',-6,3,0,-6,5,4)
+        linePath('#e4faff',.8,[-6,3,0,-6,5,4,-6,3,1,0,0,-6])
+      })
+      else if(i%7===0)nova(x,y,2.4,color)
+      else seaBox(c,x,y,1.2,1.2,'#deeeff')
+    }
+    c.globalAlpha=1
+  }
+  {
+    const id='megalodon'
+    const h=sceneStyles[id].glow,l=sceneStyles[id].color
     auraScenes[id]=(t,remote,front)=>{
       if(!front){
         bloom(0,-107,209,h,.54)
@@ -315,13 +344,13 @@ function drawSeaFish(c,p,x,y,t,hue){
           const x=sin(i*12+t*.28)*180
           poly(h+'18',x,-239,x+24,-230,x*.54,40,x*.4,33)
         }
-        if(shark){
+        {
           at(0,-123,0,1,()=>{
             for(let i=0;i<5;i++)orbit(105+i*6,t*.6+i*2,t*.6+i*2+3.1,i%2?'#b6ffff80':'#08aaff88',1.4)
           })
           at(9*sin(t),-116+9*sin(t*1.65),-.09+.06*sin(t*1.4),1,()=>iceShark(t))
-        }else at(0,-128,0,1,()=>wreck(t))
-        oval(0,47,158,29,shark?'#003c6f99':'#480719aa')
+        }
+        oval(0,47,158,29,'#003c6f99')
         at(0,47,0,1,()=>{
           c.scale(1,.21)
           for(let i=0;i<8;i++)orbit(175-i*10,t+i,t+i+5.4,i%2?h:l,2.4)
@@ -332,13 +361,8 @@ function drawSeaFish(c,p,x,y,t,hue){
         const a=t*.65+j*2.39
         if(front!==(sin(a)>0))continue
         const x=cos(a)*(147+j%7*7),y=55-(j*41+t*(25+j%7*4))%280
-        if(shark){
-          oval(x,y,1+j%4,1+j%4,'#a5efff65')
+        oval(x,y,1+j%4,1+j%4,'#a5efff65')
           if(j%3===0)nova(x,y,3+2*sin(t*4+j),'white')
-        }else{
-          bloom(x,y,11,h,.7)
-          poly(l,x-1,y,x+3,y-8,x+1,y+2)
-        }
       }
       if(front)for(let k=0;k<4;k++){
         c.beginPath();c.ellipse(0,44-k*3,114+k*17,22+k*3,0,.2+t*.55+k,1.9+t*.55+k)
