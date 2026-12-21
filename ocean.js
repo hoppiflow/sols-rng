@@ -72,16 +72,12 @@ const ocean=(()=>{
     el('destination').textContent='Fish · Finn'
     refreshWorld();updateHUD()
   }
-  function recipe(i){
-    const zone=band((i===1?64:depth(i-1))*.9)
-    return {price:floor((2000+300*i**2.75)/100)*100,zone,count:12+i*i*3,total:i*i*45}
-  }
+  const rodPrice=i=>floor((2000+300*i**2.75)/100)*100
   const total=()=>S().book.reduce((a,b)=>a+b,0)
-  const caught=b=>S().book.slice(b*6,b*6+6).reduce((a,v)=>a+v,0)
   function buyRod(i){
-    const r=recipe(i)
-    if(i!==S().rod+1||i>20||f.points<r.price||total()<r.total||caught(r.zone)<r.count)return
-    f.points-=r.price;S().rod=i;saveGame();refreshWorld();menu('rods')
+    const price=rodPrice(i)
+    if(i!==S().rod+1||i>20||f.points<price)return
+    f.points-=price;S().rod=i;saveGame();refreshWorld();menu('rods')
   }
   function menu(type){
     panel=type
@@ -111,11 +107,11 @@ const ocean=(()=>{
         },S().boat!==i-1||f.points<price)
       })
     }else if(type==='rods'){
-      list.insertAdjacentHTML('beforeend','<small>Unlock in order. Catch milestones are permanent. Your deepest rod equips automatically.</small>')
+      list.insertAdjacentHTML('beforeend','<small>Unlock in order. Your deepest rod equips automatically.</small>')
       rods.forEach((name,j)=>{
-        const i=j+1,r=recipe(i)
-        add(i+' · '+name+'　'+depth(i)+' m',bands[r.zone].name+' '+format(caught(r.zone))+'/'+format(r.count)+' · Total '+format(r.total),
-          S().rod>=i?S().rod===i?'Equipped':'Owned':fp(r.price),()=>buyRod(i),S().rod!==j||total()<r.total||caught(r.zone)<r.count||f.points<r.price)
+        const i=j+1,price=rodPrice(i)
+        add(i+' · '+name,'Line depth · '+depth(i)+' m',
+          S().rod>=i?S().rod===i?'Equipped':'Owned':fp(price),()=>buyRod(i),S().rod!==j||f.points<price)
       })
       if(S().rod>2)list.scrollTop=list.children[min(S().rod+1,21)].offsetTop-100
     }else if(type==='book'){
@@ -178,7 +174,7 @@ const ocean=(()=>{
     let pay=0,xp=0
     for(const l of loot){
       S().book[l.id]++
-      pay+=Math.round((6+floor(l.id/6)**2*4+(l.id%6)*2)*(l.hit?2:1)*boost.price)
+      pay+=5*Math.round((6+floor(l.id/6)**2*4+(l.id%6)*2)*(l.hit?2:1)*boost.price)
       xp+=Math.round((5+floor(l.id/6)*3)*boost.xp)
     }
     f.points+=pay;f.xp+=xp;f.caught+=count
