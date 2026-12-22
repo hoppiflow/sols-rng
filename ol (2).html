@@ -480,14 +480,13 @@
         }
       }
       saveGame()
-      if(invModal.classList.contains('open'))renderInventory()
+      refreshRollPanels()
       if (addHist) { state.history.unshift(aura); if (state.history.length > 14) state.history.pop(); renderHistory(); }
-      if(byId('bag').classList.contains('open'))renderBag()
     }
     function equipAura(aura) {
       state.currentAura = aura; saveGame(); renderWorkshop(); refreshBar();
       if(!document.hidden&&!ocean.active)state.shockwaves.push({ x: player.x, y: player.y + 20, r: 10, color: aura.color, alpha: 1 });
-      if (invModal.classList.contains('open')) renderInventory();
+      refreshRollPanels()
     }
 
     function renderHistory() {

@@ -87,6 +87,25 @@ function toggleMark(key){
   saveGame()
   renderInventory()
 }
+// Keep the pressed tile alive through pointerup and the following click.
+const panelPresses=new Set()
+document.addEventListener('pointerdown',e=>{
+  if(e.target.closest?.('#bag,#invModal'))panelPresses.add(e.pointerId)
+},true)
+for(const event of ['pointerup','pointercancel'])document.addEventListener(event,e=>{
+  panelPresses.delete(e.pointerId)
+},true)
+window.addEventListener('blur',()=>panelPresses.clear())
+let panelRefresh=0
+function refreshRollPanels(){
+  if(panelRefresh||(!invModal.classList.contains('open')&&!byId('bag').classList.contains('open')))return
+  panelRefresh=setTimeout(function flush(){
+    if(panelPresses.size){panelRefresh=setTimeout(flush,80);return}
+    panelRefresh=0
+    if(invModal.classList.contains('open'))renderInventory()
+    if(byId('bag').classList.contains('open'))renderBag()
+  },150)
+}
 function renderInventory(){
   const q=byId('auraQuery').value.toLowerCase(),list=byId('invList')
   const {favorites,locked,limit}=inventoryData
@@ -335,14 +354,14 @@ function renderBag(){
   }
   const item=visible.find(e=>e.id===chosen),label=byId('itemName'),info=byId('itemInfo'),qty=byId('quantity'),use=byId('use')
   label.replaceChildren()
-  use.textContent='Use';use.disabled=qty.disabled=true
+  use.textContent='Use'
   info.textContent='Empty.'
-  if(!item){qty.value=1;use.onclick=null;return}
+  if(!item){use.disabled=qty.disabled=true;qty.value=1;use.onclick=null;return}
   label.style.color=item.color
   label.innerHTML=icon(item.symbol)+'<span>'+item.name+'</span>'
   info.innerHTML='<b>'+item.type+'</b><p>'+item.info+'</p><p>Owned ×'+format(item.count)+'</p>'
   if(item.type==='Potion'||item.type==='Rune'){
-    use.disabled=qty.disabled=!item.count
+    use.disabled=qty.disabled=!item.count||(item.i===7&&transcendRemaining()>0)
     qty.max=item.i===7?1:item.count
     if(item.i===7){
       info.insertAdjacentHTML('beforeend','<p id="transcendentWait"></p>')
@@ -358,6 +377,7 @@ function renderBag(){
     }
   }else{
     const g=recipes[item.id]
+    qty.disabled=true
     use.disabled=false
     use.textContent=g?.hand&&item.count?(gear[g.hand]===item.id?'Unequip':'Equip'):g?'Craft':'Trade'
     use.onclick=()=>{
@@ -399,11 +419,20 @@ function boardUpdate(){
 function refreshBar(){
   boardUpdate()
   const bar=byId('hotbar')
-  bar.replaceChildren()
+  let index=0
   for(const id of ['left','right',0,1,4,'more']){
-    if(typeof id==='number'&&!inventoryData.potions[id])continue
-    if((id==='left'||id==='right')&&!gear[id])continue
+    const visible=typeof id==='number'?inventoryData.potions[id]>0:id==='more'||!!gear[id]
+    const existing=bar.querySelector('[data-slot="'+id+'"]')
+    if(!visible){existing?.remove();continue}
+    if(existing&&existing.dataset.gear===(gear[id]||'')){
+      if(typeof id==='number')existing.querySelector('small').textContent='x'+inventoryData.potions[id]
+      index++
+      continue
+    }
+    existing?.remove()
     const b=document.createElement('button')
+    b.dataset.slot=id
+    b.dataset.gear=gear[id]||''
     b.className='frame'
     if(id==='more'){
       b.textContent='+';b.title='Inventory'
@@ -420,7 +449,7 @@ function refreshBar(){
       b.innerHTML=icon('potion')+'<small>x'+inventoryData.potions[id]+'</small>'
       b.onclick=()=>openBag('items','p'+id)
     }
-    bar.append(b)
+    bar.insertBefore(b,bar.children[index++]||null)
   }
   byId('ability').hidden=state.currentAura?.id!=='aegis'
 }
