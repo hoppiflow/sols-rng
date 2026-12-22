@@ -567,6 +567,10 @@
         else wingFan(aura,floatY)
       }
 
+      // Poses with fixed props and levitation keep their authored attachment points.
+      if(!pose||pose==='butterfly'||pose==='crown'||pose==='flushed'||pose==='lobotomy'){
+        drawClassic(ctx,x,y,actor,actor===player?wardrobe.worn:actor.outfit,equipment,pose)
+      }else{
       ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(x, y + 48, 26, 9, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#4d9c38';
       if (pose === 'meditate') ctx.fillRect(x - 18, floatY + 14, 36, 12);
@@ -600,19 +604,10 @@
       drawGlove(still?-17:-21,floatY+(raised?-36:pose==='cola'?-28:pose==='honey'?-30:still?-3:6-(pose==='gun'?0:swing)),equipment.right)
       drawGlove(still?17:pose==='gun'?32:21,floatY+(raised?-36:pose==='gun'?-17:still?-3:6+(['cola','honey'].includes(pose)?0:swing)),equipment.left)
       ctx.fillStyle = '#f5cd30'; ctx.beginPath(); ctx.roundRect(x - 12, floatY - 44, 24, 22, 5); ctx.fill();
-      if (pose === 'crown') {
-        ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.moveTo(x - 11, floatY - 45); ctx.lineTo(x - 7, floatY - 56); ctx.lineTo(x, floatY - 49); ctx.lineTo(x + 7, floatY - 56); ctx.lineTo(x + 11, floatY - 45); ctx.closePath(); ctx.fill();
-      }
-      if (pose === 'flushed' || pose === 'lobotomy') {
-        ctx.fillStyle = pose === 'lobotomy' ? '#4ade80' : '#f87171';
-        ctx.beginPath(); ctx.arc(x - 6, floatY - 31, 3, 0, Math.PI * 2); ctx.arc(x + 6, floatY - 31, 3, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(x - 5, floatY - 36, 2.5, 0, Math.PI * 2); ctx.arc(x + 5, floatY - 36, 2.5, 0, Math.PI * 2); ctx.fill();
-      } else {
-        ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(x - 4, floatY - 35, 2, 0, Math.PI * 2); ctx.arc(x + 4, floatY - 35, 2, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, floatY - 31, 4, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
-      }
-
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(x - 4, floatY - 35, 2, 0, Math.PI * 2); ctx.arc(x + 4, floatY - 35, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, floatY - 31, 4, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
       if(outfit?.[0])wearPart(ctx,0,outfit[0],x,floatY-33)
+      }
       if (chest === 'shield') {
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x, floatY - 13); ctx.lineTo(x + 9, floatY - 6); ctx.lineTo(x + 6, floatY + 6); ctx.lineTo(x, floatY + 11); ctx.lineTo(x - 6, floatY + 6); ctx.lineTo(x - 9, floatY - 6); ctx.closePath(); ctx.fill();
       } else if (chest === 'heart' || chest === 'pinkheart') {
@@ -1015,6 +1010,7 @@
         const len = Math.max(1,Math.hypot(dx,dy));
         player.x = Math.max(40, Math.min(canvas.width - 40, player.x + (dx / len) * player.speed*step));
         player.y = Math.max(90, Math.min(canvas.height - 90, player.y + (dy / len) * player.speed*step));
+        player.facing=Math.sign(dx)
         player.walkTime += 0.03*step;
         crossBoundary(dx)
       }

@@ -308,6 +308,70 @@ function drawCostume(c,s,id,b,l,d,k,box,p,both){
     }
   }
 }
+// Draw clothes in limb-local coordinates so sleeves, shoes and gloves follow the joints.
+function drawClassic(c,x,y,actor,w=[],equipment,pose){
+  w=w||[]
+  const moving=actor.moving,dir=moving?(actor.facing??1):0
+  const phase=moving?actor.walkTime*4.36:0,swing=Math.sin(phase)
+  const breath=Math.sin(time*1.45),lean=moving?.115*dir:.012*breath
+  const hip=-32+(moving?2.3*Math.cos(2*phase):0)
+  const top=-34+(moving?0:breath*.85)
+  function block(x,y,w,h,base,side,light,r=1.1){
+    c.fillStyle=side;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()
+    c.fillStyle=base;c.beginPath();c.roundRect(x,y,w-2.4,h-1.6,r);c.fill()
+    c.fillStyle=light;c.fillRect(x+r*.6,y+.35,w-r*1.2-1.4,1.1)
+  }
+  function yellow(x,y,w,h,r){block(x,y,w,h,'#f8ce32','#c38a19','#ffed82',r)}
+  function leg(d){
+    c.save()
+    c.translate(d*(dir?4:7.6),hip)
+    const theta=moving?-d*swing*(dir?.58:.1):-d*.025
+    const lift=moving?Math.max(0,d*(dir||1)*Math.cos(phase))*7:0
+    const length=moving?(-hip-lift-6*Math.abs(Math.sin(theta)))/Math.cos(theta):32
+    c.rotate(theta)
+    block(-7,-2,14,length+2,d===dir?'#408237':'#54a33d','#326c2f','#71bf51')
+    wearPart(c,2,w[2],0,-2,1,(length+2)/32,d)
+    wearPart(c,3,w[3],0,length-9,1,1,d)
+    c.restore()
+  }
+  function arm(d){
+    c.save()
+    c.translate(d*(dir?14:21.8),top+5)
+    c.rotate(moving?d*swing*(dir?.79:.19)-dir*.09:-d*(.04+.03*breath))
+    yellow(-6,-5,12,32)
+    wearPart(c,4,w[1],0,-5,1,1,d)
+    if(equipment)drawGlove(0,21,equipment[d<0?'right':'left'])
+    c.restore()
+  }
+  c.save()
+  c.translate(x,y+46)
+  c.fillStyle='#0006';c.beginPath();c.ellipse(0,0,26,6,0,0,Math.PI*2);c.fill()
+  const far=dir||1
+  leg(far);leg(-far)
+  c.translate(0,hip);c.rotate(lean)
+  arm(far)
+  block(-15,top,30,1-top,'#2069c4','#114489','#4f94eb')
+  wearPart(c,1,w[1],0,top,1,-top/34)
+  arm(-far)
+  c.translate(dir*2,top-12.5);c.rotate(-lean*.8)
+  yellow(-12.5,-11.5,25,23,4.6)
+  if(pose==='crown'){
+    c.fillStyle='#facc15';c.beginPath();c.moveTo(-11,-10);c.lineTo(-7,-23)
+    c.lineTo(0,-16);c.lineTo(7,-23);c.lineTo(11,-12);c.closePath();c.fill()
+  }
+  if(pose==='flushed'||pose==='lobotomy'){
+    c.fillStyle=pose==='lobotomy'?'#4ade80':'#f87171'
+    for(const d of [-1,1]){c.beginPath();c.arc(d*6+dir*3,2,3,0,Math.PI*2);c.fill()}
+  }
+  c.fillStyle=c.strokeStyle='#172134'
+  const blink=time%4.32<.16
+  for(const x of [-4.3,4.3]){
+    c.beginPath();c.ellipse(x+dir*4,-2,1.65,blink?.4:2.05,0,0,Math.PI*2);c.fill()
+  }
+  c.lineWidth=1.45;c.lineCap='round';c.beginPath();c.arc(dir*4,1.3,4.55,.09*Math.PI,.91*Math.PI);c.stroke()
+  wearPart(c,0,w[0],0,0)
+  c.restore()
+}
 function drawClothes(c,w,y,pose,swing){
   const sit=pose==='meditate',h=sit?12:pose==='float'?20:32
   for(const d of [-1,1]){
@@ -378,13 +442,8 @@ function renderWardrobe(){
   w[wearSlot]=tryId
   g.clearRect(0,0,320,420)
   g.save();g.translate(160,248);g.scale(3.1,3.1)
-  g.fillStyle='#4d9c38';g.fillRect(-14,14,13,32);g.fillRect(1,14,13,32)
-  g.fillStyle='#1d63b8';g.fillRect(-15,-20,30,34)
-  g.fillStyle='#f5cd30';g.fillRect(-27,-20,11,32);g.fillRect(16,-20,11,32)
-  g.beginPath();g.roundRect(-12,-44,24,22,5);g.fill()
-  g.fillStyle='#121923';g.fillRect(-5,-36,2,3);g.fillRect(3,-36,2,3)
-  g.lineWidth=1.5;g.beginPath();g.arc(0,-31,4,.3,2.84);g.stroke()
-  drawClothes(g,w,0,'',0);wearPart(g,0,w[0],0,-33);g.restore()
+  drawClassic(g,0,0,{moving:false},w,null,'')
+  g.restore()
 }
 function initWardrobe(){
   document.body.insertAdjacentHTML('beforeend',`<section class="panel-modal" id="closet">

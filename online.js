@@ -280,7 +280,7 @@ function drawPeers(){
     p.moving=Math.hypot(dx,dy)>.001
     p.x+=dx*.32
     p.y+=dy*.32
-    if(p.moving) p.walkTime+=.03
+    if(p.moving){p.facing=Math.abs(dx)>.0005?Math.sign(dx):0;p.walkTime+=.03}
     const x=p.x*canvas.width,y=p.y*canvas.height
     ctx.save()
     ctx.translate(x,y)
