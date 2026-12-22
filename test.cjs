@@ -40,10 +40,10 @@ async function test(){
  console.log(await a(`(()=>{
  const frameBefore=previousFrame
  if(time<0||animationStep(frameBefore-650)!==0||previousFrame!==frameBefore)throw Error('animation clock moved backwards')
- if(featuredIds.length!==22||featuredIds.some(id=>!auraScenes[id]||!auraIndex.has(id)))throw Error('missing scene')
+ if(featuredIds.length!==32||featuredIds.some(id=>!auraScenes[id]||!auraIndex.has(id)))throw Error('missing scene')
  if(byId('adminModal')||byId('toggleAdminBtn')||typeof renderAdmin!=='undefined')throw Error('admin panel')
  if(state.rolls!==0||state.currentAura)throw Error('preview changed player')
- if(regularBiomes.includes(glitchIndex)||regularBiomes.includes(dreamIndex))throw Error('rare biome in regular rotation')
+ if(regularBiomes.includes(kyberIndex)||regularBiomes.includes(glitchIndex)||regularBiomes.includes(dreamIndex))throw Error('rare biome in regular rotation')
  let firstDream=1,firstGlitch=1
  while(!dreamAt(firstDream,88)&&firstDream<20000000)firstDream++
  while(!glitchAt(firstGlitch,88)&&firstGlitch<200000)firstGlitch++
@@ -75,10 +75,10 @@ async function test(){
  for(let i=0;i<biomes.length;i++){
    forcedBiome=i;refreshWorld();drawWorld()
    for(const id of ['glitch_aura','oppression'])if(rollPool().includes(auraIndex.get(id))!==(i===glitchIndex))throw Error('exclusive '+id)
-   if(world.index!==i||biomes[i].ids.some(id=>nativeBoost(auraIndex.get(id))!==biomes[i].mult))throw Error('biome')
+   if(world.index!==i||biomes[i].ids.some(id=>nativeBoost(auraIndex.get(id))!==(i===kyberIndex&&id==='pixelation'?2:biomes[i].mult)))throw Error('biome')
  }
  forcedMerchant=1;refreshWorld();wallet.gold=54000
- if(goods.map(g=>g.price).join()!=='4000,3000,6000,10000,5,1,1')throw Error('prices')
+ if(goods.map(g=>g.price).join()!=='4000,3000,6000,10000,5,1,1,50')throw Error('prices')
  for(let i=0;i<6;i++)purchase(3)
  if(wallet.voids!==5||wallet.gold!==4000)throw Error('limit')
  purchase(0)

@@ -9,7 +9,8 @@ const biomes=[
   ['Null','#202433','#c5c6e2',8,'undefined nihility lostsoul'],
   ['Heaven','#463728','#ffe38a',5,'divinus divinus_angel celestial archangel icarus prophecy'],
   ['Glitched','#15203c','#66ffda',12,'fault content_deleted buggify glitch_aura oppression matrix_overdrive'],
-  ['Dreamspace','#bd65a2','#ffc9ff',1,'']
+  ['Dreamspace','#bd65a2','#ffc9ff',1,''],
+  ['Kyberspace','#081d36','#22ffe8',5,'exotic matrix matrix_overdrive pixelation']
 ].map(([name,sky,color,mult,ids])=>({name,sky,color,mult,ids:ids.split(' ').filter(id=>auraIndex.has(id))}))
 const wallet={gold:0,voids:0,lucky:0,fast:0,oblivion:0,large:0,tiny:0,visit:'',bought:{}}
 const goods=[
@@ -42,7 +43,8 @@ const exclusiveBiome=new Map([['oppression','Glitched'],['glitch_aura','Glitched
 const biomePools=biomes.map(b=>allRolls.filter(a=>!exclusiveBiome.has(a.id)||exclusiveBiome.get(a.id)===b.name))
 function rollPool(){return biomePools[world.index]}
 const dreamIndex=biomes.findIndex(b=>b.name==='Dreamspace')
-const regularBiomes=biomes.map((_,i)=>i).filter(i=>i!==glitchIndex&&i!==dreamIndex)
+const kyberIndex=biomes.findIndex(b=>b.name==='Kyberspace')
+const regularBiomes=biomes.map((_,i)=>i).filter(i=>i!==glitchIndex&&i!==dreamIndex&&i!==kyberIndex)
 const dreamDuration=192
 // Key every attempt to its time slot, independent of how often the HUD refreshes.
 function glitchAt(minute,seed){return merchantChance(minute,seed,0xabad1dea)<1/2000}
@@ -54,6 +56,7 @@ function biomeAt(seconds,seed){
   }
   const minute=Math.floor(seconds/60),remaining=60-seconds%60
   if(glitchAt(minute,seed))return {index:glitchIndex,remaining}
+  if(merchantChance(minute,seed,0x4b594252)<1/500)return {index:kyberIndex,remaining}
   const order=regularBiomes.slice()
   let n=(Math.floor(minute/order.length)+seed)>>>0
   // Anchor Normal once per cycle so two consecutive cycles can't repeat a biome.
@@ -102,8 +105,11 @@ function rewardRoll(a){
   refreshWorld()
 }
 const runeBonuses=new Map()
-for(const i of regularBiomes)for(const id of biomes[i].ids)
-  runeBonuses.set(id,Math.max(runeBonuses.get(id)||1,biomes[i].mult))
+function biomeBoost(i,id){
+  return i===kyberIndex&&id==='pixelation'?2:biomes[i].mult
+}
+for(const i of [...regularBiomes,kyberIndex])for(const id of biomes[i].ids)
+  runeBonuses.set(id,Math.max(runeBonuses.get(id)||1,biomeBoost(i,id)))
 function activeRune(){
   return prefs.buffs?inventoryData.effects.find(e=>bottles[e.id].group==='rune')?.id:undefined
 }
@@ -116,7 +122,7 @@ function nativeBoost(a,rune=activeRune()){
     return a.id===favored||rune===eclipseRune||index===-1?10:1
   }
   const extra=index===-1?runeBonuses.get(a.id):biomes[index]?.ids.includes(a.id)?biomes[index].mult:1
-  return Math.max(b.ids.includes(a.id)?b.mult:1,extra||1)
+  return Math.max(b.ids.includes(a.id)?biomeBoost(world.index,a.id):1,extra||1)
 }
 function refreshWorld(){
   const next=worldAt(Math.floor((Date.now()+clockOffset)/1000),worldSeed)
@@ -137,8 +143,8 @@ function refreshWorld(){
   tickPotions()
   renderBoosts()
   updateDay()
-  byId('region').textContent=b.name+'  ·  '+(b.mult===1?'Base odds':'Boost ×'+b.mult+' for')
-  byId('native').textContent=world.index===dreamIndex?'Dreamspace · 1 in 1,000,000 every second · 192s · Dreammetric 1 in 320,000,000':b.ids.map(id=>auraIndex.get(id).name).join('  ·  ')
+  byId('region').textContent=world.index===kyberIndex?'Kyberspace · 1 in 500':b.name+'  ·  '+(b.mult===1?'Base odds':'Boost ×'+b.mult+' for')
+  byId('native').textContent=world.index===kyberIndex?'Exotic · Matrix · Matrix : Overdrive ×5 | Pixelation ×2':world.index===dreamIndex?'Dreamspace · 1 in 1,000,000 every second · 192s · Dreammetric 1 in 320,000,000':b.ids.map(id=>auraIndex.get(id).name).join('  ·  ')
   byId('trader').textContent=m?label+'  ·  '+merchantTimer(world.tradeTime)+' left':'Merchants away'
   for(const id of [MARI,JESTER])byId('merchant'+id).hidden=!(m&id)
   goods.forEach((g,i)=>{
@@ -194,6 +200,19 @@ function drawWorld(){
   ctx.save()
   const t=performance.now()/1000
   drawWeather(b.name,w,h,t)
+  if(k===kyberIndex){
+    ctx.save()
+    ctx.font='bold 14px monospace'
+    for(let i=0;i<Math.ceil(w/38);i++){
+      const y=(t*(52+i%6*18)+i*279)%(h+168)
+      for(let j=0;j<10;j++){
+        ctx.globalAlpha=.66-j*.064
+        ctx.fillStyle=j===0?'#edffff':i%4?'#15ffd5':'#e656ff'
+        ctx.fillText(((i*19+j*7+Math.floor(t*4))%16).toString(16).toUpperCase(),i*38,y-j*16)
+      }
+    }
+    ctx.restore()
+  }
   if(k===dreamIndex)drawDreamspace(w,h,t)
   for(let i=0;i<(k===0?18:82);i++){
     const f=(t*(.09+i%5*.03)+i*.618)%1

@@ -240,11 +240,11 @@ function renderBoosts(){
     const p=bottles[e.id],stats=p.random?.[e.variant]
     const desc=stats?stats.map((n,i)=>(n>0?'+':'')+n+(i?'% Roll Speed':'% Luck')).join(' · '):p.desc
     const symbol=p.group==='rune'?'ᛟ':p.rolls?'»':p.random?'?':p.size?'↕':p.power?'✦':p.speed&&!p.luck?'ϟ':p.speed?'✧':'♣'
-    return {name:p.name,color:p.color,symbol,desc,status:!prefs.buffs?'Paused':active.includes(e)?'':'Queued',
+    return {effect:e,name:p.name,color:p.color,symbol,desc,status:!prefs.buffs?'Paused':active.includes(e)?'':'Queued',
       count:p.seconds?buffTime(e.left):'×'+format(e.left)}
   })
   const legacy={lucky:'×2 luck',fast:'+50% Roll Speed',oblivion:'×1,000 luck',large:'×1.35 size',tiny:'×0.65 size'}
-  for(const k in legacy)if(wallet[k])items.push({name:'Legacy '+k,desc:legacy[k],symbol:'✧',color:'#baf',count:'×'+wallet[k],status:prefs.buffs?'':'Paused'})
+  for(const k in legacy)if(wallet[k])items.push({key:k,name:'Legacy '+k,desc:legacy[k],symbol:'✧',color:'#baf',count:'×'+wallet[k],status:prefs.buffs?'':'Paused'})
   while(row.children.length>items.length)row.lastChild.remove()
   if(!tip.hidden&&!row.contains(tip.anchorButton))tip.hidden=true
   items.forEach((item,i)=>{
@@ -255,7 +255,7 @@ function renderBoosts(){
       btn.onmouseenter=btn.onfocus=btn.onclick=()=>{
         tip.anchorButton=btn
         tip.firstChild.textContent=btn.dataset.name
-        tip.lastChild.textContent=btn.dataset.desc
+        tip.lastChild.textContent=btn.dataset.desc+' · Right-click to remove'
         tip.hidden=false
         const r=btn.getBoundingClientRect()
         tip.style.left=Math.max(4,Math.min(innerWidth-tip.offsetWidth-4,r.left+r.width/2-tip.offsetWidth/2))+'px'
@@ -263,6 +263,16 @@ function renderBoosts(){
       }
       btn.onmouseleave=btn.onblur=()=>{if(tip.anchorButton===btn)tip.hidden=true}
       row.append(btn)
+    }
+    btn.oncontextmenu=event=>{
+      event.preventDefault()
+      tip.hidden=true
+      if(!confirm('Remove '+item.name+' ('+item.count+')? All remaining uses or time will be lost.'))return
+      if(item.effect)inventoryData.effects=inventoryData.effects.filter(e=>e!==item.effect)
+      else wallet[item.key]=0
+      updateRollStats()
+      renderBoosts()
+      saveGame()
     }
     const desc=(item.status?item.status+' · ':'')+item.desc
     if(btn.dataset.name!==item.name||btn.dataset.desc!==desc){

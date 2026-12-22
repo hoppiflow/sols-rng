@@ -305,3 +305,5 @@ body.cinema :is(.panel-modal,#hud ){visibility:hidden}
 @keyframes regalia{0%,100%{transform:translateY(-30%) scale(.6);opacity:.2}50%{transform:translateY(0) scale(1.1);color:#ffd671}}
 @keyframes signal{0%,40%,58%,100%{opacity:0}42%,53%{transform:translateX(-4px) scaleX(1.35);color:#ff5588;opacity:.8}47%,56%{transform:translate(4px,2px);color:cyan;opacity:1}}
 @keyframes lullaby{from{transform:rotate(-60deg) translateX(.48em) scale(.25);opacity:0}50%{opacity:1;transform:rotate(-105deg) translateX(.5em) scale(.6)}to{transform:rotate(-165deg) translateX(.48em) scale(.2);opacity:0}}
+
+@keyframes kyber{0%,100%{transform:translateY(-2px);text-shadow:3px 0 #f35cff}50%{transform:translateY(2px);text-shadow:-3px 0 cyan,0 0 9px #20ffe0}}

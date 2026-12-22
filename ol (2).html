@@ -127,7 +127,17 @@
     <label class="inv-row">Skip All Cutscenes<input id="skipAll" type="checkbox" style="width:auto"></label>
     <p>Scenes start at 1 in 1,000. Play New Aura Cutscene bypasses rarity limits on first discovery. Skip All and Aura Filter skips take priority.</p>
     <p>Turn buffs off to pause potion effects and their timers.</p>
-    <label class="inv-row">Aura music (YouTube)<input type="checkbox" id="auraMusicOn" style="width:auto"></label>
+    <label class="inv-row">My aura music<input type="checkbox" id="auraMusicOn" style="width:auto"></label>
+    <label class="inv-row">Other players’ aura music<input type="checkbox" id="peerMusic" style="width:auto"></label>
+    <p id="musicStatus"></p>
+    <details><summary>Music library</summary>
+      <p>Your aura takes priority, then the nearest player in your area. Local audio stays on this device.</p>
+      <select id="trackChoice" aria-label="Aura"></select>
+      <p><a id="trackCredit" target="_blank" rel="noopener" style="color:#aff"></a></p>
+      <p id="trackFileName"></p>
+      <input id="trackFile" type="file" accept="audio/*" aria-label="Local audio" style="max-width:100%">
+      <button class="btn-mini" id="clearTrack">Remove local track</button>
+    </details>
     <label class="inv-row">Music volume<input type="range" min="0" max="100" id="auraVolume" style="width:45%"></label>
     <label class="inv-row">Cutscene sound<input id="chimes" type="checkbox" checked style="width:auto"></label>
     <p>Skip a cutscene with Space or Esc. Roll results are saved before the animation starts.</p>

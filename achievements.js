@@ -17,6 +17,7 @@ function badge(stat,name,unit,title){
 badge('challenge','Rise to the Challenge','Find a Challenge aura',['Challenger','✥','#c585ff'])
 badge('plus','Beyond the Challenge','Find a Challenge+ aura',['Ascendant','✵','#ff647a'])
 badge('metglitch','System Error','Encounter Glitched for the first time',['Data Ghost','▥','#54ffe2'])
+badge('metkyber','Across the Grid','Encounter Kyberspace for the first time',['Netrunner','⌬','#32ffdf'])
 badge('metdream','Lucid Dream','Encounter Dreamspace for the first time',['Dreamweaver','☽','#efb2ff'])
 milestones('distance',[1000000],['Beyond the Sea'],[['Beyond the Sea','⚓','#79ffff']],'m east of port')
 badge('double','Back to Back','Roll two 100M+ auras in a row')
@@ -56,6 +57,7 @@ const titleStyles={
   leviathan:['Righteous','tide','≈',2700],
   oblivion:['Space Mono','sink','◈',3600],
   metglitch:['VT323','signal','▦',1950],
+  metkyber:['VT323','kyber','▣',1600],
   metdream:['Courgette','lullaby','✦',3700],
   rarity1000000000:['Silkscreen','quasar','✧',3100],
   hellborn:['Barlow Condensed','cinder','♨',1900],
@@ -98,7 +100,7 @@ function trackRoll(a){
 function awardStats(){
   const stats=profileStats(),seen=new Set(inventoryData.seen)
   if(stats.best)seen.add(stats.best)
-  const result={distance:fishingData.sea?.furthest||0,metglitch:+(world.index===glitchIndex),metdream:+(world.index===dreamIndex),rolls:state.rolls,seconds:stats.seconds,breaks:achievements.breaks,double:+achievements.double,rarity:0}
+  const result={distance:fishingData.sea?.furthest||0,metkyber:+(world.index===kyberIndex),metglitch:+(world.index===glitchIndex),metdream:+(world.index===dreamIndex),rolls:state.rolls,seconds:stats.seconds,breaks:achievements.breaks,double:+achievements.double,rarity:0}
   for(const id of seen){
     if(!auraIndex.has(id))continue
     result[id]=1
@@ -141,6 +143,7 @@ const cardThemes={
   duel:['✥ ×','Pulse',-35],rise:['❯ ✧','Fall',-65],prism:['◇ ❖','Stars',45],
   medal:['★ ✦','Stars',130],eclipse:['☾ ·','Wave',14],sun:['☥ △','Fall',60],
   snow:['❅ ·','Fall',-25],rupture:['✠ ▪','Pulse',90],tide:['≈ ♆','Wave',8],
+  kyber:['⌬ 10','Fall',90],
   signal:['01 ▦','Pulse',92],lullaby:['☽ ✧','Stars',12],
   quasar:['∞ ✦','Stars',25],cinder:['♨ ✧','Fall',-70],regalia:['♕ ❀','Wave',-24],
   horizon:['≈ ⚓','Wave',5],lucent:['✧ ✰','Stars',52],

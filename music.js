@@ -16,71 +16,109 @@ function initAuraMusic(){
   }
   const enabled=document.getElementById('auraMusicOn')
   const volume=document.getElementById('auraVolume')
-  enabled.checked=localStorage.getItem('auraMusicOn')==='1'
   volume.value=localStorage.getItem('auraVolume')??35
-  const panel=document.createElement('aside')
-  panel.style.cssText='position:fixed;top:max(48px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:12;background:#040915ed;border:1px solid #accafa;color:white;font-size:12px;max-width:96vw;padding:4px;pointer-events:auto'
-  panel.innerHTML='<div style="display:flex;align-items:center;gap:6px"><button type="button" style="color:white;background:#162337;border:1px solid #889db8;padding:5px;font:inherit;cursor:pointer"></button><a target="_blank" rel="noopener" style="color:#addbff;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></a></div><div></div>'
-  panel.hidden=true
-  document.body.append(panel)
-  const toggle=panel.querySelector('button'), link=panel.querySelector('a'), slot=panel.lastChild
-  let current,player,api
-  function youtube(){
-    if(window.YT?.Player)return Promise.resolve()
-    if(!api)api=new Promise((resolve,reject)=>{
-      const script=document.createElement('script')
-      const timer=setTimeout(reject,12000)
-      window.onYouTubeIframeAPIReady=()=>{clearTimeout(timer);resolve()}
-      script.onerror=()=>{clearTimeout(timer);reject()}
-      script.src='https://www.youtube.com/iframe_api'
-      document.head.append(script)
+  const remote=byId('peerMusic'),status=byId('musicStatus'),picker=byId('trackChoice')
+  const sources={oppression:852510,monarch:1523222,breakthrough:1132447}
+  const audio=new Audio()
+  audio.loop=true
+  audio.volume=volume.value/100
+  enabled.checked=localStorage.getItem('auraMusicOn')!=='0'
+  remote.checked=localStorage.getItem('peerMusic')==='1'
+  let current='',revision=0,localURL='',db
+  function database(){
+    return db??=new Promise((resolve,reject)=>{
+      const req=indexedDB.open('aura-tracks',1)
+      req.onupgradeneeded=()=>req.result.createObjectStore('audio')
+      req.onsuccess=()=>resolve(req.result)
+      req.onerror=()=>reject(req.error)
     })
-    return api
   }
-  function sync(force=false){
-    const track=tracks[state.currentAura?.id]
-    if(!force && current===track)return
-    current=track
-    player?.destroy()
-    player=null
-    slot.replaceChildren()
-    panel.hidden=!track
-    if(!track)return
-    const [id,title]=track
-    toggle.textContent=enabled.checked?'Stop music':'Play music'
-    link.href='https://www.youtube.com/watch?v='+id
-    link.textContent=title
-    link.title=title+' (YouTube)'
-    if(!enabled.checked)return
-    const frame=document.createElement('iframe')
-    frame.title=title
-    frame.allow='autoplay; encrypted-media; fullscreen'
-    frame.referrerPolicy='strict-origin-when-cross-origin'
-    frame.style.cssText='display:block;width:min(356px,92vw);height:200px;border:0;margin-top:4px'
-    const params=new URLSearchParams({enablejsapi:1,playsinline:1,playlist:id,loop:1,origin:location.origin})
-    frame.src='https://www.youtube.com/embed/'+id+'?'+params
-    slot.append(frame)
-    youtube().then(()=>{
-      if(!frame.isConnected)return
-      player=new YT.Player(frame,{events:{
-        onReady:e=>{
-          if(!frame.isConnected)return
-          e.target.setVolume(Number(volume.value))
-          e.target.playVideo()
-        },
-        onError:()=>{if(frame.isConnected)link.textContent='Open on YouTube'}
-      }})
-    }).catch(()=>{api=null;if(frame.isConnected)link.textContent='Open on YouTube'})
+  async function fileFor(id,file){
+    const base=await database()
+    return new Promise((resolve,reject)=>{
+      const tx=base.transaction('audio',file===undefined?'readonly':'readwrite')
+      const store=tx.objectStore('audio')
+      const req=file===undefined?store.get(id):file?store.put(file,id):store.delete(id)
+      tx.oncomplete=()=>resolve(req.result)
+      tx.onabort=()=>reject(tx.error)
+    })
   }
-  enabled.onchange=()=>{
-    localStorage.setItem('auraMusicOn',enabled.checked?'1':'0')
-    sync(true)
+  for(const id of Object.keys(tracks))picker.add(new Option(auraIndex.get(id).name,id))
+  async function describe(){
+    const id=picker.value
+    const link=byId('trackCredit')
+    link.textContent=tracks[id][1]
+    link.href=sources[id]?'https://www.newgrounds.com/audio/listen/'+sources[id]:'https://www.youtube.com/watch?v='+tracks[id][0]
+    const file=await fileFor(id).catch(()=>null)
+    if(id===picker.value)byId('trackFileName').textContent=file?.name||(sources[id]?'Newgrounds audio':'Choose a local audio file')
   }
-  toggle.onclick=()=>{enabled.checked=!enabled.checked;enabled.onchange()}
+  picker.onchange=describe
+  describe()
+  async function change(file){
+    const id=picker.value
+    try{
+      await fileFor(id,file)
+      describe()
+      if(id===current)sync(true)
+    }catch{status.textContent='Audio could not be saved on this device.'}
+  }
+  byId('trackFile').onchange=e=>{
+    const file=e.target.files[0]
+    if(file)change(file)
+    e.target.value=''
+  }
+  byId('clearTrack').onclick=()=>change(null)
+  function select(){
+    const own=state.currentAura?.id
+    if(enabled.checked&&tracks[own])return own
+    if(!remote.checked)return ''
+    let nearest='',distance=Infinity
+    for(const p of peers.values()){
+      if(p.area!==area||!tracks[p.aura?.id])continue
+      const d=Math.hypot(p.x*canvas.width-player.x,p.y*canvas.height-player.y)
+      if(d<distance){nearest=p.aura.id;distance=d}
+    }
+    return nearest
+  }
+  function play(){
+    const rev=revision
+    audio.play().catch(err=>{
+      if(rev===revision&&err.name==='NotAllowedError')status.textContent='Tap to start music'
+    })
+  }
+  async function sync(force=false){
+    const id=select()
+    if(!force&&current===id)return
+    const rev=++revision
+    current=id
+    audio.pause()
+    audio.removeAttribute('src')
+    audio.load()
+    if(localURL)URL.revokeObjectURL(localURL)
+    localURL=''
+    status.textContent=''
+    if(!id)return
+    const file=await fileFor(id).catch(()=>null)
+    if(rev!==revision)return
+    const name=auraIndex.get(id).name
+    const unavailable=()=>{if(rev===revision)status.textContent=name+' · Audio unavailable. Choose a file below.'}
+    if(!file&&!sources[id])return unavailable()
+    audio.onerror=unavailable
+    audio.onplaying=()=>{if(rev===revision)status.textContent=name+' · '+tracks[id][1]}
+    audio.src=file?(localURL=URL.createObjectURL(file)):'https://www.newgrounds.com/audio/download/'+sources[id]
+    play()
+  }
+  for(const el of [enabled,remote])el.onchange=()=>{
+    localStorage.setItem(el.id,el.checked?'1':'0')
+    sync()
+  }
   volume.oninput=()=>{
     localStorage.setItem('auraVolume',volume.value)
-    player?.setVolume?.(Number(volume.value))
+    audio.volume=volume.value/100
   }
+  const resume=()=>{if(audio.paused&&audio.src&&!audio.error)play()}
+  document.addEventListener('pointerdown',resume)
+  document.addEventListener('keydown',resume)
   sync()
-  setInterval(()=>sync(),300)
+  setInterval(()=>sync(),350)
 }

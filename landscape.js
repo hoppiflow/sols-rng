@@ -62,6 +62,7 @@ function paintIsland(g,b,day){
     Null:'020206 7b8390 414954 23242e 090b10 1c1e26 323542 0b0c13',
     Heaven:'559bdf fff4c6 ffdb86 b6895c 796456 ffe5aa b89c6d 85635b',
     Glitched:'010616 05c6be 05eed5 134261 0b0b28 061932 102846 05061b',
+    Kyberspace:'040421 102c62 11edce 17365b 0b1638 076576 143051 091a36',
     Dreamspace:'452676 fcd1ff ffa1dc a15fcb 682e88 b76fb1 8054a5 542d77'
   }
   const p=palettes[b.name]?.split(' ').map(v=>'#'+v)
