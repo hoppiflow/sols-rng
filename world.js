@@ -46,6 +46,10 @@ const dreamIndex=biomes.findIndex(b=>b.name==='Dreamspace')
 const kyberIndex=biomes.findIndex(b=>b.name==='Kyberspace')
 const regularBiomes=biomes.map((_,i)=>i).filter(i=>i!==glitchIndex&&i!==dreamIndex&&i!==kyberIndex)
 const dreamDuration=192
+const kyberMinutes=5
+function kyberStarts(minute,seed){
+  return merchantChance(minute,seed,0x4b594252)<1/500&&!glitchAt(minute,seed)
+}
 // Key every attempt to its time slot, independent of how often the HUD refreshes.
 function glitchAt(minute,seed){return merchantChance(minute,seed,0xabad1dea)<1/2000}
 function dreamAt(second,seed){return merchantChance(second,seed,0x538ce15d)<1/1000000}
@@ -56,7 +60,14 @@ function biomeAt(seconds,seed){
   }
   const minute=Math.floor(seconds/60),remaining=60-seconds%60
   if(glitchAt(minute,seed))return {index:glitchIndex,remaining}
-  if(merchantChance(minute,seed,0x4b594252)<1/500)return {index:kyberIndex,remaining}
+  // Replay nearby starts so a second draw cannot reset an active timer.
+  const starts=[]
+  for(let m=minute,gap=0;gap<kyberMinutes;m--,gap++){
+    if(kyberStarts(m,seed)){starts.push(m);gap=0}
+  }
+  let end=-Infinity
+  for(const start of starts.reverse())if(start>=end)end=start+kyberMinutes
+  if(end>minute)return {index:kyberIndex,remaining:end*60-seconds}
   const order=regularBiomes.slice()
   let n=(Math.floor(minute/order.length)+seed)>>>0
   // Anchor Normal once per cycle so two consecutive cycles can't repeat a biome.
