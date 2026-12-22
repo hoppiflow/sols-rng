@@ -53,16 +53,8 @@ function pirateHat(c){
 function seaCaptain(c,t){
   seaAt(c,0,Math.sin(t*2)*4,.05*Math.cos(t*2),1,()=>{
     seaPoly(c,'#1a121d',-37,42,-24,-14,19,-19,44,41,4,27)
-    for(const d of [-1,1]){
-      seaBox(c,13*d-8,20,16,30,'#45202a');seaBox(c,13*d-10,42,19,10,'#161522')
-      seaBox(c,29*d-10,-15,21,35,d<0?'#aaa49b':'#271927')
-      for(let j=0;j<5;j++)seaBox(c,29*d-10,-13+j*6,21,2,d<0?'#e4d7b4':'#98423b')
-    }
-    seaBox(c,-21,-18,41,41,'#382328');seaBox(c,-21,8,42,8,'#b42627')
-    seaBox(c,-6,9,12,7,'#ffd284');seaBox(c,-16,-47,32,31,'#ecc279')
-    seaAt(c,0,-32,-.15,1.12,()=>pirateHat(c))
-    seaBox(c,6,-34,3,4,'#211821');seaPoly(c,'#22121a',-7,-25,0,-22,9,-27,4,-21,-2,-20)
-    seaPoly(c,'#efe5c7',-12,-19,9,-17,2,4,-5,-4)
+    drawNPC(c,'pirate',0,51,1.12)
+    seaBox(c,25,8,11,5,'#ecc279')
     seaBox(c,34,-42,4,78,'#f3d9b2');seaPoly(c,'#ff5539',28,-38,37,-65,45,-38,37,-43)
   })
 }

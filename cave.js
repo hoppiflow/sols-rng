@@ -140,53 +140,9 @@ function drawCave(){
   const p=stellaPosition()
   ctx.translate(p.x,p.y);ctx.scale(p.k,p.k)
   disk(0,3,179,25,'#060719ac')
-  // Stella's black robe, cold silver curls and broad midnight hat.
-  ctx.save();ctx.translate(-74,0)
-  const black='#050819',trim='#87d7ed',skin='#c2dfef',hair='#819eb8'
-  stone(black,-25,-108,25,-108,44,-4,36,0,22,-29,14,0,-42,0)
-  stone('#203054',-17,-89,-25,-4,-38,-4)
-  stone(trim,15,-1,22,-30,37,-1)
-  for(const d of [-1,1]){
-    ctx.save();ctx.scale(d,1)
-    stone(skin,18,-100,41,-98,58,-33,34,-27)
-    stone(black,24,-83,48,-90,62,-41,33,-33)
-    linePath(trim,1.3,[25,-79,48,-85])
-    linePath(trim,2,[34,-37,61,-45])
-    linePath('#85b7d5',1,[0,-82,20,-90,34,-87])
-    ctx.restore()
-  }
-  disk(0,-122,34,32,hair)
-  disk(0,-121,24,24,skin)
-  for(const d of [-1,1]){
-    ctx.save();ctx.scale(d,1)
-    linePath(black,2,[6,-121,11,-123,17,-122,19,-124])
-    disk(11,-120,2.4,3.8,'#114365')
-    disk(12,-121,1,1,'#daffff')
-    for(let j=0;j<4;j++){
-      ctx.beginPath()
-      ctx.moveTo(6+j*5,-145)
-      ctx.bezierCurveTo(54,-111,5+j*6,-105,20+j*4+Math.sin(t*2)*2,-63-j*6)
-      ctx.bezierCurveTo(-3+j*5,-80,36,-118,6+j*5,-135)
-      ctx.fillStyle=['#a2bbcc','#7494b0','#60809e','#a6c4d6'][j];ctx.fill()
-    }
-    ctx.restore()
-  }
-  linePath('#5a7892',1,[-3,-111,2,-111])
-  nova(0,-87,4,'#67fcff')
-  for(let i=0;i<3;i++)nova(5-i*7,-10-i*7,3,trim)
-  ctx.translate(0,-139)
-  ctx.rotate(-.08)
-  disk(0,0,79,14,'#536886')
-  for(let i=-6;i<=6;i++)stone('#9dbccb',i*11-10,2,i*11+9,4,i*11,12+i%2*4)
-  stone(black,-80,-8,-34,-10,0,-50,20,-47,43,-6,77,-1,61,6,9,3,-49,7)
-  linePath('#60a260',2,[-80,-8,-50,3,13,-2,67,-1])
-  linePath('#60a260',4,[-31,-15,0,-23,34,-17])
-  ctx.strokeStyle='#d9b866';ctx.lineWidth=2;ctx.strokeRect(7,-26,14,10)
-  stone('#609541',-56,-15,-29,-26,-32,-39,-18,-31,5,-36,-13,-22,-12,-12,-23,-17)
-  nova(-23,-24,8,'#d7f78b')
-  linePath('#adc96a',1,[-78,-8,-82,0,-78,9,-74,0,-78,-8,-78,25])
-  nova(-78,25,4,'#dbed77')
-  ctx.restore()
+  const black='#050819'
+  drawNPC(ctx,'stella',-74,0,1.53)
+  nova(-74,-85,4,'#67fcff')
   // Cauldron and bubbling elixir
   ctx.translate(77,0)
   aura(0,-55,118,'#46ffe781')

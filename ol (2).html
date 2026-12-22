@@ -525,17 +525,13 @@
     clampPlayer()
 
     function drawJakeStall() {
-      const sx = canvas.width * .245, sy = canvas.height * .35, jy = sy - 8 + Math.sin(time * 2) * 1.5;
+      const sx = canvas.width * .245, sy = canvas.height * .35;
       ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.beginPath(); ctx.ellipse(sx, sy + 52, 85, 16, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#1e3a8a'; ctx.fillRect(sx - 14, jy - 16, 28, 30);
-      ctx.fillStyle = '#f1c27d'; ctx.fillRect(sx - 24, jy - 16, 9, 26); ctx.fillRect(sx + 15, jy - 16, 9, 26);
-      ctx.beginPath(); ctx.roundRect(sx - 11, jy - 38, 22, 20, 4); ctx.fill();
-      ctx.fillStyle = '#451a03'; ctx.beginPath(); ctx.roundRect(sx - 12, jy - 41, 24, 9, 3); ctx.fill();
-      ctx.fillStyle = '#0f172a'; ctx.fillRect(sx - 5, jy - 30, 3, 3); ctx.fillRect(sx + 2, jy - 30, 3, 3);
-      ctx.fillStyle = '#5c3a21'; ctx.fillRect(sx - 68, sy - 58, 7, 105); ctx.fillRect(sx + 61, sy - 58, 7, 105);
+      drawNPC(ctx,'jake',sx,sy+40,.96)
+      ctx.fillStyle = '#5c3a21'; ctx.fillRect(sx - 68, sy - 72, 7, 119); ctx.fillRect(sx + 61, sy - 72, 7, 119);
       ctx.fillStyle = '#78350f'; ctx.fillRect(sx - 75, sy + 6, 150, 42);
       ctx.fillStyle = '#92400e'; ctx.fillRect(sx - 79, sy + 2, 158, 8);
-      for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 === 0 ? '#dc2626' : '#f8fafc'; ctx.fillRect(sx - 80 + i * (160 / 6), sy - 74, 160 / 6, 20); }
+      for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 === 0 ? '#dc2626' : '#f8fafc'; ctx.fillRect(sx - 80 + i * (160 / 6), sy - 89, 160 / 6, 20); }
       ctx.fillStyle = '#1e293b'; ctx.fillRect(sx - 44, sy + 16, 88, 20);
       ctx.fillStyle = '#facc15'; ctx.font = 'bold 12px Segoe UI'; ctx.textAlign = 'center'; ctx.fillText('JAKE', sx, sy + 30);
     }
@@ -1032,6 +1028,7 @@
   <script src="accounts.js"></script>
   <script src="gears.js"></script>
   <script src="wardrobe.js"></script>
+  <script src="npc.js"></script>
   <script src="workshop.js"></script>
   <script src="effects.js"></script>
   <script src="world.js"></script>

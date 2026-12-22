@@ -309,11 +309,11 @@ function drawCostume(c,s,id,b,l,d,k,box,p,both){
   }
 }
 // Draw clothes in limb-local coordinates so sleeves, shoes and gloves follow the joints.
-function drawClassic(c,x,y,actor,w=[],equipment,pose){
+function drawClassic(c,x,y,actor,w=[],equipment,pose,npc){
   w=w||[]
   const moving=actor.moving,dir=moving?(actor.facing??1):0
   const phase=moving?actor.walkTime*4.36:0,swing=Math.sin(phase)
-  const breath=Math.sin(time*1.45),lean=moving?.115*dir:.012*breath
+  const clock=time+(npc?.phase||0),breath=Math.sin(clock*1.45),lean=moving?.115*dir:.012*breath
   const hip=-32+(moving?2.3*Math.cos(2*phase):0)
   const top=-34+(moving?0:breath*.85)
   function block(x,y,w,h,base,side,light,r=1.1){
@@ -321,7 +321,7 @@ function drawClassic(c,x,y,actor,w=[],equipment,pose){
     c.fillStyle=base;c.beginPath();c.roundRect(x,y,w-2.4,h-1.6,r);c.fill()
     c.fillStyle=light;c.fillRect(x+r*.6,y+.35,w-r*1.2-1.4,1.1)
   }
-  function yellow(x,y,w,h,r){block(x,y,w,h,'#f8ce32','#c38a19','#ffed82',r)}
+  function yellow(x,y,w,h,r){block(x,y,w,h,npc?.skin||'#f8ce32',npc?.edge||'#c38a19','#ffffff57',r)}
   function leg(d){
     c.save()
     c.translate(d*(dir?4:7.6),hip)
@@ -330,6 +330,7 @@ function drawClassic(c,x,y,actor,w=[],equipment,pose){
     const length=moving?(-hip-lift-6*Math.abs(Math.sin(theta)))/Math.cos(theta):32
     c.rotate(theta)
     block(-7,-2,14,length+2,d===dir?'#408237':'#54a33d','#326c2f','#71bf51')
+    if(npc)npc.leg(length,d)
     wearPart(c,2,w[2],0,-2,1,(length+2)/32,d)
     wearPart(c,3,w[3],0,length-9,1,1,d)
     c.restore()
@@ -339,6 +340,7 @@ function drawClassic(c,x,y,actor,w=[],equipment,pose){
     c.translate(d*(dir?14:21.8),top+5)
     c.rotate(moving?d*swing*(dir?.79:.19)-dir*.09:-d*(.04+.03*breath))
     yellow(-6,-5,12,32)
+    if(npc)npc.arm(d)
     wearPart(c,4,w[1],0,-5,1,1,d)
     if(equipment)drawGlove(0,21,equipment[d<0?'right':'left'])
     c.restore()
@@ -351,6 +353,7 @@ function drawClassic(c,x,y,actor,w=[],equipment,pose){
   c.translate(0,hip);c.rotate(lean)
   arm(far)
   block(-15,top,30,1-top,'#2069c4','#114489','#4f94eb')
+  if(npc)npc.coat(top)
   wearPart(c,1,w[1],0,top,1,-top/34)
   arm(-far)
   c.translate(dir*2,top-12.5);c.rotate(-lean*.8)
@@ -363,13 +366,14 @@ function drawClassic(c,x,y,actor,w=[],equipment,pose){
     c.fillStyle=pose==='lobotomy'?'#4ade80':'#f87171'
     for(const d of [-1,1]){c.beginPath();c.arc(d*6+dir*3,2,3,0,Math.PI*2);c.fill()}
   }
-  c.fillStyle=c.strokeStyle='#172134'
-  const blink=time%4.32<.16
+  c.fillStyle=c.strokeStyle=npc?.eyes||'#172134'
+  const blink=clock%4.32<.16
   for(const x of [-4.3,4.3]){
     c.beginPath();c.ellipse(x+dir*4,-2,1.65,blink?.4:2.05,0,0,Math.PI*2);c.fill()
   }
   c.lineWidth=1.45;c.lineCap='round';c.beginPath();c.arc(dir*4,1.3,4.55,.09*Math.PI,.91*Math.PI);c.stroke()
   wearPart(c,0,w[0],0,0)
+  if(npc)npc.head()
   c.restore()
 }
 function drawClothes(c,w,y,pose,swing){

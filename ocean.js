@@ -437,8 +437,7 @@ const ocean=(()=>{
       seaAt(c,px,sy,0,.92,()=>{
         for(const d of [-36,36])seaBox(c,d,-8,8,50,'#583b36')
         seaBox(c,-90,-10,178,11,'#aa6543')
-        seaBox(c,-23,-56,46,46,'#2a5875');seaBox(c,-15,-80,30,28,'#ffcb9c')
-        seaBox(c,-19,-86,38,10,'#f8f6dd');seaBox(c,-6,-70,3,4,'#102233');seaBox(c,6,-70,3,4,'#102233')
+        drawNPC(c,'ship',0,-10,.89)
         seaBox(c,-58,-110,116,9,'#fe975d');seaBox(c,-52,-101,5,92,'#563c35')
         seaBox(c,48,-101,5,92,'#563c35');seaBox(c,-53,-131,106,21,'#04182a')
         c.fillStyle='#ffe89f';c.font='bold 13px Goldman';c.textAlign='center';c.fillText('Shipwright',0,-116)

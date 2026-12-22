@@ -289,27 +289,16 @@ function drawMerchant(x,y,jester){
   ctx.textAlign='center'
   ctx.font='bold 14px Segoe UI'
   ctx.fillStyle=c
-  ctx.fillText(jester?'◆  Jester':'●  Mari',0,-55)
+  ctx.fillText(jester?'◆  Jester':'●  Mari',0,-72)
   ctx.beginPath()
   ctx.ellipse(0,30,44,10,0,0,tau)
   ctx.fillStyle='#06071988'
   ctx.fill()
   ctx.strokeStyle=c
   ctx.stroke()
-  ctx.translate(0,Math.sin(time*1.6)*3)
-  ctx.fillStyle=jester?'#502e88':'#944735'
-  ctx.beginPath()
-  ctx.moveTo(-26,25);ctx.lineTo(-14,-10);ctx.lineTo(14,-10);ctx.lineTo(26,25)
-  ctx.fill()
-  ctx.fillStyle=jester?'#171131':'#f9c693'
-  ctx.fillRect(-13,-29,26,22)
-  ctx.fillStyle=jester?'#f8eaff':'#3e201c'
-  for(const d of [-1,1])ctx.fillRect(d*6-2,-21,4,6)
-  ctx.fillStyle=c
-  ctx.fillRect(-20,-32,40,5)
-  ctx.fillRect(-12,-43,24,12)
-  if(jester)for(const d of [-1,1])nova(d*19,-34,6,c)
-  nova(0,4,7,c)
+  drawNPC(ctx,jester?'jester':'mari',0,30,.89)
+  if(jester)for(const d of [-1,1])nova(d*27,-42+Math.sin(time*2+d)*4,4,c)
+  ctx.strokeStyle=c
   ctx.fillStyle='#583424'
   ctx.fillRect(15,9,28,21)
   ctx.strokeRect(15,9,28,21)
