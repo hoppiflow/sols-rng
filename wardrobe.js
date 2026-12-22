@@ -1,4 +1,9 @@
 const wardrobe={owned:[],worn:[0,0,0,0]}
+let ownerOutfitPass=''
+function hasClothing(slot,id){
+  if(id===20)return !!ownerOutfitPass
+  return id===21||wardrobe.owned.includes(''+slot+id)
+}
 const wearSlots=['Helmet','Jacket','Pants','Shoes']
 const collections=[
   null,
@@ -20,7 +25,9 @@ const collections=[
   ['Midnight Maid','#191823','#ffffff','#888aa3'],
   ['Chain Denim','#232329','#d6d5dc','#101014'],
   ['Varsity F','#19191c','#f6f6f4','#08080b'],
-  ['Captain’s Tricorn','#361a16','#e8bf68','#140d10']
+  ['Captain’s Tricorn','#361a16','#e8bf68','#140d10'],
+  ['Blind Signal','#10182a','#b5d7ff','#040711'],
+  ['Retro Angler','#183757','#ffcc57','#101727']
 ]
 const fitsSlot=(s,id)=>Number.isInteger(id)&&id>0&&id<collections.length&&
   (![9,10,12,19].includes(id)||s===0)&&(![13,17].includes(id)||s===2)&&(id!==18||s===1)
@@ -40,8 +47,104 @@ function restoreWardrobe(data){
   wardrobe.owned=[...new Set(data.owned.filter(key=>typeof key==='string'&&/^[0-3][1-9]\d?$/.test(key)&&fitsSlot(+key[0],+key.slice(1))))]
   wardrobe.worn=wearSlots.map((_,s)=>{
     const id=data.worn?.[s]
-    return fitsSlot(s,id)&&wardrobe.owned.includes(''+s+id)?id:0
+    return fitsSlot(s,id)&&(hasClothing(s,id)||(id===20&&cloudState?.name?.toLowerCase()==='hoppi'))?id:0
   })
+}
+// Cache the noisy fabric once, including its little eyes.
+let signalFabric
+function signalCloth(){
+  if(signalFabric)return signalFabric
+  const tile=document.createElement('canvas')
+  tile.width=tile.height=160
+  const g=tile.getContext('2d')
+  let n=713
+  function rand(){n=n*16807%2147483647;return n/2147483647}
+  g.fillStyle='#060b16';g.fillRect(0,0,160,160)
+  for(let i=0;i<3000;i++){
+    g.fillStyle=rand()<.5?'#adc9ee6e':'#5471a557'
+    g.fillRect(rand()*160,rand()*160,rand()*5,rand()*6)
+  }
+  g.strokeStyle='#030713dc'
+  for(let i=0;i<105;i++){
+    g.lineWidth=1+rand()*5;g.beginPath();g.moveTo(65,105)
+    g.quadraticCurveTo(rand()*160,rand()*160,rand()*260-50,rand()*260-50);g.stroke()
+  }
+  for(const [x,y,r] of [[22,42,18],[105,108,27],[45,141,12],[139,23,15]]){
+    g.save();g.translate(x,y);g.rotate(rand()-.5)
+    for(const [color,w,h] of [['#02040b',1.45,1],['#819dbe',1,.56],['#071021',.63,.65],['#000209',.46,.5]]){
+      g.fillStyle=color;g.beginPath();g.ellipse(0,0,r*w,r*h,0,0,Math.PI*2);g.fill()
+    }
+    g.fillStyle='#cadfff';g.fillRect(-r*.34,-r*.32,3,3);g.restore()
+  }
+  return signalFabric=tile
+}
+function drawNewSet(c,id,slot,box,poly,both){
+  const dark='#090e17',cream='#ffce9d',white='#eaf4ff'
+  function oval(fill,x,y,w,h){
+    c.fillStyle=fill;c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fill()
+  }
+  if(id===20){
+    if(slot===0){
+      const t=time*.78
+      for(let i=0;i<6;i++){
+        const a=t+i*Math.PI/3
+        c.save();c.translate(Math.cos(a)*39,Math.sin(a)*31+4);c.rotate(Math.sin(a)*.55)
+        const gl=c.createRadialGradient(-3,-2,0,-2,-1,7)
+        gl.addColorStop(0,'#e1eeff');gl.addColorStop(.42,'#677f9d');gl.addColorStop(1,'#192637')
+        oval(gl,0,0,8.5,4);oval('#101924',1,.5,3.8,3.6);c.restore()
+      }
+      both(()=>poly('#060e1c',13,-9,21,-4,25,11,20,7,18,19,15,4))
+      box('#1b2b40',-16,-16,32,31);box('#080c14',-15,-15,30,29);box('#02050d',-13,-13,26,25)
+      c.shadowColor='#9dbcff';c.shadowBlur=6
+      both(()=>poly('#cce3ff',10,0,3,-5,5,0,3,5))
+      c.shadowBlur=0
+      for(let j=-12;j<=12;j+=1.2)box('#9fc7ff19',j,-12,.34,23)
+      box('#6d93bb',10,12,2,.75)
+    }else{
+      const [w,h]=slot===1?[31,35]:slot===3?[15,11]:slot===4?[12.5,33]:[14,32]
+      c.drawImage(signalCloth(),-w/2,slot===3?-1:0,w,h)
+      if(slot===1){
+        for(const [x,y,r] of [[-5,10,1.08],[4,12,-.79],[-1,8,.28]]){
+          c.save();c.translate(x,y);c.rotate(r)
+          box('#ceab2f',-10,-2.1,20,4.2)
+          c.fillStyle=dark;c.font='900 3px Arial';c.textAlign='center';c.textBaseline='middle'
+          c.fillText('CAUTION',0,.1)
+          for(const j of [-9,8])box(dark,j,-2,1.1,4)
+          c.restore()
+        }
+      }
+    }
+    return
+  }
+  if(slot===0){
+    c.fillStyle=cream;c.beginPath();c.roundRect(-12.6,-11.6,25.2,23.2,5);c.fill()
+    for(const d of [-1,1])oval(dark,4*d,-2,1.35,2.1)
+    c.beginPath();c.arc(0,1.5,4.8,.12*Math.PI,.88*Math.PI);c.strokeStyle=dark;c.lineWidth=1.35;c.stroke()
+    poly('#93580d',-14,4,-16,-11,-9,-18,2,-20,14,-15,14,4,11,0,10,-8,-10,-8,-12,4)
+    poly('#e7a620',-16,-9,-13,-16,-6,-19,-8,-16,5,-22,4,-18,12,-20,10,-16,16,-14,11,-8)
+    poly('#ffe478',-13,-11,-10,-17,-4,-18,-9,-14,2,-20,-4,-11,7,-19,4,-10)
+    box('#24418f',-5,-10,11,2)
+    poly('#922524',-18,-10,-10,-8,12,-8,18,-11,14,-6,-12,-6)
+    box('#e9e9ee',11,-23,2,6);box('#226bc5',11,-21,2,2);box('#c62535',11,-19,2,2)
+  }else if(slot===1){
+    box('#126394',-15,0,30,35)
+    both(()=>{
+      poly('#191b21',6,0,15,0,16,35,6,35,7,12)
+      poly('#353740',6,0,13,2,10,9,13,11,6,21)
+      poly('#101217',0,17,6,12,4,17,6,21,2,19,0,23)
+    })
+    oval(cream,0,0,6,3)
+  }else if(slot===4){
+    box(cream,-6,0,12,32);box('#1b1c21',-6.5,0,13,15);box('#373842',-6,1,11,2)
+    box(dark,-6,13,12,2)
+  }else if(slot===2){
+    box('#15171b',-7,0,14,32);box('#25272e',-5,0,9,30)
+    for(let i=0;i<6;i++)poly('#404148',-6,3+i*4,5,5+i*4,3,6+i*4)
+    box('#676870',5,0,1,25)
+  }else{
+    box('#16443e',-7,-1,14,10);box('#267064',-6,0,11,7)
+    box('#b2c7d1',-7,7,16,3);oval(white,5,5,4,4);box('#f6f7ee',-6,7,14,1.6)
+  }
 }
 function wearPart(c,slot,id,x,y,sx=1,sy=1,side=1){
   if(!collections[id])return
@@ -55,7 +158,8 @@ function wearPart(c,slot,id,x,y,sx=1,sy=1,side=1){
     c.closePath();c.fill()
   }
   function both(fn){for(const d of [-1,1]){c.save();c.scale(d,1);fn();c.restore()}}
-  if(id===19){pirateHat(c)}else if(id>=10){
+  if(id===20||id===21)drawNewSet(c,id,slot,box,poly,both)
+  else if(id===19){pirateHat(c)}else if(id>=10){
     drawCostume(c,slot,id,base,light,dark,ink,box,poly,both)
   }else if(slot===0&&id===9){
     const shell=c.createRadialGradient(4,-15,1,1,-7,22)
@@ -401,7 +505,7 @@ function openWardrobe(){
 }
 function renderWardrobe(){
   const worn=wardrobe.worn[wearSlot],key=''+wearSlot+tryId
-  const owned=wardrobe.owned.includes(key),price=wearPrice(tryId)
+  const owned=hasClothing(wearSlot,tryId),price=wearPrice(tryId)
   const name=collections[tryId][0]+([9,10,12,19].includes(tryId)?'':tryId===13?' Shorts':[14,16].includes(tryId)&&wearSlot===2?' Skirt':' '+wearSlots[wearSlot])
   byId('wearTitle').textContent=name
   byId('wearTitle').style.color=collections[tryId][2]
@@ -411,7 +515,7 @@ function renderWardrobe(){
   buy.textContent=owned?(worn===tryId?'Unequip':'Equip'):'Buy & equip · Ⓒ '+format(price)
   buy.onclick=()=>{
     if(!owned){
-      if(tryId===19||tryId===10||wallet.gold<price||wardrobe.owned.includes(key))return
+      if(tryId>=19||tryId===10||wallet.gold<price||wardrobe.owned.includes(key))return
       wallet.gold-=price;wardrobe.owned.push(key)
     }
     wardrobe.worn[wearSlot]=worn===tryId?0:tryId
@@ -426,6 +530,7 @@ function renderWardrobe(){
   const list=byId('wearList')
   list.replaceChildren()
   for(let id=1;id<collections.length;id++){
+    if(id===20&&!ownerOutfitPass)continue
     if((id===19&&!wardrobe.owned.includes("019"))||!fitsSlot(wearSlot,id)||(id===10&&!wardrobe.owned.includes('010')))continue
     const b=document.createElement('button'),c=document.createElement('canvas'),text=document.createElement('span'),cost=document.createElement('small')
     b.className='frame'+(tryId===id?' chosen':'')
@@ -437,7 +542,7 @@ function renderWardrobe(){
     else if(wearSlot===1)wearPart(g,1,id,80,9,3,3)
     else for(const d of [-1,1])wearPart(g,wearSlot,id,80+d*22.5,wearSlot===2?14:46,3,3,d)
     text.textContent=collections[id][0]
-    cost.textContent=worn===id?'Equipped':wardrobe.owned.includes(''+wearSlot+id)?'Owned':'Ⓒ '+format(wearPrice(id))
+    cost.textContent=worn===id?'Equipped':id===20?'Exclusive':id===21?'Free':hasClothing(wearSlot,id)?'Owned':'Ⓒ '+format(wearPrice(id))
     b.append(c,text,cost)
     b.onclick=()=>{tryId=id;renderWardrobe()}
     list.append(b)
@@ -466,6 +571,6 @@ function initWardrobe(){
   setInterval(()=>{
     if(!byId('closet').classList.contains('open'))return
     byId('wearGold').textContent='Ⓒ '+format(wallet.gold)
-    byId('wearBuy').disabled=!wardrobe.owned.includes(''+wearSlot+tryId)&&wallet.gold<wearPrice(tryId)
+    byId('wearBuy').disabled=!hasClothing(wearSlot,tryId)&&wallet.gold<wearPrice(tryId)
   },500)
 }

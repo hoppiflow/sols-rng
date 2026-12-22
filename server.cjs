@@ -147,7 +147,9 @@ http.createServer(async (req,res)=>{
         typeof name!=='string'|| ![aura,left,right].every(validGear)) return finish(400)
       client.actor={id:client.id,title:validGear(data.title)?data.title:'',x,y,size:[.65,1.35].includes(size)?size:1,name:name.replace(/[^\p{L}\p{N} _-]/gu,'').slice(0,16)||'Player',rolls:Number.isSafeInteger(rolls)&&rolls>=0?rolls:0,aura,left,right}
       client.last=Date.now()
-      if(Array.isArray(data.outfit)&&data.outfit.length===4&&data.outfit.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=19&&(![9,10,12,19].includes(n)||i===0)&&(![13,17].includes(n)||i===2)&&(n!==18||i===1)))client.actor.outfit=data.outfit
+      if(Array.isArray(data.outfit)&&data.outfit.length===4&&data.outfit.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=21&&(![9,10,12,19].includes(n)||i===0)&&(![13,17].includes(n)||i===2)&&(n!==18||i===1))){
+        client.actor.outfit=data.outfit.map(n=>n===20&&!accounts.ownerOutfit(req.headers['x-outfit'])?0:n)
+      }
       client.actor.area=['cove','cave'].includes(data.area)?data.area:'town'
       if(client.actor.area==='town'&&clients.has(req.headers['x-player'])&&Number.isFinite(width)&&Number.isFinite(height)){
         const coin=fields.get(client.room).collect(x,y,Math.max(300,width),Math.max(240,height))

@@ -32,11 +32,21 @@ function inventoryView(row){
 }
 module.exports=function accounts(store=db,viewerId=ownerId,mail=rpc){
   const watchers=new Map()
+  const passes=new Map()
+  const owner=row=>row.login==='hoppi'&&digest(row.snapshot.identity)===viewerId
+  function restrictWardrobe(snapshot){
+    const w=snapshot?.game?.wardrobe
+    if(Array.isArray(w?.owned))w.owned=w.owned.filter(key=>!/^([0-3])20$/.test(String(key)))
+    if(Array.isArray(w?.worn))w.worn=w.worn.map(id=>Number(id)===20?0:id)
+  }
   function revoke(login){
     const peers=watchers.get(login)
     if(!peers)return
     watchers.delete(login)
-    for(const res of peers)res.end('event: revoked\ndata: 1\n\n')
+    for(const res of peers){
+      passes.delete(res.outfitPass)
+      res.end('event: revoked\ndata: 1\n\n')
+    }
   }
   async function watch(req,res){
     const token=req.headers.cookie?.match(/(?:^|;\s*)orbit_cloud=([a-f0-9]{64})/)?.[1]
@@ -50,8 +60,14 @@ module.exports=function accounts(store=db,viewerId=ownerId,mail=rpc){
     watchers.set(row.login,peers)
     peers.add(res)
     res.write(': connected\n\n')
+    if(owner(row)){
+      res.outfitPass=random()
+      passes.set(res.outfitPass,row.expires)
+      res.write('event: wardrobe\ndata: '+res.outfitPass+'\n\n')
+    }
     const timer=setInterval(()=>res.write(': alive\n\n'),20000)
     res.on('close',()=>{
+      passes.delete(res.outfitPass)
       clearInterval(timer)
       peers.delete(res)
       if(!peers.size&&watchers.get(row.login)===peers)watchers.delete(row.login)
@@ -60,7 +76,7 @@ module.exports=function accounts(store=db,viewerId=ownerId,mail=rpc){
   const attempts=new Map()
   let busy=0
   setInterval(()=>attempts.clear(),600000).unref()
-  return async(req,res)=>{
+  const handle=async(req,res)=>{
     if(req.method==='GET'&&req.headers.accept==='text/event-stream')return watch(req,res)
     const send=(n,data={})=>res.writeHead(n,{'Content-Type':'application/json'}).end(JSON.stringify(data))
     if(req.method!=='POST'||req.headers['content-type']!=='application/json'||req.headers['x-orbit']!=='1')return send(403)
@@ -82,7 +98,7 @@ module.exports=function accounts(store=db,viewerId=ownerId,mail=rpc){
         const filter={session:digest(session)}
         const row=await store(filter)
         if(!row||row.expires<Date.now())return send(401)
-        const canInspect=row.login==='hoppi'&&digest(row.snapshot.identity)===viewerId
+        const canInspect=owner(row)
         if(action==='feedback'||action==='inbox'){
           const inbox=action==='inbox'
           if(inbox&&!canInspect)return send(403)
@@ -102,9 +118,11 @@ module.exports=function accounts(store=db,viewerId=ownerId,mail=rpc){
         if(row.version!==version)return send(409)
         if(action==='logout'){
           if(!await store({...filter,version},{session:null}))return send(409)
+          if(canInspect)passes.clear()
           cookie('');return send(200)
         }
         if(!valid()||snapshot.identity!==row.snapshot.identity||snapshot.game.rolls<row.snapshot.game.rolls)return send(409)
+        if(!canInspect)restrictWardrobe(snapshot)
         const next=await store({...filter,version},{version:version+1,snapshot,previous:row.snapshot})
         return next?send(200,{version:next.version,canInspect}):send(409)
       }
@@ -115,6 +133,7 @@ module.exports=function accounts(store=db,viewerId=ownerId,mail=rpc){
       attempts.set(ip,(attempts.get(ip)||0)+1);busy++;counted=true
       const register=action==='register'
       if(register&&!valid())return send(400)
+      if(register)restrictWardrobe(snapshot)
       const row=register?null:await store({login})
       const salt=action==='login'&&row?row.pass.split(':')[0]:random()
       const hash=(await derive(password,salt,64,{N:32768,r:8,p:3,maxmem:67108864})).toString('hex')
@@ -137,4 +156,6 @@ module.exports=function accounts(store=db,viewerId=ownerId,mail=rpc){
     }catch{return send(503)}
     finally{if(counted)busy--}
   }
+  handle.ownerOutfit=pass=>passes.get(pass)>Date.now()
+  return handle
 }

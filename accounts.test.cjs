@@ -62,7 +62,8 @@ async function test(){
   await blocked('inspect',{name},403)
   await blocked('inspect',{name:'Mydgjy'})
   assert.equal((await a('inspect',{name:'Mydgjy'})).name,'Mydgjy')
-  const ownerSave={...snapshot,identity:ownerIdentity}
+  const ownerSave=structuredClone({...snapshot,identity:ownerIdentity})
+  ownerSave.game.wardrobe.worn=[20,20,20,20]
   await owner('register',{name:'Hoppi',snapshot:ownerSave})
   assert.equal((await owner('save',{version:1,snapshot:ownerSave})).canInspect,true)
   await a('feedback',{kind:'suggestion',message:'  New biome  '})
@@ -78,10 +79,15 @@ async function test(){
   assert.ok(!JSON.stringify(view).includes(snapshot.identity))
   assert.ok(!['session','pass','recovery','identity','snapshot','settings','profile'].some(k=>k in view))
   await owner('inspect',{name:'Absent'},404)
-  await other('login',{name:'Hoppi'})
+  const pass=(await owner('watch')).join('').match(/event: wardrobe\ndata: ([a-f0-9]+)/)[1]
+  assert.equal(handle.ownerOutfit(pass),true)
+  const restored=await other('login',{name:'Hoppi'})
+  assert.deepEqual(restored.snapshot.game.wardrobe.worn,[20,20,20,20])
+  assert.equal(handle.ownerOutfit(pass),false)
   await owner('inspect',{name},401)
   assert.deepEqual(await other('inspect',{name}),view)
   const firstStream=await a('watch')
+  assert.doesNotMatch(firstStream.join(''),/event: wardrobe/)
   assert.match(firstStream[0],/connected/)
   const second=await b('login')
   assert.match(firstStream.at(-1),/revoked/)

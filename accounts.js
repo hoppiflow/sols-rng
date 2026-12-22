@@ -188,6 +188,10 @@ function initAccounts(){
   }
   initInventoryViewer(panel,request)
   watch=new EventSource('/account')
+  watch.addEventListener('wardrobe',e=>{
+    ownerOutfitPass=e.data
+    if(byId('closet').classList.contains('open'))renderWardrobe()
+  })
   watch.addEventListener('revoked',endSession)
   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
   byId('nickname').value=cloudState.name
