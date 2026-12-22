@@ -78,11 +78,11 @@ function biomeAt(seconds,seed){
   }
   return {index:order[minute%order.length],remaining}
 }
-function worldAt(seconds,seed){
+function worldAt(seconds,seed,firstVisit=0){
   const visit=Math.floor(seconds/visitPeriod)
   const elapsed=seconds%visitPeriod,nextAttempt=visitPeriod-elapsed
   let merchant=0
-  if(elapsed<visitDuration){
+  if(visit>=firstVisit&&elapsed<visitDuration){
     if(merchantChance(visit,seed,0x4d617269)<.50)merchant|=MARI
     if(merchantChance(visit,seed,0x4a657374)<.10)merchant|=JESTER
   }
@@ -92,7 +92,10 @@ function worldAt(seconds,seed){
 function merchantTimer(seconds){
   return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
 }
-function syncWorld(serverTime,room){
+let firstRoomVisit=0
+function syncWorld(serverTime,room,roomCreated=serverTime){
+  // A new room cannot inherit a visit that started before the room existed.
+  firstRoomVisit=room?Math.floor(roomCreated/1000/visitPeriod)+1:0
   clockOffset=serverTime-Date.now()
   worldSeed=0
   for(const ch of room) worldSeed=(Math.imul(worldSeed,31)+ch.charCodeAt(0))>>>0
@@ -136,7 +139,7 @@ function nativeBoost(a,rune=activeRune()){
   return Math.max(b.ids.includes(a.id)?biomeBoost(world.index,a.id):1,extra||1)
 }
 function refreshWorld(){
-  const next=worldAt(Math.floor((Date.now()+clockOffset)/1000),worldSeed)
+  const next=worldAt(Math.floor((Date.now()+clockOffset)/1000),worldSeed,firstRoomVisit)
   const changed=world?.index!==next.index
   world=next
   if(changed)updateRollStats()

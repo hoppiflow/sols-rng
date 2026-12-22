@@ -94,13 +94,16 @@ http.createServer(async (req,res)=>{
     }
     if(clients.size>=80 || [...clients.values()].filter(c=>c.room===room).length>=8) return finish(503)
     const token = randomUUID()
-    const used=new Set([...clients.values()].filter(c=>c.room===room).map(c=>c.slot))
+    const occupants=[...clients.values()].filter(c=>c.room===room)
+    const used=new Set(occupants.map(c=>c.slot))
     let slot=0
     while(used.has(slot)) slot++
     res.writeHead(200,{'Content-Type':'text/event-stream','X-Accel-Buffering':'no'})
-    res.write('event: welcome\ndata: '+JSON.stringify({token,slot,now:Date.now()})+'\n\n')
+    const now=Date.now()
+    const roomCreated=occupants[0]?.roomCreated??now
+    res.write('event: welcome\ndata: '+JSON.stringify({token,slot,now,roomCreated})+'\n\n')
     if(!fields.has(room))fields.set(room,new CoinField())
-    clients.set(token,{room,res,slot,id:randomUUID(),last:0,profile})
+    clients.set(token,{room,roomCreated,res,slot,id:randomUUID(),last:0,profile})
     res.on('close',()=>{
       duel.end(clients.get(token))
       clients.delete(token)

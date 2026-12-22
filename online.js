@@ -116,7 +116,7 @@ async function joinRoom(){
     const welcome=JSON.parse(e.data)
     refreshBar()
     token=welcome.token
-    syncWorld(welcome.now,room)
+    syncWorld(welcome.now,room,welcome.roomCreated)
     if(firstJoin){
       firstJoin=false
       player.x=canvas.width*[.5,.32,.68,.15,.85,.25,.75,.5][welcome.slot]
