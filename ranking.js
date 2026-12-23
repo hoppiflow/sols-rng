@@ -3,6 +3,10 @@ const rankTitles=['Playtime','Best Aura','Rolls','Fish Caught','Challenge','Chal
 const rankColors=['#78e9ff','#ffdb81','#bc9aff','#85ffcb','#ffb573','#ff7397']
 let rankData,rankTab=0,rankLoading=false,rankOffline=false
 const updates=[{
+  title:'HYPER-VOLT · Power Saving Mode',
+  changes:['HYPER-VOLT rarity increased from 1 in 7,500,000 to 1 in 7,000,000,000.',
+  'Jake saw the electricity bill.']
+},{
   title:'Dreammetric · Beyond the Sea',
   changes:['Dreammetric · Challenge+ · 1 in 320,000,000 in Dreamspace only. Runes do not apply.',
   'Reach 1,000,000 m east of port for Beyond the Sea. Two new titles and achievement rewards.',
