@@ -139,7 +139,7 @@ function refreshWorld(){
   renderBoosts()
   updateDay()
   byId('region').textContent=world.index===kyberIndex?'Kyberspace · 1 in 500':b.name+'  ·  '+(b.mult===1?'Base odds':'Boost ×'+b.mult+' for')
-  byId('native').textContent=world.index===kyberIndex?'Exotic · Matrix · Matrix : Overdrive ×5 | Pixelation ×2 · Chess 1 in 1,000,000':world.index===dreamIndex?'Dreamspace · 1 in 1,000,000 every second · 192s · Dreammetric 1 in 320,000,000':b.ids.map(id=>auraIndex.get(id).name).join('  ·  ')
+  byId('native').textContent=world.index===kyberIndex?'Exotic · Matrix · Matrix : Overdrive ×5 | Pixelation ×2 · Chess 1 in 1,000,000':world.index===dreamIndex?'Dreamspace · 1 in '+format(dreamOdds)+' every second · 192s · Dreammetric 1 in 320,000,000':b.ids.map(id=>auraIndex.get(id).name).join('  ·  ')
   byId('trader').textContent=m?label+'  ·  '+merchantTimer(world.tradeTime)+' left':'Merchants away'
   for(const id of [MARI,JESTER])byId('merchant'+id).hidden=!(m&id)
   goods.forEach((g,i)=>{

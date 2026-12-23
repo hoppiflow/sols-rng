@@ -13,7 +13,8 @@ function kyberStarts(minute,seed){
 }
 // Key every attempt to its time slot, independent of how often the HUD refreshes.
 function glitchAt(minute,seed){return merchantChance(minute,seed,0xabad1dea)<1/2000}
-function dreamAt(second,seed){return merchantChance(second,seed,0x538ce15d)<1/1000000}
+const dreamOdds=200000
+function dreamAt(second,seed){return merchantChance(second,seed,0x538ce15d)<1/dreamOdds}
 function rareBiome(seconds,seed=0){
   // Look back so joining an ongoing visit or waking a suspended tab gets the same timer.
   for(let age=0;age<dreamDuration;age++){
