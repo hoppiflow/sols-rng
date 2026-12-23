@@ -34,4 +34,32 @@ function rareBiome(seconds,seed=0){
 function chessOdds(seconds){
   return rareBiome(seconds)?.name==='Kyberspace'?1000000:10000000
 }
-if(typeof module!=='undefined')module.exports={chessOdds,rareBiome}
+// All members replay the same room timeline, independent of their join time.
+// Only advance across new seconds; a suspended tab catches up on its next read.
+function roomBiomeClock(created,seed){
+  let tick=-1,end=0,name='',regular=-1
+  function at(now){
+    const elapsed=Math.max(0,Math.floor((now-created)/1000))
+    if(elapsed<tick){tick=-1;end=0;name='';regular=-1}
+    while(tick<elapsed){
+      tick++
+      if(name&&tick<end){
+        tick=Math.min(elapsed,end-1)
+        continue
+      }
+      if(dreamAt(tick,seed)){
+        name='Dreamspace'
+        end=tick+dreamDuration
+      }else if(tick>=end){
+        name=''
+        if(glitchAt(tick,seed))name='Glitched'
+        else if(kyberStarts(tick,seed))name='Kyberspace'
+        else regular++
+        end=tick+(name==='Kyberspace'?kyberMinutes*60:60)
+      }
+    }
+    return {name,regular,remaining:end-elapsed}
+  }
+  return {at,seed,odds:now=>at(now).name==='Kyberspace'?1000000:10000000}
+}
+if(typeof module!=='undefined')module.exports={chessOdds,rareBiome,roomBiomeClock}

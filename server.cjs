@@ -27,6 +27,8 @@ files.set('/settings.js','settings.js')
 for(const name of ['mobile-hud.css','mobile-panels.css','touch.css','touch.js'])files.set('/'+name,name)
 for(const name of ['gears.js','cutscenes.js','coins.js','coin-field.js','scenes.js','celestial.js','legends.js'])files.set('/'+name,name)
 const fields = new Map()
+const {roomBiomeClock}=require('./biome-clock.js')
+const lobbyClocks=new Map()
 files.set('/biome-clock.js','biome-clock.js')
 files.set('/npc.js','npc.js')
 files.set('/abyss.js','abyss.js')
@@ -88,7 +90,7 @@ http.createServer(async (req,res)=>{
     return
   }
   if(req.method==='GET' && url.pathname==='/events'){
-    const room = url.searchParams.get('room')
+    const room = url.searchParams.get('room')?.trim().toLowerCase()
     if(!/^[a-z0-9_-]{1,24}$/.test(room||'')) return finish(400)
     for(const player of clients.values()){
       if(player.profile!==profile)continue
@@ -103,14 +105,25 @@ http.createServer(async (req,res)=>{
     while(used.has(slot)) slot++
     res.writeHead(200,{'Content-Type':'text/event-stream','X-Accel-Buffering':'no'})
     const now=Date.now()
-    const roomCreated=occupants[0]?.roomCreated??now
-    res.write('event: welcome\ndata: '+JSON.stringify({token,slot,now,roomCreated})+'\n\n')
+    let lobby=lobbyClocks.get(room)
+    if(!lobby){
+      const seed=require('node:crypto').randomInt(0x100000000)
+      lobby={created:now,clock:roomBiomeClock(now,seed)}
+      lobbyClocks.set(room,lobby)
+    }
+    clearTimeout(lobby.expiry)
+    const roomCreated=lobby.created
+    res.write('event: welcome\ndata: '+JSON.stringify({token,slot,now,roomCreated,biomeSeed:lobby.clock.seed})+'\n\n')
     if(!fields.has(room))fields.set(room,new CoinField())
-    clients.set(token,{room,roomCreated,res,slot,id:randomUUID(),last:0,profile})
+    clients.set(token,{room,roomCreated,biomeClock:lobby.clock,res,slot,id:randomUUID(),last:0,profile})
     res.on('close',()=>{
       duel.end(clients.get(token))
       clients.delete(token)
-      if(![...clients.values()].some(c=>c.room===room))fields.delete(room)
+      if(![...clients.values()].some(c=>c.room===room)){
+        fields.delete(room)
+        lobby.expiry=setTimeout(()=>lobbyClocks.delete(room),60000)
+        lobby.expiry.unref()
+      }
     })
     return
   }

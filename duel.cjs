@@ -64,7 +64,7 @@ async function handle(clients,c,data,finish){
   const {from,to,promotion}=data
   if(![from,to].every(v=>typeof v==='string'&&/^[a-h][1-8]$/.test(v))||!['q','r','b','n'].includes(promotion))return finish(400)
   try{d.game.move({from,to,promotion})}catch{return finish(400)}
-  const odds=chessOdds(Math.floor(Date.now()/1000))
+  const odds=c.biomeClock?.odds(Date.now())??chessOdds(Math.floor(Date.now()/1000))
   const reward=randomInt(odds)===0
   for(const p of d.players)emit(p,{type:'move',id,from,to,promotion,ply:data.ply,odds,reward:p===c&&reward})
   return finish(204)

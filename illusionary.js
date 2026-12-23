@@ -81,7 +81,10 @@ function paintDream(c,t,front,remote=false){
   c.restore()
 }
 
-function currentChessOdds(){return chessOdds(Math.floor((Date.now()+clockOffset)/1000))}
+function currentChessOdds(){
+  const now=Date.now()+clockOffset
+  return lobbyClock?.odds(now)??chessOdds(Math.floor(now/1000))
+}
 function chessReward(awarded=false,odds=currentChessOdds()){
   if(!awarded&&Math.random()>=1/odds)return false
   const a=auraIndex.get('illusionary')

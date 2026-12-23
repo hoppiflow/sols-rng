@@ -41,6 +41,9 @@ function biomeAt(seconds,seed){
   const rare=rareBiome(seconds,seed)
   if(rare)return {index:biomes.findIndex(b=>b.name===rare.name),remaining:rare.remaining}
   const minute=Math.floor(seconds/60),remaining=60-seconds%60
+  return regularBiomeAt(minute,seed,remaining)
+}
+function regularBiomeAt(minute,seed,remaining){
   const order=regularBiomes.slice()
   let n=(Math.floor(minute/order.length)+seed)>>>0
   // Anchor Normal once per cycle so two consecutive cycles can't repeat a biome.
@@ -51,7 +54,7 @@ function biomeAt(seconds,seed){
   }
   return {index:order[minute%order.length],remaining}
 }
-function worldAt(seconds,seed,firstVisit=0,merchantSeed=seed){
+function worldAt(seconds,seed,firstVisit=0,merchantSeed=seed,roomState=null){
   const visit=Math.floor(seconds/visitPeriod)
   const elapsed=seconds%visitPeriod,nextAttempt=visitPeriod-elapsed
   let merchant=0
@@ -59,19 +62,23 @@ function worldAt(seconds,seed,firstVisit=0,merchantSeed=seed){
     if(merchantChance(visit,merchantSeed,0x4d617269)<.50)merchant|=MARI
     if(merchantChance(visit,merchantSeed,0x4a657374)<.10)merchant|=JESTER
   }
-  return {...biomeAt(seconds,seed),visit,merchant,nextAttempt,
+  const biome=!roomState?biomeAt(seconds,seed):roomState.name
+    ?{index:biomes.findIndex(b=>b.name===roomState.name),remaining:roomState.remaining}
+    :regularBiomeAt(roomState.regular+seed%regularBiomes.length,seed,roomState.remaining)
+  return {...biome,visit,merchant,nextAttempt,
     tradeTime:merchant?visitDuration-elapsed:nextAttempt}
 }
 function merchantTimer(seconds){
   return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
 }
-let firstRoomVisit=0
-function syncWorld(serverTime,room,roomCreated=serverTime){
+let firstRoomVisit=0,lobbyClock=null
+function syncWorld(serverTime,room,roomCreated=serverTime,biomeSeed){
   // A new room cannot inherit a visit that started before the room existed.
   firstRoomVisit=room?Math.floor(roomCreated/1000/visitPeriod)+1:0
   if(room)clockOffset=serverTime-Date.now()
   worldSeed=0
   for(const ch of room) worldSeed=(Math.imul(worldSeed,31)+ch.charCodeAt(0))>>>0
+  lobbyClock=room?roomBiomeClock(roomCreated,biomeSeed??worldSeed):null
   refreshWorld()
 }
 function restoreWallet(data){
@@ -112,7 +119,8 @@ function nativeBoost(a,rune=activeRune()){
   return Math.max(b.ids.includes(a.id)?biomeBoost(world.index,a.id):1,extra||1)
 }
 function refreshWorld(){
-  const next=worldAt(Math.floor((Date.now()+clockOffset)/1000),0,firstRoomVisit,worldSeed)
+  const now=Date.now()+clockOffset
+  const next=worldAt(Math.floor(now/1000),lobbyClock?.seed??0,firstRoomVisit,worldSeed,lobbyClock?.at(now))
   const changed=world?.index!==next.index
   world=next
   if(changed)updateRollStats()

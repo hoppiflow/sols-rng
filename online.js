@@ -103,8 +103,9 @@ async function joinRoom(){
   try{await ensureIdentity()}catch(e){networkStatus(e.message);return}
   if(attempt!==joinAttempt)return
   let firstJoin=true
-  stream=new EventSource('/events?room='+room)
-  stream.addEventListener('duplicate',()=>{
+  const source=stream=new EventSource('/events?room='+room)
+  source.addEventListener('duplicate',()=>{
+    if(stream!==source)return
     leaveRoom()
     networkStatus('This profile is already playing in another tab.')
   })
@@ -113,10 +114,11 @@ async function joinRoom(){
   stream.addEventListener('coins',e=>{roomCoins=JSON.parse(e.data)})
   stream.addEventListener('pickup',e=>addCoin(JSON.parse(e.data)))
   stream.addEventListener('welcome',e=>{
+    if(stream!==source)return
     const welcome=JSON.parse(e.data)
     refreshBar()
     token=welcome.token
-    syncWorld(welcome.now,room,welcome.roomCreated)
+    syncWorld(welcome.now,room,welcome.roomCreated,welcome.biomeSeed)
     if(firstJoin){
       firstJoin=false
       player.x=canvas.width*[.5,.32,.68,.15,.85,.25,.75,.5][welcome.slot]
@@ -127,6 +129,7 @@ async function joinRoom(){
     sendPosition()
   })
   stream.onmessage=e=>{
+    if(stream!==source)return
     const incoming=JSON.parse(e.data)
     for(const id of peers.keys()) if(!incoming.some(p=>p.id===id)) peers.delete(id)
     for(const p of incoming){
@@ -140,21 +143,28 @@ async function joinRoom(){
     refreshDuelList()
   }
   stream.onerror=()=>{
+    if(stream!==source)return
+    if(source.readyState===EventSource.CLOSED){
+      leaveRoom()
+      networkStatus('Offline or room full')
+      return
+    }
     clearDuel()
     token=''
     roomCoins=[]
     peers.clear()
-    networkStatus(stream.readyState===2?'Offline or room full':'Reconnecting…')
+    networkStatus('Reconnecting…')
   }
 }
 async function sendPosition(){
   if(!token||sending) return
+  const sentToken=token
   sending=true
   try{
     const response=await fetch('/move',{method:'POST',headers:{'X-Player':token,...(ownerOutfitPass?{'X-Outfit':ownerOutfitPass}:{})},
       body:JSON.stringify({title:achievements.title,area,outfit:wardrobe.worn,rolls:state.rolls,size:potionSize(),name:byId('nickname').value,x:player.x/canvas.width,y:player.y/canvas.height,width:canvas.width,height:canvas.height,
         aura:state.currentAura?.id||'',left:gear.left,right:gear.right}),signal:AbortSignal.timeout(3000)})
-    if(response.status===403) joinRoom()
+    if(response.status===403&&sentToken===token)joinRoom()
   }catch{ /* EventSource reconnects after a network interruption */ }
   finally{sending=false}
 }

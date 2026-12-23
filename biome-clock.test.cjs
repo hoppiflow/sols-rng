@@ -1,0 +1,33 @@
+const assert=require('node:assert/strict')
+const {roomBiomeClock}=require('./biome-clock.js')
+const created=1798300859876
+const clock=roomBiomeClock(created,427)
+const at=s=>clock.at(created+s*1000)
+assert.equal(at(0).remaining,60)
+assert.equal(at(59.999).remaining,1)
+assert.equal(at(60).remaining,60)
+const seen=new Set()
+for(let s=0;s<4000000;){
+  const state=at(s)
+  const {name,remaining}=state
+  const length={Dreamspace:192,Glitched:60,Kyberspace:300}[name]||60
+  assert.equal(remaining,length)
+  assert.equal(clock.odds(created+s*1000),name==='Kyberspace'?1000000:10000000)
+  if(!seen.has(name)){
+    const late=roomBiomeClock(created,427)
+    assert.deepEqual(late.at(created+(s+17)*1000),at(s+17))
+    assert.equal(at(s+remaining-1).remaining,1)
+    seen.add(name)
+  }
+  // Dreamspace can start in a regular biome at any second.
+  if(!name){
+    for(let i=1;i<length;i++){
+      if(at(s+i).name){s+=i;break}
+      if(i===length-1)s+=length
+    }
+  }else s+=length
+  if(seen.size===4)break
+}
+assert.equal(seen.size,4)
+assert.equal(at(0).remaining,60)
+console.log('PASS room timers, late join, rewind and chess odds')
