@@ -1,8 +1,10 @@
 const byId = id => document.getElementById(id)
 const auraIndex = new Map(AURAS.map(a=>[a.id,a]))
-const autoCraft={id:'',deposits:{}}
+const autoCraft={id:'',deposits:{},pins:[]}
+let craftGroup=''
 function restoreAutoCraft(saved){
   if(!saved)return
+  autoCraft.pins=Object.keys(recipes).filter(id=>!recipes[id].exclusive&&Array.isArray(saved.pins)&&saved.pins.includes(id))
   for(const [id,g] of Object.entries(recipes)){
     if(saved.id===id)autoCraft.id=id
     for(const [key,n] of Object.entries(g.needs)){
@@ -199,7 +201,28 @@ function craft(id,qty=1){
   saveGame();refreshWorld();updateHUD();renderWorkshop()
   return true
 }
+function initCraftTabs(){
+  for(const [key,label] of Object.entries({'':'All',pinned:'★ Pinned',right:'Right hand',left:'Left hand',material:'Materials'})){
+    const tab=document.createElement('button')
+    tab.textContent=label;tab.dataset.group=key
+    tab.onclick=()=>{
+      craftGroup=key
+      byId('gearSearch').value=''
+      byId('gearFilter').value=''
+      renderWorkshop()
+      byId('recipes').scrollTop=0
+    }
+    byId('craftTabs').append(tab)
+  }
+}
+function togglePin(id){
+  const before=autoCraft.pins
+  autoCraft.pins=before.includes(id)?before.filter(k=>k!==id):[...before,id]
+  if(!saveGame()){autoCraft.pins=before;notifyPlayer('Workshop','Could not save pins.')}
+  renderWorkshop()
+}
 function showRecipe(id){
+  craftGroup=''
   byId('gearSearch').value=recipes[id].name
   byId('gearFilter').value=''
   if(!byId('shop').classList.contains('open'))togglePanel('shop')
@@ -208,6 +231,12 @@ function showRecipe(id){
 }
 function renderWorkshop(){
   if(!byId('shop').classList.contains('open'))return
+  const tabs=byId('craftTabs')
+  if(!tabs.childElementCount)initCraftTabs()
+  for(const tab of tabs.children){
+    tab.setAttribute('aria-pressed',String(tab.dataset.group===craftGroup))
+    if(tab.dataset.group==='pinned')tab.textContent='★ Pinned · '+autoCraft.pins.length
+  }
   const target=recipes[autoCraft.id]
   byId('autoTarget').hidden=byId('stopAuto').hidden=!target
   byId('autoTarget').textContent=target?.name||''
@@ -221,13 +250,17 @@ function renderWorkshop(){
     if(g.exclusive)continue
     let row=byId('item-'+id)
     const owned=id==='base'?gear.base:gear.owned[id]||0
-    const visible=matchesGear(g,query)&&(!filter||(filter==='ready'?canCraft(g):filter==='owned'?owned>0:filter===(g.hand||'material')))
+    const pinned=autoCraft.pins.includes(id)
+    const groupMatch=!craftGroup||(craftGroup==='pinned'?pinned:craftGroup===(g.hand||'material'))
+    const statusMatch=!filter||(filter==='ready'?canCraft(g):filter==='owned'?owned>0:autoCraft.id===id||Object.values(autoCraft.deposits[id]||{}).some(Boolean))
+    const visible=groupMatch&&statusMatch&&(matchesGear(g,query)||Object.keys(g.needs).some(k=>ingredientName(k).toLowerCase().includes(query.toLowerCase())))
     if(!row){
       row=document.createElement('div')
       row.className='inv-row'
       row.id='item-'+id
-      row.innerHTML='<div><b></b><small></small><div></div></div><div class="craftActions"><button class="btn-mini">Equip</button><button class="btn-mini">Craft</button><button class="btn-mini"></button><button class="btn-mini"></button><button class="btn-mini">Insert</button></div>'
+      row.innerHTML='<div><b></b><small></small><div></div></div><div class="craftActions"><button class="btn-mini">Equip</button><button class="btn-mini">Craft</button><button class="btn-mini"></button><button class="btn-mini"></button><button class="btn-mini">Insert</button><button class="btn-mini pinRecipe"></button></div>'
       const [wear,make,batch,auto,insert]=row.lastChild.children
+      row.querySelector('.pinRecipe').onclick=()=>togglePin(id)
       auto.onclick=()=>selectAutoCraft(autoCraft.id===id?'':id)
       insert.onclick=()=>insertStored(id)
       wear.onclick=()=>useRecipe(id)
@@ -238,11 +271,16 @@ function renderWorkshop(){
     row.hidden=!visible
     if(!visible)continue
     shown++
+    const pin=row.querySelector('.pinRecipe')
+    pin.textContent=pinned?'★ Pinned':'☆ Pin'
+    pin.setAttribute('aria-pressed',String(pinned))
+    pin.setAttribute('aria-label',(pinned?'Unpin ':'Pin ')+g.name)
+    row.style.order=pinned?'-1':'0'
     const [title,stats,materials]=row.firstChild.children
     title.textContent=(g.tier?'T'+g.tier+'  ':'')+g.name+(g.hand?' · '+hands[g.hand]:'')+(owned?' ×'+format(owned):'')
     title.style.color=g.color
     stats.textContent=gearInfo(g)
-    materials.replaceChildren()
+    const chips=[];let complete=0
     let max=Infinity,canInsert=false
     const active=autoCraft.id===id
     row.classList.toggle('tracking',active)
@@ -263,9 +301,17 @@ function renderWorkshop(){
       }
       chip.style.color=(tracking?banked:total)>=n?'#6ee7b7':total>=n?'#ffdc81':'#fca5a5'
       max=Math.min(max,Math.floor(total/n))
-      materials.append(chip)
+      if((tracking?banked:total)>=n)complete++
+      chips.push(chip)
     }
     const [wear,make,batch,auto,insert]=row.lastChild.children
+    const key=chips.map(c=>c.textContent+c.style.color).join('|')
+    if(materials.dataset.key!==key){
+      materials.dataset.key=key
+      materials.replaceChildren(...chips)
+    }
+    stats.textContent+=' · '+complete+'/'+chips.length+' ready'
+    row.style.setProperty('--progress',100*complete/chips.length+'%')
     auto.textContent=active?'Stop':'Auto Craft'
     insert.hidden=!active
     insert.disabled=!canInsert
@@ -279,6 +325,7 @@ function renderWorkshop(){
     batch.dataset.count=count
     batch.textContent='Craft ×'+count
   }
+  byId('noRecipes').textContent=craftGroup==='pinned'&&!autoCraft.pins.length?'Pin a recipe with ☆ to keep it here.':'No matching recipes.'
   byId('noRecipes').hidden=shown>0
 }
 

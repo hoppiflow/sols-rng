@@ -307,3 +307,21 @@ body.cinema :is(.panel-modal,#hud ){visibility:hidden}
 @keyframes lullaby{from{transform:rotate(-60deg) translateX(.48em) scale(.25);opacity:0}50%{opacity:1;transform:rotate(-105deg) translateX(.5em) scale(.6)}to{transform:rotate(-165deg) translateX(.48em) scale(.2);opacity:0}}
 
 @keyframes kyber{0%,100%{transform:translateY(-2px);text-shadow:3px 0 #f35cff}50%{transform:translateY(2px);text-shadow:-3px 0 cyan,0 0 9px #20ffe0}}
+
+#shop{width:min(760px,96vw)}
+#autoPanel>div,#autoHint{grid-column:1;min-width:0}
+#autoHint{line-height:1.35}
+#craftTabs button{overflow-wrap:anywhere}
+#craftTabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#craftTabs button{background:#0b1c28;border:1px solid #536e84;font:inherit;font-size:clamp(10px,1.3vw,14px);padding:8px 1px;color:#cadcea;cursor:pointer}
+#craftTabs button[aria-pressed=true]{color:#8ffff3;border-color:#76dfdb;background:#153b43;box-shadow:inset 0 -2px #70e7db}
+#shop #recipes{display:flex;flex-direction:column;gap:7px}
+#recipes .inv-row{flex:none;border:1px solid #435562;background-color:#081626b0;padding:10px}
+#recipes .inv-row[hidden]{display:none}
+#recipes .inv-row>div:first-child{flex:1}
+#recipes .inv-row>div:first-child>div{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+#recipes .inv-row>div:first-child>div>*{background:#0005;border:1px solid #ffffff20;padding:4px 6px;margin:0;font-size:12px}
+#recipes .inv-row>div:first-child:after{content:'';display:block;margin-top:10px;height:3px;background:linear-gradient(to right,#64edc9 var(--progress),#263344 var(--progress))}
+#recipes .pinRecipe{order:-1;color:#c5d5e0}
+#recipes .pinRecipe[aria-pressed=true]{color:#ffe187;background:#42351b}
+@media(max-width:600px),(max-height:600px){#craftHelp,#shop #saveInfo{display:none}#shop #gearSearch{flex:1.55}}

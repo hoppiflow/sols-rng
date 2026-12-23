@@ -16,6 +16,15 @@ function drawLandscape(w,h,b){
     paintIsland(ctx,b,lighting==='DAYTIME')
     ctx.restore()
     islandPixels=ctx.getImageData(0,0,w,h)
+    if(b.name==='Kyberspace'){
+      // Recolor even the baked trees and houses once, leaving the HUD and actors untouched.
+      const pixels=islandPixels.data
+      for(let i=0;i<pixels.length;i+=4){
+        const l=Math.min(255,pixels[i]*.32+pixels[i+1]*.77+pixels[i+2]*.14)
+        pixels[i]=l*.24;pixels[i+1]=l*.94;pixels[i+2]=52+l*1.72
+      }
+      ctx.putImageData(islandPixels,0,0)
+    }
     landscapeKey=key
   }else ctx.putImageData(islandPixels,0,0)
 }
@@ -62,7 +71,7 @@ function paintIsland(g,b,day){
     Null:'020206 7b8390 414954 23242e 090b10 1c1e26 323542 0b0c13',
     Heaven:'559bdf fff4c6 ffdb86 b6895c 796456 ffe5aa b89c6d 85635b',
     Glitched:'010616 05c6be 05eed5 134261 0b0b28 061932 102846 05061b',
-    Kyberspace:'040421 102c62 11edce 17365b 0b1638 076576 143051 091a36',
+    Kyberspace:'020a40 1463e8 3397ff 163c9a 05154a 1746a1 102c72 06153c',
     Dreamspace:'452676 fcd1ff ffa1dc a15fcb 682e88 b76fb1 8054a5 542d77'
   }
   const p=palettes[b.name]?.split(' ').map(v=>'#'+v)

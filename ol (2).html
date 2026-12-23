@@ -158,9 +158,10 @@
     <div class="panel-header">Jake's Workshop</div>
     <div id="slots"></div>
     <div id="autoPanel" class="frame"><div><b>Auto Craft</b><button id="autoTarget" onclick="showRecipe(autoCraft.id)" hidden></button></div><small id="autoHint"></small><button class="btn-mini" id="stopAuto" onclick="selectAutoCraft('')" hidden>Stop</button></div>
-    <small>Manual crafting uses unlocked auras and listed gear, including equipped copies. Underlined items open their recipes.</small>
-    <div class="tabs"><input id="gearSearch" type="search" placeholder="Find gear..." oninput="renderWorkshop()">
-    <select id="gearFilter" aria-label="Gear filter" onchange="renderWorkshop()"><option value="">All recipes</option><option value="right">Right hand</option><option value="left">Left hand</option><option value="material">Materials</option><option value="ready">Craftable</option><option value="owned">Owned</option></select></div>
+    <div id="craftTabs" role="group" aria-label="Recipe groups"></div>
+    <div class="tabs"><input id="gearSearch" type="search" placeholder="Search gear or ingredients" oninput="renderWorkshop()">
+    <select id="gearFilter" aria-label="Gear filter" onchange="renderWorkshop()"><option value="">All states</option><option value="ready">Craftable</option><option value="owned">Owned</option><option value="progress">In progress</option></select></div>
+    <small id="craftHelp">Select a gear ingredient to open its recipe. Manual crafting can consume equipped gear.</small>
     <small hidden id="noRecipes">No matching recipes.</small>
     <div id="recipes"></div>
     <small id="saveInfo">Progress is saved in this browser.</small>
@@ -1031,6 +1032,7 @@
   <script src="npc.js"></script>
   <script src="workshop.js"></script>
   <script src="effects.js"></script>
+  <script src="biome-clock.js"></script>
   <script src="world.js"></script>
   <script src="potions.js"></script>
   <script src="online.js"></script>

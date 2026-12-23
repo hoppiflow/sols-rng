@@ -81,15 +81,16 @@ function paintDream(c,t,front,remote=false){
   c.restore()
 }
 
-function chessReward(awarded=false){
-  if(!awarded&&Math.random()>=1/10000000)return false
+function currentChessOdds(){return chessOdds(Math.floor((Date.now()+clockOffset)/1000))}
+function chessReward(awarded=false,odds=currentChessOdds()){
+  if(!awarded&&Math.random()>=1/odds)return false
   const a=auraIndex.get('illusionary')
   if(!state.inventory[a.id]&&usedSlots()>=inventoryData.limit)inventoryData.limit++
   if(!inventoryData.seen.includes(a.id))inventoryData.seen.push(a.id)
   grantAura(a,true,true)
   recordProfileRoll(a);updateHUD();playerProfile.publish()
-  revealDream()
-  notifyPlayer('Chess reward','Illusionary · 1 in 10,000,000')
+  revealDream(odds)
+  notifyPlayer('Chess reward','Illusionary · 1 in '+format(odds))
   return true
 }
 async function chessAsset(file,hash,type){
@@ -309,7 +310,7 @@ function openChess(match=null){
     #dreamRoom header{display:flex;align-items:center;gap:6px}
     #dreamRoom h2{letter-spacing:.08em}
   }</style>
-  <header><canvas width="840" height="680"></canvas><div><h2>Illusionary</h2><small>1 IN 10,000,000 · PER MOVE</small></div></header>
+  <header><canvas width="840" height="680"></canvas><div><h2>Illusionary</h2><small id="chessOddsLabel"></small></div></header>
   <section><button id="matchRolls" class="frame" style="width:100%;padding:5px;color:#99ffc2"></button><output role="status">Loading chess…</output><div id="dreamGrid"></div>
   <footer><button class="frame" id="dreamExit">‹ Return</button>
   <select class="frame" aria-label="Promote pawn to"><option value="q">Queen</option><option value="r">Rook</option><option value="b">Bishop</option><option value="n">Knight</option></select>
@@ -320,6 +321,8 @@ function openChess(match=null){
   const side=match?.color||'w'
   const rollControl=byId('matchRolls')
   function showRolls(){
+    const odds=currentChessOdds()
+    room.querySelector('#chessOddsLabel').textContent='1 IN '+format(odds)+' · PER MOVE'+(odds===1000000?' · KYBERSPACE ×10':'')
     rollControl.disabled=autoBtn.disabled||!!inventoryData.pending
     rollControl.textContent=format(state.rolls)+' rolls · '+(inventoryData.pending?'Storage full':autoBtn.disabled?'Auto at 100 rolls':'Auto '+(state.autoRoll?'ON':'OFF'))
   }
@@ -332,7 +335,7 @@ function openChess(match=null){
     byId('dreamExit').textContent='Leave match'
     const header=room.querySelector('header')
     header.style.cssText='display:block;width:min(340px,90vw);text-align:left'
-    header.innerHTML='<strong></strong><div role="log" style="height:min(25vh,220px);overflow:auto;overflow-wrap:anywhere;background:#040819;padding:8px;margin:8px 0"></div><form style="display:flex"><input maxlength="200" class="frame" style="min-width:0;flex:1" placeholder="Private match chat" autocomplete="off"><button class="frame">Send</button></form>'
+    header.innerHTML='<strong></strong><small id="chessOddsLabel" style="display:block;color:#81bbff"></small><div role="log" style="height:min(25vh,220px);overflow:auto;overflow-wrap:anywhere;background:#040819;padding:8px;margin:8px 0"></div><form style="display:flex"><input maxlength="200" class="frame" style="min-width:0;flex:1" placeholder="Private match chat" autocomplete="off"><button class="frame">Send</button></form>'
     header.firstChild.textContent='vs '+match.name+' · You play '+(side==='w'?'White':'Black')
     const log=header.querySelector('[role=log]'),form=header.querySelector('form'),input=form.querySelector('input')
     function line(text,name,title){
@@ -453,7 +456,7 @@ function openChess(match=null){
           if(e.type==='text')return match.line(e.text,e.name,e.title)
           if(e.type!=='move'||e.ply!==game.history().length)return
           last=game.move({from:e.from,to:e.to,promotion:e.promotion})
-          if(e.reward&&last.color===side)winner=chessReward(true)
+          if(e.reward&&last.color===side)winner=chessReward(true,e.odds)
           selected='';ready=true;draw()
         }
         match.queue.splice(0).forEach(match.receive)
@@ -465,7 +468,7 @@ function openChess(match=null){
   start()
 }
 
-function revealDream(){
+function revealDream(odds=currentChessOdds()){
   const layer=document.createElement('canvas'),c=layer.getContext('2d')
   layer.width=800;layer.height=600
   layer.style.cssText='position:fixed;inset:0;margin:auto;width:min(100vw,120vh);height:auto;pointer-events:none;z-index:9999'
@@ -493,7 +496,7 @@ function revealDream(){
     c.font='bold 46px Georgia'
     c.strokeText('I L L U S I O N A R Y',0,145);c.fillText('I L L U S I O N A R Y',0,145)
     c.font='bold 22px Georgia'
-    c.strokeText('Chess reward  ·  1 in 10,000,000',0,184);c.fillText('Chess reward  ·  1 in 10,000,000',0,184)
+    c.strokeText('Chess reward  ·  1 in '+format(odds),0,184);c.fillText('Chess reward  ·  1 in '+format(odds),0,184)
     c.restore();requestAnimationFrame(frame)
   }
   requestAnimationFrame(frame)
