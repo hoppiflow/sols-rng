@@ -37,9 +37,25 @@ function chessOdds(seconds){
 }
 // All members replay the same room timeline, independent of their join time.
 // Only advance across new seconds; a suspended tab catches up on its next read.
+const spawnNames=['Normal','Windy','Snowy','Rainy','Starfall','Hell','Corruption','Null','Heaven','Glitched','Dreamspace','Kyberspace']
+function biomeCommand(value,now){
+  if(typeof value!=='string')return undefined
+  const key=value.trim().toLowerCase()
+  if(key==='reset')return null
+  const name=spawnNames.find(n=>n.toLowerCase()===key)
+  if(!name)return undefined
+  const seconds=name==='Dreamspace'?dreamDuration:name==='Kyberspace'?kyberMinutes*60:60
+  return {name,until:now+seconds*1000}
+}
+function forcedBiome(event,now){
+  return event?.until>now?{name:event.name,remaining:Math.ceil((event.until-now)/1000)}:null
+}
 function roomBiomeClock(created,seed){
+  let override=null
   let tick=-1,end=0,name='',regular=-1
   function at(now){
+    const active=forcedBiome(override,now)
+    if(active)return active
     const elapsed=Math.max(0,Math.floor((now-created)/1000))
     if(elapsed<tick){tick=-1;end=0;name='';regular=-1}
     while(tick<elapsed){
@@ -61,6 +77,7 @@ function roomBiomeClock(created,seed){
     }
     return {name,regular,remaining:end-elapsed}
   }
-  return {at,seed,odds:now=>at(now).name==='Kyberspace'?1000000:10000000}
+  return {at,seed,setOverride:event=>{override=event},get override(){return override},
+    odds:now=>at(now).name==='Kyberspace'?1000000:10000000}
 }
-if(typeof module!=='undefined')module.exports={chessOdds,rareBiome,roomBiomeClock}
+if(typeof module!=='undefined')module.exports={chessOdds,rareBiome,roomBiomeClock,biomeCommand}

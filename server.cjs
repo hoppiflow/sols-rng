@@ -27,7 +27,7 @@ files.set('/settings.js','settings.js')
 for(const name of ['mobile-hud.css','mobile-panels.css','touch.css','touch.js'])files.set('/'+name,name)
 for(const name of ['gears.js','cutscenes.js','coins.js','coin-field.js','scenes.js','celestial.js','legends.js'])files.set('/'+name,name)
 const fields = new Map()
-const {roomBiomeClock}=require('./biome-clock.js')
+const {roomBiomeClock,biomeCommand}=require('./biome-clock.js')
 const lobbyClocks=new Map()
 files.set('/biome-clock.js','biome-clock.js')
 files.set('/npc.js','npc.js')
@@ -49,7 +49,20 @@ http.createServer(async (req,res)=>{
   res.setHeader('Cache-Control','no-store')
   if(req.method==='GET'&&url.pathname==='/clock')return res.end(String(Date.now()))
   if(req.method==='GET'&&url.pathname==='/version')return res.end(build)
-  if(url.pathname==='/account')return accounts(req,res)
+  if(url.pathname==='/account')return accounts(req,res,(data,send)=>{
+    const now=Date.now(),event=biomeCommand(data.biome,now)
+    if(event===undefined)return send(400)
+    if(data.player==='')return send(200,{event,now})
+    const actor=clients.get(data.player)
+    const profileCookie=req.headers.cookie?.match(/(?:^|;\s*)orbit_session=([a-f0-9]{64})(?:;|$)/)?.[1]
+    if(!actor||actor.profile!==profileCookie)return send(403)
+    actor.biomeClock.setOverride(event)
+    const message='event: biome\ndata: '+JSON.stringify({event,now})+'\n\n'
+    for(const peer of clients.values()){
+      if(peer.room===actor.room&&!peer.res.destroyed)peer.res.write(message)
+    }
+    return send(200,{event,now})
+  })
   if(req.method==='GET' && url.pathname==='/healthz')return finish(200)
   const profile=req.headers.cookie?.match(/(?:^|;\s*)orbit_session=([a-f0-9]{64})(?:;|$)/)?.[1]
   if(url.pathname==='/identity')return bindProfile(req,res,profile)
@@ -113,7 +126,7 @@ http.createServer(async (req,res)=>{
     }
     clearTimeout(lobby.expiry)
     const roomCreated=lobby.created
-    res.write('event: welcome\ndata: '+JSON.stringify({token,slot,now,roomCreated,biomeSeed:lobby.clock.seed})+'\n\n')
+    res.write('event: welcome\ndata: '+JSON.stringify({token,slot,now,roomCreated,biomeSeed:lobby.clock.seed,override:lobby.clock.override})+'\n\n')
     if(!fields.has(room))fields.set(room,new CoinField())
     clients.set(token,{room,roomCreated,biomeClock:lobby.clock,res,slot,id:randomUUID(),last:0,profile})
     res.on('close',()=>{

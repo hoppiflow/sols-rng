@@ -83,6 +83,8 @@ function paintDream(c,t,front,remote=false){
 
 function currentChessOdds(){
   const now=Date.now()+clockOffset
+  const solo=!lobbyClock&&forcedBiome(soloBiome,now)
+  if(solo)return solo.name==='Kyberspace'?1000000:10000000
   return lobbyClock?.odds(now)??chessOdds(Math.floor(now/1000))
 }
 function chessReward(awarded=false,odds=currentChessOdds()){

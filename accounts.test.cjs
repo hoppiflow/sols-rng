@@ -39,7 +39,8 @@ function device(){
     let status,result
     const req=Readable.from([body])
     Object.assign(req,{method:'POST',headers,socket:{remoteAddress:'localhost'}})
-    await handle(req,{setHeader(k,v){cookie=v.split(';')[0]},writeHead(s){status=s;return this},end(v){result=JSON.parse(v)}})
+    await handle(req,{setHeader(k,v){cookie=v.split(';')[0]},writeHead(s){status=s;return this},end(v){result=JSON.parse(v)}},
+      (data,send)=>send(200,{biome:data.biome}))
     assert.equal(status,expected,action)
     return result
   }
@@ -65,6 +66,8 @@ async function test(){
   const ownerSave=structuredClone({...snapshot,identity:ownerIdentity})
   ownerSave.game.wardrobe.worn=[20,20,20,20]
   await owner('register',{name:'Hoppi',snapshot:ownerSave})
+  await a('biome',{name:'Hoppi',biome:'Hell'},403)
+  assert.equal((await owner('biome',{biome:'Hell'})).biome,'Hell')
   assert.equal((await owner('save',{version:1,snapshot:ownerSave})).canInspect,true)
   await a('feedback',{kind:'suggestion',message:'  New biome  '})
   await blocked('feedback',{kind:'complaint',message:'Check roll count'})

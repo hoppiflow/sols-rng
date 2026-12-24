@@ -71,14 +71,15 @@ function worldAt(seconds,seed,firstVisit=0,merchantSeed=seed,roomState=null){
 function merchantTimer(seconds){
   return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')
 }
-let firstRoomVisit=0,lobbyClock=null
-function syncWorld(serverTime,room,roomCreated=serverTime,biomeSeed){
+let firstRoomVisit=0,lobbyClock=null,soloBiome=null
+function syncWorld(serverTime,room,roomCreated=serverTime,biomeSeed,override=null){
   // A new room cannot inherit a visit that started before the room existed.
   firstRoomVisit=room?Math.floor(roomCreated/1000/visitPeriod)+1:0
   if(room)clockOffset=serverTime-Date.now()
   worldSeed=0
   for(const ch of room) worldSeed=(Math.imul(worldSeed,31)+ch.charCodeAt(0))>>>0
   lobbyClock=room?roomBiomeClock(roomCreated,biomeSeed??worldSeed):null
+  lobbyClock?.setOverride(override)
   refreshWorld()
 }
 function restoreWallet(data){
@@ -120,7 +121,7 @@ function nativeBoost(a,rune=activeRune()){
 }
 function refreshWorld(){
   const now=Date.now()+clockOffset
-  const next=worldAt(Math.floor(now/1000),lobbyClock?.seed??0,firstRoomVisit,worldSeed,lobbyClock?.at(now))
+  const next=worldAt(Math.floor(now/1000),lobbyClock?.seed??0,firstRoomVisit,worldSeed,lobbyClock?lobbyClock.at(now):forcedBiome(soloBiome,now))
   const changed=world?.index!==next.index
   world=next
   if(changed)updateRollStats()

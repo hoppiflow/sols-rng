@@ -118,7 +118,7 @@ async function joinRoom(){
     const welcome=JSON.parse(e.data)
     refreshBar()
     token=welcome.token
-    syncWorld(welcome.now,room,welcome.roomCreated,welcome.biomeSeed)
+    syncWorld(welcome.now,room,welcome.roomCreated,welcome.biomeSeed,welcome.override)
     if(firstJoin){
       firstJoin=false
       player.x=canvas.width*[.5,.32,.68,.15,.85,.25,.75,.5][welcome.slot]
@@ -127,6 +127,13 @@ async function joinRoom(){
     }
     networkStatus('Joined '+room)
     sendPosition()
+  })
+  source.addEventListener('biome',e=>{
+    if(stream!==source||!lobbyClock)return
+    const {event,now}=JSON.parse(e.data)
+    clockOffset=now-Date.now()
+    lobbyClock.setOverride(event)
+    refreshWorld()
   })
   stream.onmessage=e=>{
     if(stream!==source)return
@@ -262,11 +269,29 @@ async function redeemCode(code){
   }catch{tell('Could not confirm redemption. Check your connection and storage, then retry.')}
   finally{redeeming=false}
 }
+async function requestBiome(value){
+  const tell=text=>showMessage({name:'System',text})
+  if(!ownerOutfitPass)return tell('Owner only.')
+  const key=value.toLowerCase(),biome=key==='glitch'?'glitched':key==='cyberspace'?'kyberspace':key
+  if(biomeCommand(biome,0)===undefined)return tell('/biome <name> · '+spawnNames.join(', ')+' · /biome reset')
+  if(stream&&!token)return tell('Wait for the room connection.')
+  const player=token,attempt=joinAttempt
+  try{
+    const res=await fetch('/account',{method:'POST',headers:{'Content-Type':'application/json','X-Orbit':'1'},
+      body:JSON.stringify({action:'biome',biome,player}),signal:AbortSignal.timeout(15000)})
+    if(!res.ok)return tell(res.status===403?'Owner or room verification failed.':'Could not switch biome.')
+    const {event,now}=await res.json()
+    if(player!==token||attempt!==joinAttempt)return
+    if(!player){soloBiome=event;clockOffset=now-Date.now();refreshWorld()}
+    tell((player?'Room':'Solo')+' · '+(event?event.name+' · '+(event.until-now)/1000+'s':'Natural rotation restored'))
+  }catch{tell('Could not confirm biome. Check your connection.')}
+}
 byId('chat').onsubmit=e=>{
   e.preventDefault()
   const text=byId('chatText').value.trim()
   if(!text)return
   byId('chatText').value=''
+  if(/^\/biome(?:\s|$)/i.test(text))return requestBiome(text.slice(6).trim())
   if(text.toUpperCase()==='OPENSEAS')return ocean.redeem()
   if(text.toUpperCase()==='WERTYHUESOS')return claimSeraph()
   if(text.toUpperCase()==='FREEOBLIVION'){

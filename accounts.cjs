@@ -76,7 +76,7 @@ module.exports=function accounts(store=db,viewerId=ownerId,mail=rpc){
   const attempts=new Map()
   let busy=0
   setInterval(()=>attempts.clear(),600000).unref()
-  const handle=async(req,res)=>{
+  const handle=async(req,res,spawnBiome)=>{
     if(req.method==='GET'&&req.headers.accept==='text/event-stream')return watch(req,res)
     const send=(n,data={})=>res.writeHead(n,{'Content-Type':'application/json'}).end(JSON.stringify(data))
     if(req.method!=='POST'||req.headers['content-type']!=='application/json'||req.headers['x-orbit']!=='1')return send(403)
@@ -93,12 +93,16 @@ module.exports=function accounts(store=db,viewerId=ownerId,mail=rpc){
     const valid=()=>Number.isSafeInteger(snapshot?.game?.rolls)&&snapshot.game.rolls>=0&&snapshot.game.inventory&&snapshot.game.inventoryData&&snapshot.game.gear&&snapshot.game.wallet&&/^[a-f0-9]{64}$/.test(snapshot.identity)
     let counted=false
     try{
-      if(['save','logout','resume','inspect','feedback','inbox'].includes(action)){
+      if(['save','logout','resume','inspect','feedback','inbox','biome'].includes(action)){
         if(!session)return send(401)
         const filter={session:digest(session)}
         const row=await store(filter)
         if(!row||row.expires<Date.now())return send(401)
         const canInspect=owner(row)
+        if(action==='biome'){
+          if(!canInspect||!spawnBiome)return send(403)
+          return spawnBiome(data,send)
+        }
         if(action==='feedback'||action==='inbox'){
           const inbox=action==='inbox'
           if(inbox&&!canInspect)return send(403)
