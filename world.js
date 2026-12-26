@@ -161,7 +161,7 @@ function purchase(i){
   wallet[currency]-=g.price
   wallet.bought[i]=(wallet.bought[i]||0)+1
   if(g.key==='base')gear.base++
-  else if(bottles[i]?.odds)collectPotion(i)
+  else if(bottles[i]?.odds)collectPotion(i,1,'merchant')
   else wallet[g.key]+=g.amount
   if(g.key==='base')finishAutoCraft()
   saveGame()

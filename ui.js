@@ -23,6 +23,10 @@ function restoreInventory(data){
   if(!data)return
   if(data.freeOblivion===true)inventoryData.freeOblivion=true
   inventoryData.casinoPass=data.casinoPass===true
+  inventoryData.potionActivity={}
+  for(const [key,value] of Object.entries(data.potionActivity||{})){
+    if(/^(7|11)_(drop|merchant|achievement|casino|code|use)$/.test(key)&&Number.isSafeInteger(value)&&value>=0)inventoryData.potionActivity[key]=value
+  }
   if(inventoryData.casinoPass&&data.blackjack)inventoryData.blackjack=data.blackjack
   for(const key of ['locked','favorites'])inventoryData[key]=(data[key]||[]).filter(id=>state.inventory[id])
   inventoryData.limit=Math.min(AURAS.length,Math.max(8,usedSlots(),Number.isSafeInteger(data.limit)?data.limit:8))
@@ -245,6 +249,7 @@ function usePotions(batch){
   if(batch.some(([id,n])=>id===7&&(n!==1||transcendRemaining())))return false
   for(const [i,n] of batch){
     inventoryData.potions[i]-=n
+    potionActivity(i,'use',n)
     if(i===7)inventoryData.casinoTransLeft=Math.max(0,(inventoryData.casinoTransLeft||0)-n)
     activatePotion(i,n)
   }

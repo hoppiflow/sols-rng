@@ -199,6 +199,7 @@ function prizeLabel(prize){return prize.map(([id,n])=>bottles[id].name+' ×'+n).
 function creditPrize(prize){
   for(const [id,n] of prize){
     inventoryData.potions[id]+=n
+    potionActivity(id,'casino',n)
     if(id===7){
       inventoryData.casinoTransWon=(inventoryData.casinoTransWon||0)+n
       inventoryData.casinoTransLeft=(inventoryData.casinoTransLeft||0)+n

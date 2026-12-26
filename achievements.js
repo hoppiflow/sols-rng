@@ -125,6 +125,7 @@ function checkAwards(silent=false){
     const potion=titlePotions[Math.floor(Math.random()*titlePotions.length)]
     achievements.rewards[id]=potion
     inventoryData.potions[potion]++
+    potionActivity(potion,'achievement',1)
     prizes.push(bottles[potion].name)
   }
   if(added.length||prizes.length){

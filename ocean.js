@@ -43,7 +43,8 @@ const ocean=(()=>{
     const message=text=>showMessage({name:'Open Seas',text})
     if(S().redeemed)return message('OPENSEAS already claimed.')
     S().redeemed=true;inventoryData.potions[11]++;wallet.gold+=50000
-    if(!saveGame()){S().redeemed=false;inventoryData.potions[11]--;wallet.gold-=50000;return message('Save unavailable. Try again.')}
+    potionActivity(11,'code',1)
+    if(!saveGame()){S().redeemed=false;inventoryData.potions[11]--;potionActivity(11,'code',-1);wallet.gold-=50000;return message('Save unavailable. Try again.')}
     refreshWorld();refreshBar();message('OPENSEAS · +1 Warp Potion · +50,000 gold')
   }
   function beach(){

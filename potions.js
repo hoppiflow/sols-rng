@@ -108,8 +108,16 @@ function rollDrop(){
   if(id<0)return
   collectPotion(id,gear.right==='holo'&&Math.random()<.15?2:1)
 }
-function collectPotion(id,count=1){
+// Cumulative totals survive retries and capture gains and uses between two cloud saves.
+function potionActivity(id,source,count){
+  if(id!==7&&id!==11)return
+  const totals=inventoryData.potionActivity??={}
+  const key=id+'_'+source
+  totals[key]=(totals[key]||0)+count
+}
+function collectPotion(id,count=1,source='drop'){
   inventoryData.potions[id]+=count
+  potionActivity(id,source,count)
   notifyPlayer('Item Collected',bottles[id].name+' ×'+count)
 }
 let lastPotionTick=performance.now()
