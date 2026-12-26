@@ -180,12 +180,14 @@ function showDealer(){
 }
 function prizeFor(a,n){
   const tier=challengeTier(a.id)
-  const rarity=tier==='Challenge+'?Infinity:tier==='Challenge'?Math.max(1e8,a.chance):a.chance
-  const base=rarity>=1e9?[[10,2],[8,1]]:rarity>=1e8?[[10,1],[9,1]]:
+  const rarity=a.chance
+  const base=tier==='Challenge+'?[[10,1],[8,1],[4,1]]:
+    tier==='Challenge'?[[10,1],[5,1]]:
+    rarity>=1e9?[[10,rarity>=3e9?3:2],[8,1]]:rarity>=1e8?[[10,1],[9,1]]:
     rarity>=1e7?[[9,1],[5,1]]:rarity>=1e6?[[5,1],[6,1]]:
     rarity>=1e5?[[5,1]]:rarity>=1e4?[[0,3],[1,2]]:rarity>=1000?[[0,2]]:[[0,1]]
-  const extra=tier==='Challenge+'?[[4,1]]:rarity>=3e9?[[10,1]]:[]
-  return base.concat(extra).map(([id,count])=>[id,count*n/2])
+  if(!tier&&rarity>=1e8&&rarity<=3e9)base.push([7,1])
+  return base.map(([id,count])=>[id,count*n/2])
 }
 function prizeLabel(prize){return prize.map(([id,n])=>bottles[id].name+' ×'+n).join(' + ')}
 function creditPrize(prize){for(const [id,n] of prize)inventoryData.potions[id]+=n}
