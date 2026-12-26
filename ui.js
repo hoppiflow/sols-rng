@@ -34,6 +34,10 @@ function restoreInventory(data){
     ?data.transcendReadyAt
     :state.rolls+Math.min(transcendCooldown,activeTranscendent?.left||0)
   inventoryData.potions=inventoryData.potions.map((_,i)=>Math.max(0,Number(data.potions?.[i])||0))
+  for(const key of ['casinoTransWon','casinoTransLeft']){
+    inventoryData[key]=Number.isSafeInteger(data[key])&&data[key]>0?data[key]:0
+  }
+  inventoryData.casinoTransLeft=Math.min(inventoryData.casinoTransLeft,inventoryData.casinoTransWon,inventoryData.potions[7])
 }
 let noticeTimer
 function notifyPlayer(title,text){
@@ -241,6 +245,7 @@ function usePotions(batch){
   if(batch.some(([id,n])=>id===7&&(n!==1||transcendRemaining())))return false
   for(const [i,n] of batch){
     inventoryData.potions[i]-=n
+    if(i===7)inventoryData.casinoTransLeft=Math.max(0,(inventoryData.casinoTransLeft||0)-n)
     activatePotion(i,n)
   }
   saveGame();refreshWorld();updateHUD();renderBag()

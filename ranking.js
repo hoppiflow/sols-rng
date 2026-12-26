@@ -12,7 +12,7 @@ const updates=[{
 },{
   title:'Casino · Potion Rewards',
   changes:[
-    'Win at 8× with a regular aura rated from 1 in 100 million through 1 in 3 billion to earn 4 extra Transcendent Potions.',
+    'Regular auras rated from 1 in 100 million through 1 in 1 billion earn 1 extra Transcendent Potion on a 4× win or 2 on an 8× win.',
     'Challenge wins include 1 Oblivion Potion at 4× or 2 at 8×. Challenge+ wins include 2 at 4× or 4 at 8×.',
     'At 8×, Challenge also pays 4 Heavenly and 3 Godly (Zeus). Challenge+ also pays 7 Heavenly and 4 Godlike.'
   ]
