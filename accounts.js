@@ -356,6 +356,9 @@ function initMailbox(request,account){
   #mailBox article b{color:#8ce4ff}
   #mailBox footer{margin:8px 0 0}
   #mailBox [role=status]{color:#ffdc95}
+  #mailBox [hidden]{display:none}
+  #mailBox .preview{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  #mailBox .discussion{padding-top:12px;border-top:1px solid #42648a;justify-content:space-between}
   </style>
   <header><b>Player Forum</b><button aria-label="Close">✕</button></header>
   <nav><button data-tab="suggestion">Ideas</button><button data-tab="complaint">Complaints</button><button data-tab="mine">My Posts</button><button id="mailInbox" data-tab="inbox" hidden>Archive</button><button class="primary">+ New Post</button></nav>
@@ -363,6 +366,21 @@ function initMailbox(request,account){
   document.body.append(box)
   const list=box.querySelector('section'),status=box.querySelector('[role=status]'),more=byId('mailMore')
   let tab='suggestion',thread=null,version=0
+  const nav=box.querySelector('nav'),heading=box.querySelector('header b')
+  const route=()=>location.hash.match(/^#forum\/(suggestion|complaint|mine|inbox)(?:\/([1-9]\d{0,14}))?$/)
+  function navigate(id=null){
+    const hash='#forum/'+tab+(id?'/'+id:'')
+    if(location.hash!==hash)history.pushState(null,'',hash)
+    if(!box.open)box.showModal()
+    load(id)
+  }
+  function restore(){
+    const match=route()
+    if(!match){if(box.open)box.close();return}
+    if(!cloudState)return
+    tab=match[1]
+    navigate(Number(match[2])||null)
+  }
   function add(parent,tag,label,click){
     const el=document.createElement(tag)
     el.textContent=label
@@ -383,16 +401,23 @@ function initMailbox(request,account){
     article.dataset.kind=item.kind||'reply'
     add(article,'b',item.sender+'  ')
     add(article,'small',[item.kind,item.is_public===false?'Private archive':'',new Date(item.created_at).toLocaleString(),item.edited_at?'edited':''].filter(Boolean).join(' · '))
-    add(article,'p',item.message)
+    const message=add(article,'p',item.message)
+    if(!detail)message.className='preview'
     const actions=add(article,'footer','')
-    if(!detail)add(actions,'button',item.is_public?'Comments ('+item.replies+')':'View',()=>load(item.id))
+    if(!detail)add(actions,'button',item.is_public?'Open discussion · '+item.replies+' comments':'View',()=>navigate(item.id)).className='primary'
     if(item.mine)add(actions,'button','Edit',()=>compose(item.kind?'edit':'editReply',item))
   }
   function fail(e){
     status.textContent=e.status===429?'Please wait a few seconds and try again.':e.status===401?'Sign in again to continue.':'Forum unavailable. Please try again.'
   }
   async function load(id=null,cursor=null){
-    if(!cursor){reset();thread=id}
+    if(!cursor){
+      reset()
+      thread=id
+      nav.hidden=!!id
+      heading.textContent=id?'Discussion #'+id:'Player Forum'
+      if(id)add(list,'button','‹ Back to forum',()=>navigate())
+    }
     const current=++version
     more.disabled=true
     status.textContent='Loading…'
@@ -401,9 +426,13 @@ function initMailbox(request,account){
       if(current!==version)return
       status.textContent=''
       if(id&&!cursor){
-        add(list,'button','‹ Back',()=>load())
         card(data.topic,true)
-        if(data.topic.is_public)add(list,'button','+ Comment',()=>compose('reply',data.topic)).className='primary'
+        if(data.topic.is_public){
+          const bar=add(list,'header','')
+          bar.className='discussion'
+          add(bar,'b','Comments')
+          add(bar,'button','+ Comment',()=>compose('reply',data.topic)).className='primary'
+        }
       }
       for(const row of data.items)card(row,!!id)
       if(!data.items.length&&!cursor&&(!id||data.topic.is_public))add(list,'p',id?'No comments yet.':'No posts yet.')
@@ -450,18 +479,23 @@ function initMailbox(request,account){
         const data=await request('forum',{op,id:item.id,kind:kind?.value,message:area.value.trim(),publish:!!publish?.checked})
         if(current!==version)return
         if(!comment&&tab!=='mine')tab=kind.value
-        load(data.id)
+        navigate(data.id)
       }catch(e){if(current===version){submit.disabled=false;fail(e)}}
     }
   }
   box.onkeydown=e=>e.stopPropagation()
   box.querySelector('header button').onclick=()=>box.close()
-  for(const b of box.querySelectorAll('[data-tab]'))b.onclick=()=>{tab=b.dataset.tab;load()}
+  for(const b of box.querySelectorAll('[data-tab]'))b.onclick=()=>{tab=b.dataset.tab;navigate()}
   box.querySelector('nav .primary').onclick=()=>compose('post')
-  box.onclose=reset
+  box.onclose=()=>{
+    if(box.open)return
+    reset()
+    if(route())history.replaceState(null,'',location.pathname+location.search)
+  }
   button.onclick=()=>{
     if(!cloudState){account.showModal();return}
-    box.showModal()
-    load()
+    navigate()
   }
+  window.addEventListener('hashchange',restore)
+  restore()
 }
