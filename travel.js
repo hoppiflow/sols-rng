@@ -1,9 +1,9 @@
 let area='town'
-const cottages=['library','lodge','garden']
+const cottages=['library','garden']
 const insideCottage=()=>cottages.includes(area)
 function townDoors(){
   const w=canvas.width,h=canvas.height,s=Math.min(w/1440,h/870)
-  const layout=w<670?[[.215,.49,1.5],[.47,.45,1.28],[.82,.505,1.48]]:[[.12,.415,.94],[.397,.45,.8],[.87,.405,1.08]]
+  const layout=w<670?[[.215,.49,1.5],[.82,.505,1.48]]:[[.12,.415,.94],[.87,.405,1.08]]
   return layout.map(([x,y,size],i)=>({
     x:x*w,y:y*h,s:s*size,id:cottages[i]
   }))
@@ -31,26 +31,6 @@ function leaveCottage(){
   clampPlayer()
   byId('destination').hidden=true
 }
-function drawDoorHints(){
-  ctx.save()
-  ctx.textAlign='center'
-  ctx.font='bold 11px Goldman'
-  for(const d of townDoors()){
-    const near=nearDoor(d,player.x,player.y,true)
-    const w=near?74:48
-    ctx.fillStyle='#020819df'
-    ctx.fillRect(d.x-w/2,d.y,w,19)
-    ctx.fillStyle=near?'#fff4ad':'#edf8ff'
-    for(const a of [-1,1])for(const b of [-1,1]){
-      const x=d.x+a*w/2,y=d.y+(b>0?19:0)
-      ctx.fillRect(x,y,-a*5,-b)
-      ctx.fillRect(x,y,-a,-b*5)
-    }
-    ctx.fillText(near?'E · Enter':'Enter',d.x,d.y+13)
-  }
-  ctx.restore()
-}
-
 let cottageLayer,cottageKey
 function drawInterior(t){
   const w=canvas.width,h=canvas.height,key=area+'-'+w+'-'+h
