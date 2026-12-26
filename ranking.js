@@ -3,6 +3,52 @@ const rankTitles=['Playtime','Best Aura','Rolls','Fish Caught','Challenge','Chal
 const rankColors=['#78e9ff','#ffdb81','#bc9aff','#85ffcb','#ffb573','#ff7397']
 let rankData,rankTab=0,rankLoading=false,rankOffline=false
 const updates=[{
+  title:'Aura Soundtracks',
+  changes:[
+    'Equip an aura to hear its looping soundtrack in the game. No external player is needed.',
+    '11 tracks are available for Oppression, Oblivion, Monarch, Hellborn, Pixelation, Luminosity, Breakthrough, Equinox, Tree House, Gasharpoon and Megalodon.',
+    'Adjust the volume in Settings or turn on music from nearby players. Your own soundtrack takes priority.'
+  ]
+},{
+  title:'Casino · Potion Rewards',
+  changes:[
+    'Win at 8× with a regular aura rated from 1 in 100 million through 1 in 3 billion to earn 4 extra Transcendent Potions.',
+    'Challenge wins include 1 Oblivion Potion at 4× or 2 at 8×. Challenge+ wins include 2 at 4× or 4 at 8×.',
+    'At 8×, Challenge also pays 4 Heavenly and 3 Godly (Zeus). Challenge+ also pays 7 Heavenly and 4 Godlike.'
+  ]
+},{
+  title:'The Hidden Casino',
+  changes:[
+    'Find the Dealer in the library. Trade 100 Jackpot and 1 Matrix to unlock the hatch permanently.',
+    'Play Slots, Plinko, Horse Racing, Blackjack or Lottery. Choose 2×, 4× or 8× and preview your potion rewards before betting.',
+    'Rarer auras earn better prizes. Each bet consumes one aura, even on a win. Locked and equipped copies are protected.',
+    'You can leave a Blackjack hand and finish it later.'
+  ]
+},{
+  title:'Hide Roll',
+  changes:[
+    'Turn on Hide Roll in Settings to hide aura previews and results at the top of the screen. Auto Roll and cutscenes keep working.'
+  ]
+},{
+  title:'Town · Cozy Cottages',
+  changes:[
+    'Visit the library on the left or the winter garden on the right. Tap a door or press E near it to enter.',
+    'Meet other players by the fireplace. Use Leave to return to the same door.'
+  ]
+},{
+  title:'Merchant & Biome Sounds',
+  changes:[
+    'Mari and Jester each have their own arrival sound. Glitched, Dreamspace and Kyberspace also have distinct alerts.',
+    'Turn each sound on or off separately in Settings.'
+  ]
+},{
+  title:'Player Forum',
+  changes:[
+    'The Player Forum replaces the suggestion box in the top-left corner. New ideas and complaints are public.',
+    'Open a discussion to read and post comments. You can edit your own posts and comments or change the category of a post.',
+    'Find older messages in My Posts. They stay private unless you choose to publish them.'
+  ]
+},{
   title:'HYPER-VOLT · Power Saving Mode',
   changes:['HYPER-VOLT rarity increased from 1 in 7,500,000 to 1 in 7,000,000,000.',
   'Jake saw the electricity bill.']
