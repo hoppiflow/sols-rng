@@ -1,24 +1,24 @@
 function initAuraMusic(){
   const tracks={
-    gasharpoon:['92E0X59wzeg','Mili - Compass [Limbus Company]'],
-    megalodon:['cG_EgFBhG2c','DM DOKURO - Hadopelagic Pressure (Theme of The Abyss)'],
-    oppression:['9EJMrJPVAg0','Derpcat - Hypocrisy'],
-    oblivion:['5P6x4gH3iD4','aakairo - ANAGNORISIS ROSAE ATRAE'],
-    dreammetric:['7VMBr9Xt-1c','Dimitri L Syde, Heyalak Jones, Jim Condelli - Lo Fi Dreams Hip Hop'],
-    illusionary:['pkOTpqn3528','Spiral Helix - The Weirdos'],
-    monarch:['6IRWs2H11DM','Dutonic - Monarch'],
-    hellborn:['m3tzD_vs3RI','King Stephen - Vultures in The Throne Room'],
-    pixelation:['rIPOOoQxquE','t+pazolite - CENSORED!!'],
-    luminosity:['XKCATwiuvnE','Camellia - Dance on the Mars'],
-    breakthrough:['MM87r7GjzW8','Creo - Flow'],
-    equinox:['lI4QZihN0YI','aakairo, rocca108 - EQUINOCTIAL POINT'],
-    tree_house:['qAVGFCT-yNc','Spade - The Monument']
+    gasharpoon:[true,'Mili - Compass [Limbus Company]'],
+    megalodon:[true,'DM DOKURO - Hadopelagic Pressure (Theme of The Abyss)'],
+    oppression:[true,'Derpcat - Hypocrisy'],
+    oblivion:[true,'aakairo - ANAGNORISIS ROSAE ATRAE'],
+    crimson_moon:[false,'rocca108 - The End of the world'],
+    dreammetric:[false,'Dimitri L Syde, Heyalak Jones, Jim Condelli - Lo Fi Dreams Hip Hop'],
+    illusionary:[false,'Spiral Helix - The Weirdos'],
+    monarch:[true,'Dutonic - Monarch'],
+    hellborn:[true,'King Stephen - Vultures in The Throne Room'],
+    pixelation:[true,'t+pazolite - CENSORED!!'],
+    luminosity:[true,'Camellia - Dance on the Mars'],
+    breakthrough:[true,'Creo - Flow'],
+    equinox:[true,'aakairo, rocca108 - EQUINOCTIAL POINT'],
+    tree_house:[true,'Spade - The Monument']
   }
   const enabled=document.getElementById('auraMusicOn')
   const volume=document.getElementById('auraVolume')
   volume.value=localStorage.getItem('auraVolume')??35
   const remote=byId('peerMusic'),status=byId('musicStatus'),picker=byId('trackChoice')
-  const sources={oppression:852510,monarch:1523222,breakthrough:1132447}
   const audio=new Audio()
   audio.loop=true
   audio.volume=volume.value/100
@@ -48,9 +48,8 @@ function initAuraMusic(){
     const id=picker.value
     const link=byId('trackCredit')
     link.textContent=tracks[id][1]
-    link.href=sources[id]?'https://www.newgrounds.com/audio/listen/'+sources[id]:'https://www.youtube.com/watch?v='+tracks[id][0]
     const file=await fileFor(id).catch(()=>null)
-    if(id===picker.value)byId('trackFileName').textContent=file?.name||(sources[id]?'Newgrounds audio':'Choose a local audio file')
+    if(id===picker.value)byId('trackFileName').textContent=file?.name||(tracks[id][0]?'Built-in track':'Choose a local audio file')
   }
   picker.onchange=describe
   describe()
@@ -102,10 +101,10 @@ function initAuraMusic(){
     if(rev!==revision)return
     const name=auraIndex.get(id).name
     const unavailable=()=>{if(rev===revision)status.textContent=name+' · Audio unavailable. Choose a file below.'}
-    if(!file&&!sources[id])return unavailable()
+    if(!file&&!tracks[id][0])return unavailable()
     audio.onerror=unavailable
     audio.onplaying=()=>{if(rev===revision)status.textContent=name+' · '+tracks[id][1]}
-    audio.src=file?(localURL=URL.createObjectURL(file)):'https://www.newgrounds.com/audio/download/'+sources[id]
+    audio.src=file?(localURL=URL.createObjectURL(file)):'/audio/'+id+'.mp3'
     play()
   }
   for(const el of [enabled,remote])el.onchange=()=>{

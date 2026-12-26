@@ -41,6 +41,27 @@ const profiles=require('./profile-store.cjs')(rarity)
 const build=process.env.RENDER_GIT_COMMIT||require('node:crypto').createHash('sha256')
   .update([...files.values(), 'server.cjs'].map(file=>fs.readFileSync(require('node:path').join(__dirname,file),'base64')).join()).digest('hex')
 
+function streamTrack(req,res,name){
+  const path=require('node:path').join(__dirname,'audio',name)
+  fs.stat(path,(err,stat)=>{
+    if(err||!stat.isFile())return res.writeHead(404).end()
+    const size=stat.size
+    let start=0,end=size-1
+    const range=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range||'')
+    if(range){
+      start=range[1]?Number(range[1]):Math.max(0,size-Number(range[2]))
+      if(range[1]&&range[2])end=Math.min(end,Number(range[2]))
+      if(start>end)return res.writeHead(416,{'Content-Range':'bytes */'+size}).end()
+      res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+size)
+    }
+    res.writeHead(range?206:200,{'Content-Type':'audio/mpeg','Accept-Ranges':'bytes',
+      'Content-Length':end-start+1,'Cache-Control':'public, max-age=86400'})
+    if(req.method==='HEAD')return res.end()
+    const stream=fs.createReadStream(path,{start,end})
+    res.on('close',()=>stream.destroy())
+    stream.on('error',()=>res.destroy()).pipe(res)
+  })
+}
 function validGear(value) {
   return typeof value === 'string' && /^[a-z0-9_]{0,48}$/.test(value)
 }
@@ -48,6 +69,8 @@ http.createServer(async (req,res)=>{
   const finish = code => res.writeHead(code).end()
   const url = new URL('http://game.local'+req.url)
   res.setHeader('Cache-Control','no-store')
+  if((req.method==='GET'||req.method==='HEAD')&&/^\/audio\/[a-z_]+\.mp3$/.test(url.pathname))
+    return streamTrack(req,res,url.pathname.slice(7))
   if(req.method==='GET'&&url.pathname==='/clock')return res.end(String(Date.now()))
   if(req.method==='GET'&&url.pathname==='/version')return res.end(build)
   if(url.pathname==='/account')return accounts(req,res,(data,send)=>{
