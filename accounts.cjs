@@ -93,12 +93,25 @@ module.exports=function accounts(store=db,viewerId=ownerId,mail=rpc){
     const valid=()=>Number.isSafeInteger(snapshot?.game?.rolls)&&snapshot.game.rolls>=0&&snapshot.game.inventory&&snapshot.game.inventoryData&&snapshot.game.gear&&snapshot.game.wallet&&/^[a-f0-9]{64}$/.test(snapshot.identity)
     let counted=false
     try{
-      if(['save','logout','resume','inspect','feedback','inbox','biome'].includes(action)){
+      if(['save','logout','resume','inspect','feedback','inbox','biome','forum'].includes(action)){
         if(!session)return send(401)
         const filter={session:digest(session)}
         const row=await store(filter)
         if(!row||row.expires<Date.now())return send(401)
         const canInspect=owner(row)
+        if(action==='forum'){
+          const {op,kind,id,cursor}=data
+          const message=typeof data.message==='string'?data.message.trim():''
+          if(!['list','thread','post','edit','reply','editReply'].includes(op)||
+            (!['list','post'].includes(op)&&!Number.isSafeInteger(id))||
+            (cursor!=null&&!Number.isSafeInteger(cursor))||
+            (!['list','thread'].includes(op)&&(!message||message.length>1000))||
+            (['post','edit'].includes(op)&&!['suggestion','complaint'].includes(kind)))return send(400)
+          if(op==='list'&&!['suggestion','complaint','mine'].includes(kind)&&!(kind==='inbox'&&canInspect))return send(403)
+          const result=await mail('orbit_forum',{session_hash:filter.session,
+            payload:{op,kind,id,cursor,message,publish:data.publish===true,moderator:canInspect}})
+          return result.wait?send(429):result.error?send(403):send(200,result)
+        }
         if(action==='biome'){
           if(!canInspect||!spawnBiome)return send(403)
           return spawnBiome(data,send)

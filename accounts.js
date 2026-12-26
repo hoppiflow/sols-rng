@@ -333,65 +333,135 @@ function initInventoryViewer(panel,request){
 
 function initMailbox(request,account){
   const button=document.createElement('button')
-  button.title='Suggestions & complaints'
+  button.title='Player Forum'
   button.setAttribute('aria-label',button.title)
   button.id='mailButton'
-  button.innerHTML='<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M3 6l9 7 9-7"/></svg>'
+  button.innerHTML='<svg viewBox="0 0 24 24"><path d="M2 3h16v11H9l-5 4v-4H2zM20 8h2v11h-3v3l-5-3h-4M5 7h10M5 10h6"/></svg>'
   byId('updateBtn').after(button)
   const box=document.createElement('dialog')
   box.id='mailBox'
   box.innerHTML=`<style>
-  #mailBox{margin:auto;padding:16px;width:min(460px,95vw);max-height:90dvh;color:white;background:#091423;border:1px solid #86ceff;font:14px Goldman}
+  #mailBox{margin:auto;padding:14px;width:min(650px,95vw);max-height:90dvh;color:white;background:linear-gradient(145deg,#102338,#050b15 70%);border:1px solid #86ceff;font:14px Goldman;overflow:auto;overscroll-behavior:contain}
   #mailBox::backdrop{background:#010719bf}
-  #mailBox :is(textarea,button,select){border:1px solid #6598bb;background:#12273d;color:white;padding:10px;font:inherit;margin:5px 0}
-  #mailBox textarea{display:block;width:100%;height:130px;resize:vertical;user-select:text;font-size:16px}
-  #mailBox header{display:flex;align-items:center;justify-content:space-between}
-  #mailBox p{color:#91dfff;line-height:1.55;margin:6px 0}
-  #mailBox article{border-top:1px solid #42648a;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 0;user-select:text}
+  #mailBox :is(textarea,button,select){border:1px solid #506e8a;background:#102338;color:white;padding:8px;font:inherit;cursor:pointer}
+  #mailBox button:is(:hover,[aria-pressed=true]),#mailBox .primary{background:#194461;border-color:#76deff;color:#aff5ff}
+  #mailBox textarea{display:block;width:100%;height:130px;resize:vertical;user-select:text;font:16px/1.45 Arial;cursor:text;margin:10px 0}
+  #mailBox :is(header,nav,footer){display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  #mailBox header{justify-content:space-between;font-size:18px}
+  #mailBox article{background:#07121f;border:1px solid #28465e;border-left:3px solid #67d8ff;padding:12px;margin:9px 0;overflow-wrap:anywhere}
+  #mailBox article[data-kind=complaint]{border-left-color:#ff996d}
+  #mailBox article[data-kind=reply]{margin-left:14px;border-left-color:#607997}
+  #mailBox p{white-space:pre-wrap;user-select:text;font:16px/1.45 Arial;color:#edf6ff;margin:8px 0}
+  #mailBox small{color:#aac9df;line-height:1.55}
+  #mailBox article b{color:#8ce4ff}
+  #mailBox footer{margin:8px 0 0}
+  #mailBox [role=status]{color:#ffdc95}
   </style>
-  <header><b>Suggestions &amp; complaints</b><button aria-label="Close">✕</button></header>
-  <form><select aria-label="Category"><option value="suggestion">Suggestion</option><option value="complaint">Complaint</option></select>
-  <textarea placeholder="Describe an idea or issue. Never include your password or recovery code." maxlength="1000" required></textarea>
-  <small>Your nickname and message will be sent to the game owner.</small><br><button>Send</button></form>
-  <button id="mailInbox" hidden>Inbox</button><p role="status"></p><section></section><button hidden id="mailMore">Older messages</button>`
+  <header><b>Player Forum</b><button aria-label="Close">✕</button></header>
+  <nav><button data-tab="suggestion">Ideas</button><button data-tab="complaint">Complaints</button><button data-tab="mine">My Posts</button><button id="mailInbox" data-tab="inbox" hidden>Archive</button><button class="primary">+ New Post</button></nav>
+  <div role="status"></div><section></section><button hidden id="mailMore">Load more</button>`
   document.body.append(box)
-  const form=box.querySelector('form'),area=form.querySelector('textarea'),status=box.querySelector('p'),list=box.querySelector('section')
-  const inbox=byId('mailInbox'),more=byId('mailMore')
+  const list=box.querySelector('section'),status=box.querySelector('[role=status]'),more=byId('mailMore')
+  let tab='suggestion',thread=null,version=0
+  function add(parent,tag,label,click){
+    const el=document.createElement(tag)
+    el.textContent=label
+    if(click)el.onclick=click
+    parent.append(el)
+    return el
+  }
+  function reset(){
+    version++
+    list.replaceChildren()
+    more.hidden=true
+    status.textContent=''
+    box.scrollTop=0
+    for(const b of box.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',b.dataset.tab===tab)
+  }
+  function card(item,detail=false){
+    const article=add(list,'article','')
+    article.dataset.kind=item.kind||'reply'
+    add(article,'b',item.sender+'  ')
+    add(article,'small',[item.kind,item.is_public===false?'Private archive':'',new Date(item.created_at).toLocaleString(),item.edited_at?'edited':''].filter(Boolean).join(' · '))
+    add(article,'p',item.message)
+    const actions=add(article,'footer','')
+    if(!detail)add(actions,'button',item.is_public?'Comments ('+item.replies+')':'View',()=>load(item.id))
+    if(item.mine)add(actions,'button','Edit',()=>compose(item.kind?'edit':'editReply',item))
+  }
+  function fail(e){
+    status.textContent=e.status===429?'Please wait a few seconds and try again.':e.status===401?'Sign in again to continue.':'Forum unavailable. Please try again.'
+  }
+  async function load(id=null,cursor=null){
+    if(!cursor){reset();thread=id}
+    const current=++version
+    more.disabled=true
+    status.textContent='Loading…'
+    try{
+      const data=await request('forum',{op:id?'thread':'list',kind:tab,id,cursor})
+      if(current!==version)return
+      status.textContent=''
+      if(id&&!cursor){
+        add(list,'button','‹ Back',()=>load())
+        card(data.topic,true)
+        if(data.topic.is_public)add(list,'button','+ Comment',()=>compose('reply',data.topic)).className='primary'
+      }
+      for(const row of data.items)card(row,!!id)
+      if(!data.items.length&&!cursor&&(!id||data.topic.is_public))add(list,'p',id?'No comments yet.':'No posts yet.')
+      more.hidden=data.items.length<20
+      more.onclick=()=>load(id,data.items.at(-1).id)
+    }catch(e){if(current===version)fail(e)}
+    finally{if(current===version)more.disabled=false}
+  }
+  function compose(op,item={}){
+    reset()
+    const current=version,editing=op.startsWith('edit'),comment=op==='reply'||op==='editReply'
+    const form=add(list,'form','')
+    let kind,publish
+    if(!comment){
+      kind=add(form,'select','')
+      kind.setAttribute('aria-label','Category')
+      kind.append(new Option('Idea','suggestion'),new Option('Complaint','complaint'))
+      kind.value=item.kind||(tab==='complaint'?tab:'suggestion')
+    }else add(form,'b',editing?'Edit comment':'Reply to '+item.sender)
+    const area=add(form,'textarea','')
+    area.placeholder=comment?'Write a comment…':'Describe your idea or issue…'
+    area.maxLength=1000
+    area.required=true
+    area.value=editing?item.message:''
+    if(item.is_public===false){
+      const label=add(form,'label','Publish this private message to all players')
+      publish=document.createElement('input')
+      publish.type='checkbox'
+      label.prepend(publish)
+      add(form,'br','')
+    }
+    add(form,'small','Public posts and comments show your nickname. Never share passwords, recovery codes or personal details.')
+    const actions=add(form,'footer','')
+    const submit=add(actions,'button',editing?'Save changes':comment?'Comment':'Publish')
+    submit.className='primary'
+    add(actions,'button','Cancel',()=>load(thread)).type='button'
+    area.focus()
+    form.onsubmit=async e=>{
+      e.preventDefault()
+      if(!area.value.trim()||submit.disabled)return
+      if(publish?.checked&&!confirm('Make this message visible to all players?'))return
+      submit.disabled=true
+      try{
+        const data=await request('forum',{op,id:item.id,kind:kind?.value,message:area.value.trim(),publish:!!publish?.checked})
+        if(current!==version)return
+        if(!comment&&tab!=='mine')tab=kind.value
+        load(data.id)
+      }catch(e){if(current===version){submit.disabled=false;fail(e)}}
+    }
+  }
   box.onkeydown=e=>e.stopPropagation()
   box.querySelector('header button').onclick=()=>box.close()
+  for(const b of box.querySelectorAll('[data-tab]'))b.onclick=()=>{tab=b.dataset.tab;load()}
+  box.querySelector('nav .primary').onclick=()=>compose('post')
+  box.onclose=reset
   button.onclick=()=>{
     if(!cloudState){account.showModal();return}
     box.showModal()
+    load()
   }
-  form.onsubmit=async e=>{
-    e.preventDefault()
-    if(!area.value.trim())return
-    const submit=form.querySelector('button')
-    submit.disabled=true
-    try{
-      await request('feedback',{kind:form.querySelector('select').value,message:area.value})
-      area.value='';status.textContent='Sent. Thank you!'
-    }catch(err){status.textContent=err.status===429?'Please wait 30 seconds between messages.':'Could not send. Please retry.'}
-    finally{submit.disabled=false}
-  }
-  let cursor
-  async function load(older){
-    inbox.disabled=more.disabled=true
-    try{
-      const data=await request('inbox',{cursor:older?cursor:null})
-      if(!box.open)return
-      if(!older)list.replaceChildren()
-      for(const item of data.letters){
-        const row=document.createElement('article'),label=document.createElement('p')
-        label.textContent=item.kind+' · '+item.sender+' · '+new Date(item.created_at).toLocaleString()
-        row.append(label,item.message);list.append(row);cursor=item.id
-      }
-      more.hidden=data.letters.length<25
-      status.textContent=list.childElementCount?'Inbox':'No messages yet.'
-    }catch{status.textContent='Could not open inbox.'}
-    finally{inbox.disabled=more.disabled=false}
-  }
-  inbox.onclick=()=>load(false)
-  more.onclick=()=>load(true)
-  box.onclose=()=>{list.replaceChildren();more.hidden=true;status.textContent=''}
 }
