@@ -123,6 +123,7 @@ function refreshWorld(){
   const now=Date.now()+clockOffset
   const next=worldAt(Math.floor(now/1000),lobbyClock?.seed??0,firstRoomVisit,worldSeed,lobbyClock?lobbyClock.at(now):forcedBiome(soloBiome,now))
   const changed=world?.index!==next.index
+  worldAlerts(world,next)
   world=next
   if(changed)updateRollStats()
   const b=biomes[world.index],m=world.merchant

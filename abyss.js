@@ -17,8 +17,45 @@ function tickWhirlpools(){
   }
 }
 let seaAudio
+// Frequencies, pulse spacing, decay, pitch ratio and waveform.
+const worldSignals={
+  mariSound:[[1047,1568],.12,.42,1.005,'sine'],
+  jesterSound:[[622,440,880],.11,.36,.83,'triangle'],
+  glitchedSound:[[210,1440,320,960,180],.085,.14,.42,'square'],
+  dreamspaceSound:[[523,784,988,1318],.23,1.65,1.02,'sine'],
+  kyberspaceSound:[[330,660,1320,990],.12,.28,1.48,'triangle']
+}
+function worldAlerts(previous,next){
+  if(!previous||seaAudio?.state!=='running')return
+  let t=seaAudio.currentTime
+  function signal(key){
+    if(!prefs[key])return
+    const [tones,step,tail,ratio,type]=worldSignals[key]
+    for(const hz of tones){
+      const osc=seaAudio.createOscillator(),gain=seaAudio.createGain()
+      osc.type=type
+      osc.frequency.setValueAtTime(hz,t)
+      osc.frequency.exponentialRampToValueAtTime(hz*ratio,t+tail)
+      gain.gain.setValueAtTime(0,t)
+      gain.gain.linearRampToValueAtTime(type==='square'?.035:.12,t+.012)
+      gain.gain.exponentialRampToValueAtTime(.0001,t+tail)
+      osc.connect(gain).connect(seaAudio.destination)
+      osc.start(t);osc.stop(t+tail+.01)
+      t+=step
+    }
+    t+=.3
+  }
+  if(previous.index!==next.index){
+    if(next.index===glitchIndex)signal('glitchedSound')
+    if(next.index===dreamIndex)signal('dreamspaceSound')
+    if(next.index===kyberIndex)signal('kyberspaceSound')
+  }
+  const arrivals=next.merchant&~(previous.visit===next.visit?previous.merchant:0)
+  if(arrivals&MARI)signal('mariSound')
+  if(arrivals&JESTER)signal('jesterSound')
+}
 function enableSeaAudio(){
-  if(!window.AudioContext||(!prefs.krakenSound&&!prefs.leviathanSound&&!prefs.megaSound&&!prefs.captainSound))return
+  if(!window.AudioContext||!Object.keys(prefs).some(k=>k.endsWith('Sound')&&prefs[k]))return
   seaAudio??=new AudioContext()
   if(seaAudio.state==='suspended')seaAudio.resume().catch(()=>{})
 }
