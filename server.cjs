@@ -178,7 +178,7 @@ http.createServer(async (req,res)=>{
       if(Array.isArray(data.outfit)&&data.outfit.length===4&&data.outfit.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=21&&(![9,10,12,19].includes(n)||i===0)&&(![13,17].includes(n)||i===2)&&(n!==18||i===1))){
         client.actor.outfit=data.outfit.map(n=>n===20&&!accounts.ownerOutfit(req.headers['x-outfit'])?0:n)
       }
-      client.actor.area=['cove','cave'].includes(data.area)?data.area:'town'
+      client.actor.area=['cove','cave','library','lodge','garden'].includes(data.area)?data.area:'town'
       if(client.actor.area==='town'&&clients.has(req.headers['x-player'])&&Number.isFinite(width)&&Number.isFinite(height)){
         const coin=fields.get(client.room).collect(x,y,Math.max(300,width),Math.max(240,height))
         if(coin)client.res.write('event: pickup\ndata: '+JSON.stringify(coin)+'\n\n')

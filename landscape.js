@@ -158,7 +158,6 @@ function paintIsland(g,b,day){
     }
     g.restore()
   }
-  cottage(1380,333,1.08);cottage(1060,265,.58);cottage(134,335,.74)
   ledge(1295,557,405,69,141);ledge(1370,481,306,68,124)
   tree(1459,458,1.34);tree(1582,454,1.21)
   ledge(-210,626,346,80,167)
@@ -171,6 +170,10 @@ function paintIsland(g,b,day){
     if(Math.abs(x-800)<350)continue
     for(let j=0;j<3;j++)poly('#63ae493b',x+5*j,y,x-5+9*j,y-6-rand()*9,x+5*j+4,y)
   }
+  g.save()
+  g.resetTransform()
+  for(const door of townDoors())cottage(door.x,door.y,door.s)
+  g.restore()
   if(b.name==='Hell'||b.name==='Corruption'){
     const lava=b.name==='Hell'
     g.save()

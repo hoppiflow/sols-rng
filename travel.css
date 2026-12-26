@@ -14,5 +14,6 @@
 #beachBalance{color:#8effeb}
 @media(max-width:760px){
   #destination:has(+ #beachShopBtn:not([hidden])){transform:translateX(-104%)}
+  #destination:has(+ #beachShopBtn[hidden]){top:13%}
   #beachShopBtn{top:61%;left:calc(50% + 4px);font-size:12px;padding:8px 12px}
 }

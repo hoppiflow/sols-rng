@@ -992,6 +992,7 @@
       if(ocean.active){ocean.frame(now);return}
       if(area==='cove'){drawCove();drawWhirlpools();drawFishBoard()}
       else if(area==='cave')drawCave()
+      else if(insideCottage())drawInterior(now/1000)
       else {
       drawWorld()
       drawRankings()
@@ -1027,8 +1028,11 @@
       if(area==='cove')ocean.beach()
       drawPeers()
       drawActor(player.x,player.y,state.currentAura,player,gear)
-      drawPickups(now)
-      drawDirections()
+      if(!insideCottage()){
+        drawPickups(now)
+        drawDirections()
+        if(area==='town')drawDoorHints()
+      }
     }
   </script>
   <script src="accounts.js"></script>
@@ -1072,7 +1076,9 @@
       if(cutscene)return
       if(area==='cove')return ocean.board(e.clientX,e.clientY)||handleWhirlpoolClick(e.clientX,e.clientY)||handleFishBoardClick(e.clientX,e.clientY)||handleCoveClick(e.clientX,e.clientY)
       if(area==='cave')return handleCaveClick(e.clientX,e.clientY)
+      if(insideCottage())return
       if(handleRankingClick(e.clientX,e.clientY))return
+      if(tryDoor(e.clientX,e.clientY))return
       if(handleMerchantClick(e.clientX,e.clientY))return
       if(Math.abs(e.clientX-canvas.width*.245)<82 && Math.abs(e.clientY-canvas.height*.35+10)<65) togglePanel('shop')
       else closeModals()
