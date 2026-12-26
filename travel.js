@@ -214,7 +214,7 @@ function furnishCottage(g){
   rect(0,-240,1200,1200,vignette)
 }
 function crossBoundary(dx){
-  if(insideCottage()){
+  if(insideCottage()||area==='casino'){
     player.x=Math.max(canvas.width*.09,Math.min(canvas.width*.91,player.x))
     player.y=Math.max(canvas.height*.55,Math.min(canvas.height*.88,player.y))
     return
@@ -306,9 +306,10 @@ function initTravel(){
   document.body.insertAdjacentHTML('beforeend','<section class="panel-modal" id="beachShop"><div class="panel-header">Beach Shop<button aria-label="Close">×</button></div><strong id="beachBalance"></strong><small id="beachTimer"></small><div id="beachGoods"></div><small>Sell your catch at Finn’s pier for Fish Points. Potions go to Inventory.</small></section>')
   byId('beachShop').querySelector('button').onclick=closeModals
   setInterval(()=>{if(byId('beachShop').classList.contains('open'))updateBeachShop()},1000)
-  byId('destination').onclick=()=>insideCottage()?leaveCottage():area==='cove'?openFishing():openCauldron()
+  byId('destination').onclick=()=>area==='casino'?casinoTravel(false):insideCottage()?leaveCottage():area==='cove'?openFishing():openCauldron()
   document.addEventListener('keydown',e=>{
     if(e.code!=='KeyE'||e.repeat||cutscene||document.querySelector('.panel-modal.open,dialog[open]')||e.target.matches('input,select,textarea'))return
+    if(['library','casino'].includes(area)&&casinoClick(player.x,player.y,true))return
     if(area==='town')tryDoor(player.x,player.y,true)
     else byId('destination').click()
   })

@@ -1,5 +1,6 @@
 // Foot-anchored models. Outfit hooks share Classic's shoulder, hip and head transforms.
 const npcColors={
+  dealer:['#ffce94','#c87844','#622036','#281324','#ffcf69'],
   jake:['#f8ce32','#c38a19','#2069c4','#114489','#ffe075'],
   mari:['#ffce94','#ca7949','#b33e39','#682334','#ffd566'],
   jester:['#231335','#0b0b1c','#733cc0','#381859','#eda4ff'],
@@ -80,6 +81,10 @@ function drawNPC(c,id,x,feet,scale){
       box('#edac40',-14,-21,28,13);box('#be4334',-14,-14,28,4)
       oval('#ffd36a',0,-9,24,3);box(white,-8,9,16,5);box(white,-5,13,10,3)
       for(const d of [-1,1])box(white,d*10-2,3,4,9)
+    }else if(id==='dealer'){
+      box(ink,-13,-26,26,18);box('#b73742',-13,-15,26,5)
+      box(ink,-19,-10,38,4);gem(6,-14,4,gold)
+      box(ink,-11,-1,22,6);box(gold,-1,0,2,2)
     }else if(id==='ship'){
       box(white,-14,-18,28,10);box(ink,-14,-11,28,4)
       oval('#193351',0,-7,15,2);gem(0,-12,4,gold)

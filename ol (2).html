@@ -993,7 +993,11 @@
       if(ocean.active){ocean.frame(now);return}
       if(area==='cove'){drawCove();drawWhirlpools();drawFishBoard()}
       else if(area==='cave')drawCave()
-      else if(insideCottage())drawInterior(now/1000)
+      else if(area==='casino')drawCasino(now/1000)
+      else if(insideCottage()){
+        drawInterior(now/1000)
+        if(area==='library')drawDealer()
+      }
       else {
       drawWorld()
       drawRankings()
@@ -1029,7 +1033,7 @@
       if(area==='cove')ocean.beach()
       drawPeers()
       drawActor(player.x,player.y,state.currentAura,player,gear)
-      if(!insideCottage()){
+      if(!insideCottage()&&area!=='casino'){
         drawPickups(now)
         drawDirections()
       }
@@ -1062,6 +1066,7 @@
   <script src="profiles.js"></script>
   <script src="ranking.js"></script>
   <script src="travel.js"></script>
+  <script src="casino.js"></script>
   <script src="cove.js"></script>
   <script src="abyss.js"></script>
   <script src="cave.js"></script>
@@ -1076,6 +1081,7 @@
       if(cutscene)return
       if(area==='cove')return ocean.board(e.clientX,e.clientY)||handleWhirlpoolClick(e.clientX,e.clientY)||handleFishBoardClick(e.clientX,e.clientY)||handleCoveClick(e.clientX,e.clientY)
       if(area==='cave')return handleCaveClick(e.clientX,e.clientY)
+      if(area==='casino'||area==='library')return casinoClick(e.clientX,e.clientY)
       if(insideCottage())return
       if(handleRankingClick(e.clientX,e.clientY))return
       if(tryDoor(e.clientX,e.clientY))return
@@ -1092,6 +1098,7 @@
     initWardrobe()
     initFishing()
     initCave()
+    initCasino()
     initTravel()
     ocean.init()
     initProfiles()

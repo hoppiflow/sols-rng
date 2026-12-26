@@ -22,6 +22,8 @@ const format=n=>Number(n).toLocaleString('en-US')
 function restoreInventory(data){
   if(!data)return
   if(data.freeOblivion===true)inventoryData.freeOblivion=true
+  inventoryData.casinoPass=data.casinoPass===true
+  if(inventoryData.casinoPass&&data.blackjack)inventoryData.blackjack=data.blackjack
   for(const key of ['locked','favorites'])inventoryData[key]=(data[key]||[]).filter(id=>state.inventory[id])
   inventoryData.limit=Math.min(AURAS.length,Math.max(8,usedSlots(),Number.isSafeInteger(data.limit)?data.limit:8))
   inventoryData.seen=Array.isArray(data.seen)?data.seen:AURAS.filter(a=>state.inventory[a.id]).map(a=>a.id)
