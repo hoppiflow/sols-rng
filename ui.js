@@ -389,6 +389,7 @@ function renderBag(){
 }
 let revealTimer
 function revealAura(a,rolling,skipped=false,deposited=false){
+  if(prefs.hideRoll)return
   const box=byId('reveal')
   box.hidden=false
   box.firstChild.textContent=rolling?'Rolling...':deposited?'Sent to Auto Craft':skipped?'Filtered out':'You found'

@@ -1,5 +1,5 @@
 const prefs={megaSound:true,captainSound:true,krakenSound:true,leviathanSound:true,autoEquip:true,equipLimit:1,skipLow:true,sceneLimit:1000,buffs:true,warnFull:true,playNew:true,skipAll:false,filter:{}}
-Object.assign(prefs,{mariSound:true,jesterSound:true,glitchedSound:true,dreamspaceSound:true,kyberspaceSound:true})
+Object.assign(prefs,{hideRoll:false,mariSound:true,jesterSound:true,glitchedSound:true,dreamspaceSound:true,kyberspaceSound:true})
 function shouldPlayScene(a,fresh){
   if(prefs.skipAll||prefs.filter[a.id]==='Skip')return false
   if(fresh&&prefs.playNew)return true
@@ -43,6 +43,7 @@ function initSettings(){
       }
       sync()
       savePreferences()
+      if(key==='hideRoll'&&prefs.hideRoll)byId('reveal').hidden=true
       if(key==='buffs'){refreshWorld();updateRollStats();saveGame()}
     }
   }
