@@ -10,7 +10,8 @@ const biomes=[
   ['Heaven','#463728','#ffe38a',5,'divinus divinus_angel celestial archangel icarus prophecy'],
   ['Glitched','#15203c','#66ffda',12,'fault content_deleted buggify glitch_aura oppression matrix_overdrive'],
   ['Dreamspace','#bd65a2','#ffc9ff',1,''],
-  ['Kyberspace','#040f49','#58aeff',5,'exotic matrix matrix_overdrive pixelation']
+  ['Kyberspace','#040f49','#58aeff',5,'exotic matrix matrix_overdrive pixelation'],
+  ['Aurora','#101e54','#74ffdd',2,'parol northern frostveil snow_spirit']
 ].map(([name,sky,color,mult,ids])=>({name,sky,color,mult,ids:ids.split(' ').filter(id=>auraIndex.has(id))}))
 const wallet={gold:0,voids:0,lucky:0,fast:0,oblivion:0,large:0,tiny:0,visit:'',bought:{}}
 const goods=[
@@ -36,7 +37,8 @@ const biomePools=biomes.map(b=>allRolls.filter(a=>!exclusiveBiome.has(a.id)||exc
 function rollPool(){return biomePools[world.index]}
 const dreamIndex=biomes.findIndex(b=>b.name==='Dreamspace')
 const kyberIndex=biomes.findIndex(b=>b.name==='Kyberspace')
-const regularBiomes=biomes.map((_,i)=>i).filter(i=>i!==glitchIndex&&i!==dreamIndex&&i!==kyberIndex)
+const auroraIndex=biomes.findIndex(b=>b.name==='Aurora')
+const regularBiomes=biomes.map((_,i)=>i).filter(i=>i!==glitchIndex&&i!==dreamIndex&&i!==kyberIndex&&i!==auroraIndex)
 function biomeAt(seconds,seed){
   const rare=rareBiome(seconds,seed)
   if(rare)return {index:biomes.findIndex(b=>b.name===rare.name),remaining:rare.remaining}
@@ -65,6 +67,11 @@ function worldAt(seconds,seed,firstVisit=0,merchantSeed=seed,roomState=null){
   const biome=!roomState?biomeAt(seconds,seed):roomState.name
     ?{index:biomes.findIndex(b=>b.name===roomState.name),remaining:roomState.remaining}
     :regularBiomeAt(roomState.regular+seed%regularBiomes.length,seed,roomState.remaining)
+  const day=Math.floor((seconds-300)/600),age=seconds-300-day*600
+  if(!roomState?.name&&regularBiomes.includes(biome.index)&&age<240&&merchantChance(day,seed,0x41555241)<.05){
+    biome.index=auroraIndex
+    biome.remaining=240-age
+  }
   return {...biome,visit,merchant,nextAttempt,
     tradeTime:merchant?visitDuration-elapsed:nextAttempt}
 }
@@ -210,6 +217,7 @@ function drawWorld(){
   drawWeather(b.name,w,h,t)
   if(k===kyberIndex)drawKyberSky(w,h,t)
   if(k===dreamIndex)drawDreamspace(w,h,t)
+  if(k===auroraIndex)drawAurora(w,h,t)
   for(let i=0;i<(k===0?18:82);i++){
     const f=(t*(.09+i%5*.03)+i*.618)%1
     let x=((i*.75487766+f*([1,4].includes(k) ? .47 : .04))%1)*w

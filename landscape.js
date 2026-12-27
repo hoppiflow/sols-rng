@@ -194,6 +194,7 @@ function paintIsland(g,b,day){
   }
   // Sky, horizon, canopy, foliage, shadow and three ground stops.
   const palettes={
+    Aurora:'030726 276f9d bffaff 297291 1e3657 2c5e87 86bdde 444581',
     Normal:day?'325c9f f4d4bc bbdcee 32716b 17474c 779bc4 c3dbec 84aacf':'07102f 615587 869ec2 174651 0a2536 2d456c 506694 253a63',
     Windy:'136583 b7fddd b5edeb 2f706c 125449 558790 a7d7dc 528397',
     Snowy:'41639f e9ffff edffff 80b0d1 415c8c 769fc0 cde9f5 789ece',

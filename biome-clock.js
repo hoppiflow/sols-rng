@@ -37,14 +37,14 @@ function chessOdds(seconds){
 }
 // All members replay the same room timeline, independent of their join time.
 // Only advance across new seconds; a suspended tab catches up on its next read.
-const spawnNames=['Normal','Windy','Snowy','Rainy','Starfall','Hell','Corruption','Null','Heaven','Glitched','Dreamspace','Kyberspace']
+const spawnNames=['Normal','Windy','Snowy','Rainy','Starfall','Hell','Corruption','Null','Heaven','Glitched','Dreamspace','Kyberspace','Aurora']
 function biomeCommand(value,now){
   if(typeof value!=='string')return undefined
   const key=value.trim().toLowerCase()
   if(key==='reset')return null
   const name=spawnNames.find(n=>n.toLowerCase()===key)
   if(!name)return undefined
-  const seconds=name==='Dreamspace'?dreamDuration:name==='Kyberspace'?kyberMinutes*60:60
+  const seconds=name==='Dreamspace'?dreamDuration:name==='Kyberspace'?kyberMinutes*60:name==='Aurora'?240:60
   return {name,until:now+seconds*1000}
 }
 function forcedBiome(event,now){

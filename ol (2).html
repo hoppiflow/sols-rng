@@ -398,7 +398,16 @@
       { id:'oblivion', name:'OBLIVION', chance:2000, source:'Oblivion Potion', color:'#884aff', sec:'#120422', type:'blackhole', pose:'float' },
       { id:'memory', name:'MEMORY', chance:100, source:'Oblivion Potion', color:'#c3aeff', sec:'#fffaff', type:'star', pose:'float' },
       { id:'neferkhaf', name:'Neferkhaf', chance:1000, source:'Potion of the Dune', color:'#ffd763', sec:'#ae7338', type:'pentagram', pose:'float' },
-      { id:'crimson_moon', name:'Fragments of the Crimson Moon', chance:1000, source:'Red Moon Potion I · 1 in 100 with II', color:'#ff3a63', sec:'#4b1229', type:'eclipse', pose:'float' }
+      { id:'crimson_moon', name:'Fragments of the Crimson Moon', chance:1000, source:'Red Moon Potion I · 1 in 100 with II', color:'#ff3a63', sec:'#4b1229', type:'eclipse', pose:'float' },
+      { id:'christmastide', name:'Christmastide', chance:1000, source:'Christmas Roulette', color:'#ffced4', sec:'#ff4255', type:'star', pose:'float' },
+      { id:'skyforge', name:'Skyforge', chance:500, source:'Christmas Roulette', color:'#9affd9', sec:'#4160ff', type:'rays', pose:'float' },
+      { id:'express', name:'Express', chance:200, source:'Christmas Roulette', color:'#ffcf73', sec:'#6f92ff', type:'rays', pose:'float' },
+      { id:'atlas_yuletide', name:'Atlas : Yuletide', chance:2000, source:'Christmas Roulette', color:'#baf9ff', sec:'#ff4850', type:'orb_top', pose:'float' },
+      { id:'krampus', name:'Krampus', chance:250, source:'Christmas Roulette', color:'#b3d6ff', sec:'#573592', type:'rays', pose:'float' },
+      { id:'parol', name:'Parol', chance:760000000, color:'#ff89ee', sec:'#6214ea', type:'star', pose:'float' },
+      { id:'northern', name:'Northern', chance:405000000, color:'#83ffec', sec:'#3955ff', type:'rays', pose:'float' },
+      { id:'frostveil', name:'Sovereign : Frostveil', chance:1000000000, color:'#89f7ff', sec:'#9c72ff', type:'rays', pose:'float' },
+      { id:'snow_spirit', name:'Snow Spirit', chance:1427001703, color:'#e0faff', sec:'#549fff', type:'rays', pose:'float' }
     ];
     let state = { rolls: 0, currentAura: null, previewAura: null, inventory: {}, history: [], isCoolingDown: false, cooldownEnd: 0, cooldownDuration: 1500, autoRoll: false, shockwaves: [] };
     const player = { x: window.innerWidth / 2, y: window.innerHeight * .55, speed: 4.5, walkTime: 0, moving: false };
@@ -1011,6 +1020,7 @@
       drawJakeStall();
       ctx.restore()
       if(biomes[world.index].name!=='Snowy')holidayWeather(ctx,now/1000)
+      drawWheelSign()
       }
       let dx = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
       let dy = (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0);
@@ -1079,6 +1089,7 @@
   <script src="achievements.js"></script>
   <script src="ocean-art.js"></script>
   <script src="ocean.js"></script>
+  <script src="winter.js"></script>
   <script>
     canvas.onclick=e=>{
       if(ocean.active)return
@@ -1088,6 +1099,7 @@
       if(area==='casino'||area==='library')return casinoClick(e.clientX,e.clientY)
       if(insideCottage())return
       if(handleRankingClick(e.clientX,e.clientY))return
+      if(winterClick(e.clientX,e.clientY))return
       if(tryDoor(e.clientX,e.clientY))return
       if(handleMerchantClick(e.clientX,e.clientY))return
       if(Math.abs(e.clientX-canvas.width*.245)<82 && Math.abs(e.clientY-canvas.height*.35+10)<65) togglePanel('shop')

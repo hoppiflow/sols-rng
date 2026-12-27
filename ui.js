@@ -337,6 +337,7 @@ function rollSnowflake(){
   if(Math.random()>=.01)return
   inventoryData.snowflakes=(inventoryData.snowflakes||0)+1
   notifyPlayer('Winter Event','❄ Snowflake ×1')
+  if(byId('winterWheel')?.classList.contains('open'))updateWinterWheel()
   if(byId('bag').classList.contains('open')&&bagTab==='items')renderBag()
 }
 function renderBag(){
@@ -349,7 +350,7 @@ function renderBag(){
     for(const [id,g] of Object.entries(recipes))if(g.hand)entries.push({id,name:g.name,color:g.color,type:hands[g.hand]+' Hand',count:gear.owned[id]||0,symbol:'glove',info:(g.tier?'Tier '+g.tier+' · ':'')+gearInfo(g)})
   }else{
     for(const i of usablePotions)entries.push({id:'p'+i,type:runeIds.includes(i)?'Rune':'Potion',name:bottles[i].name,color:bottles[i].color||tones[i],count:inventoryData.potions[i],info:bottles[i].desc+(bottles[i].odds?"<br>Drop odds · 1 in "+format(bottles[i].odds)+" per roll":"<br>Exclusive"),symbol:'potion',i})
-    entries.push({id:'snowflake',type:'Material',name:'Snowflake',color:'#94eeff',count:inventoryData.snowflakes||0,info:'Winter event collectible.<br>1% chance per roll. No current use.',symbol:'snowflake'},
+    entries.push({id:'snowflake',type:'Material',name:'Snowflake',color:'#94eeff',count:inventoryData.snowflakes||0,info:'1% chance per roll. Spend 50 at the Christmas tree in town to spin the roulette.',symbol:'snowflake'},
       {id:'catalyst',type:'Material',name:'Singularity Catalyst',color:'#ffbb58',count:gear.owned.catalyst||0,info:'Used to craft the Singularity Device.',symbol:'crystal'},
       {id:'base',type:'Material',name:'Gear Basing',color:tones[1],count:gear.base,info:'Used for crafting gloves at Jake’s Workshop.',symbol:'crystal'},
       {id:'voids',type:'Currency',name:'Void Coin',color:tones[3],count:wallet.voids,info:'Trade with Jester.',symbol:'coin'},
