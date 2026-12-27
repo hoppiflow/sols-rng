@@ -1,4 +1,5 @@
 const icons={
+  gift:'M2 8H22V12H2ZM4 12V22H20V12M10 8V22M14 8V22M12 8C1 8 4 -4 12 8C20 -4 23 8 12 8Z',
   snowflake:'M12 1V23M9 4L12 7L15 4M9 20L12 17L15 20M2 6L22 18M2 18L22 6M3 10L7 9L6 5M18 19L17 15L21 14M3 14L7 15L6 19M18 5L17 9L21 10',
   chat:'M3 4H21V17H13L8 21V17H3ZM7 9H17M7 12H14',
   menu:'M4 5L19 2L22 18L6 22Z M9 10L15 9L16 15L10 16Z',
@@ -18,16 +19,20 @@ const icons={
 }
 function icon(name){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[name]+'"/></svg>'}
 const grades=['#9660ff','#ee4651','#ffb43c','#c092ff','#63baff','#86f883']
-const inventoryData={locked:[],favorites:[],limit:8,seen:[],pending:null,effects:[],potions:Array(bottles.length).fill(0)}
+const inventoryData={locked:[],favorites:[],limit:8,seen:[],pending:null,effects:[],potions:Array(bottles.length).fill(0),giftBoxes:[0,0,0]}
 const format=n=>Number(n).toLocaleString('en-US')
 function restoreInventory(data){
   if(!data)return
   inventoryData.snowflakes=Number.isSafeInteger(data.snowflakes)&&data.snowflakes>0?data.snowflakes:0
+  inventoryData.giftBoxes=potionGifts.map((_,i)=>{
+    const n=data.giftBoxes?.[i]
+    return Number.isSafeInteger(n)&&n>0?n:0
+  })
   if(data.freeOblivion===true)inventoryData.freeOblivion=true
   inventoryData.casinoPass=data.casinoPass===true
   inventoryData.potionActivity={}
   for(const [key,value] of Object.entries(data.potionActivity||{})){
-    if(/^(7|11)_(drop|merchant|achievement|casino|code|use)$/.test(key)&&Number.isSafeInteger(value)&&value>=0)inventoryData.potionActivity[key]=value
+    if(/^(7|11)_(drop|merchant|achievement|casino|code|gift|use)$/.test(key)&&Number.isSafeInteger(value)&&value>=0)inventoryData.potionActivity[key]=value
   }
   if(inventoryData.casinoPass&&data.blackjack)inventoryData.blackjack=data.blackjack
   for(const key of ['locked','favorites'])inventoryData[key]=(data[key]||[]).filter(id=>state.inventory[id])
@@ -271,7 +276,7 @@ function openPotionMix(){
     max.disabled=!selected.length
     return selected
   }
-  for(const i of [...potionIds].reverse()){
+  for(const i of [...potionIds,...giftPotionIds].reverse()){
     const owned=inventoryData.potions[i]
     if(!owned)continue
     const row=document.createElement('div')
@@ -350,6 +355,12 @@ function renderBag(){
       {id:'voids',type:'Currency',name:'Void Coin',color:tones[3],count:wallet.voids,info:'Trade with Jester.',symbol:'coin'},
       {id:'gold',type:'Currency',name:'Gold',color:tones[2],count:wallet.gold,info:'Trade with Mari or upgrade Regular Storage.',symbol:'coin'})
   }
+  if(bagTab==='items')entries.unshift(...potionGifts.map((gift,i)=>({
+    id:'gift'+i,i,type:'Gift Box',symbol:'gift',name:gift.tier+' Potion Gift Box',color:gift.color,
+    count:inventoryData.giftBoxes[i],
+    info:(gift.multiple?'Each reward rolls separately.':'One potion per box.')+' Open up to 10 at once.<br>'+
+      gift.rewards.map(([id,n])=>bottles[id].name+' · '+n/100+'%').join('<br>')
+  })))
   const visible=entries.filter(e=>e.count>0&&(!category||category===e.type)&&matchesGear(recipes[e.id]||e,q))
   if(!visible.length)list.innerHTML='<p class="empty">'+(q?'No matches found.':category?'No items in this category.':bagTab==='gears'?'Craft gear at Jake’s Workshop.':'No items yet.')+'</p>'
   for(const type of new Set(visible.map(e=>e.type))){
@@ -368,6 +379,12 @@ function renderBag(){
         btn.style.color=item.color
       }
       btn.innerHTML='<span>'+item.name+'</span><small>x'+format(item.count)+'</small>'
+      if(type==='Gift Box'){
+        btn.firstChild.textContent=potionGifts[item.i].tier
+        btn.insertAdjacentHTML('afterbegin',icon('gift'))
+        btn.querySelector('svg').style.cssText='color:var(--c);width:45%;height:45%;top:6%'
+        btn.querySelector('span').style.marginTop='32%'
+      }
       if(item.id==='snowflake'){
         btn.style.color=item.color
         btn.firstChild.innerHTML='❄<br>Snowflake'
@@ -386,7 +403,29 @@ function renderBag(){
   label.style.color=item.color
   label.innerHTML=icon(item.symbol)+'<span>'+item.name+'</span>'
   info.innerHTML='<b>'+item.type+'</b><p>'+item.info+'</p><p>Owned ×'+format(item.count)+'</p>'
-  if(item.id==='snowflake'){
+  if(item.type==='Gift Box'){
+    qty.disabled=use.disabled=false
+    qty.max=Math.min(10,item.count)
+    use.textContent='Open'
+    use.onclick=()=>{
+      if(!qty.value||!qty.reportValidity())return
+      const count=qty.valueAsNumber,rewards=openPotionGifts(item.i,count)
+      if(!rewards)return
+      qty.value=1
+      refreshBar();renderBag()
+      const result=document.createElement('dialog')
+      result.className='giftResult'
+      result.style.setProperty('--gift',item.color)
+      result.innerHTML=icon('gift')+'<h3>'+item.name+' ×'+count+'</h3><small>Added to Inventory</small>'+
+        Array.from(rewards,([id,n])=>'<p style="color:'+bottles[id].color+'">'+bottles[id].name+' ×'+format(n)+'</p>').join('')+
+        '<button class="frame">Close</button>'
+      document.body.append(result)
+      result.onkeydown=e=>e.stopPropagation()
+      result.onclose=()=>result.remove()
+      result.querySelector('button').onclick=()=>result.close()
+      result.showModal()
+    }
+  }else if(item.id==='snowflake'){
     use.disabled=qty.disabled=true
     use.onclick=null
   }else if(item.type==='Potion'||item.type==='Rune'){

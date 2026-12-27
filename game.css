@@ -148,6 +148,13 @@ body:has(.open) #hud{visibility:hidden}
 .bagPreview{height:57%;display:grid;gap:2vh;grid-template-rows:1fr auto}
 #itemName{display:grid;place-items:center;text-align:center;font-weight:bold;font-size:1.45em}
 #itemName svg{width:46%;height:65%}
+.giftResult{margin:auto;padding:20px;width:min(380px,92vw);max-height:85dvh;overflow:auto;text-align:center;background:radial-gradient(ellipse at top,color-mix(in srgb,var(--gift) 22%,#091326),#050b17 70%);color:white;border:1px solid var(--gift);font:15px Goldman}
+.giftResult::backdrop{background:#010610b8}
+.giftResult svg{width:62px;height:62px;fill:none;stroke:var(--gift);stroke-width:1.6;filter:drop-shadow(0 0 7px var(--gift));animation:unwrapGift .38s ease-out}
+.giftResult h3{margin:8px;color:var(--gift)}
+.giftResult p{margin:10px 0}
+.giftResult button{padding:9px 36px;--c:var(--gift)}
+@keyframes unwrapGift{from{transform:scale(.3) rotate(-18deg);opacity:0}70%{transform:scale(1.12) rotate(5deg)}}
 .useBar{margin:0 5%}
 #quantity{text-align:center;width:45%}
 #categories{position:absolute;left:101%;top:12%;display:grid;gap:1vh;width:5.2%}

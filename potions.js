@@ -84,10 +84,53 @@ const eclipseRune=56
 potion(eclipseRune,'Rune of Eclipse',0,'#e3acff',600,0,0,'rune',
   {desc:'Lunar and Solar ×10 for 10m, day or night. Does not stack with time of day. One rune active at a time.'})
 runeIds.push(eclipseRune)
-const usablePotions=[...potionIds,...runeIds]
+// Gift-only potions stay out of the regular roll distribution.
+potion(57,'Santa Claus Potion',0,'#ff746d',600,150,25)
+special(58,'Heavenly Potion I',0,'#ffd3ef',20000,'','Heavenly Potion')
+const giftPotionIds=[57,58]
+const usablePotions=[...potionIds,...giftPotionIds,...runeIds]
+// Weights in basis points. Normal checks every row; Rare and Mega draw one.
+const potionGifts=[
+  {tier:'Normal',color:'#83ffa5',multiple:true,rewards:[
+    [0,10000],[1,10000],[25,5000],[26,5000],[22,2000],[24,2000],
+    [27,1000],[23,1000],[57,667],[58,200],[10,100],[11,67],[4,33],[7,7]
+  ]},
+  {tier:'Rare',color:'#69caff',rewards:[[57,8496],[58,850],[10,425],[11,170],[4,42],[7,17]]},
+  {tier:'Mega',color:'#d698ff',rewards:[[58,5650],[10,2825],[11,1130],[4,282],[7,113]]}
+]
+function openPotionGifts(index,count){
+  const gift=potionGifts[index],bag=inventoryData
+  if(!gift||!Number.isSafeInteger(count)||count<1||count>10||count>bag.giftBoxes[index])return
+  const rewards=new Map()
+  for(let n=0;n<count;n++){
+    let roll=gift.multiple?0:Math.floor(Math.random()*10000)
+    for(const [id,weight] of gift.rewards){
+      if(gift.multiple)roll=Math.floor(Math.random()*10000)
+      if(roll<weight){
+        rewards.set(id,(rewards.get(id)||0)+1)
+        if(!gift.multiple)break
+      }
+      roll-=weight
+    }
+  }
+  const previous={...bag.potionActivity}
+  bag.giftBoxes[index]-=count
+  for(const [id,n] of rewards){
+    bag.potions[id]+=n
+    potionActivity(id,'gift',n)
+  }
+  if(!saveGame()){
+    bag.giftBoxes[index]+=count
+    bag.potionActivity=previous
+    for(const [id,n] of rewards)bag.potions[id]-=n
+    notifyPlayer('Save failed','Your boxes were not opened.')
+    return
+  }
+  return rewards
+}
 function prioritizeEffects(){
   // Only compare tiers within a family. Tied and incomparable effects stay FIFO.
-  const tiers=[[0,30,31],[1,32,33],[21, 26,28,24,29,23],[25,22,27],[37,38,39],[18,15],[42,43],[11,7]]
+  const tiers=[[0,30,31],[1,32,33],[21, 26,28,24,29,23],[25,22,27],[37,38,39],[18,15],[42,43],[11,7],[58,10]]
   const list=inventoryData.effects
   for(const ids of tiers){
     const positions=[]
