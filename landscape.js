@@ -1,4 +1,136 @@
 // The island is painted once per weather / light change, then reused behind the actors.
+const festiveColors=['#ff5055','#ffdc67','#62faca','#81bcff','#ff89de']
+function holidayLights(g,x,y,w,sag,count,r){
+  g.save()
+  g.strokeStyle='#142e34';g.lineWidth=Math.max(1,r*.7)
+  g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+w/2,y+2*sag,x+w,y);g.stroke()
+  for(let i=0;i<count;i++){
+    const f=i/(count-1),cx=x+w*f,cy=y+4*sag*f*(1-f)+r
+    g.fillStyle=g.shadowColor=festiveColors[i%5];g.shadowBlur=r*3
+    g.fillRect(cx-r,cy-r,2*r,2.4*r)
+    g.shadowBlur=0;g.fillStyle='#fff9ce';g.fillRect(cx-r*.5,cy-r*.4,r,r)
+  }
+  g.restore()
+}
+function holidayPosition(w,h){
+  return w<670?{x:w*.48,y:h*.465,s:Math.min(w/810,h/2350)}:
+    {x:w*.371,y:h*.446,s:Math.min(w/1400,h/900)}
+}
+function newYearSquare(g){
+  const {width:w,height:h}=canvas,{x,y,s}=holidayPosition(w,h)
+  function box(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+  function face(c,...xy){
+    g.fillStyle=c;g.beginPath()
+    for(let i=0;i<xy.length;i+=2)g.lineTo(xy[i],xy[i+1])
+    g.closePath();g.fill()
+  }
+  function block(x,y,w,h,top,front,side,d=9){
+    box(x,y,w,h,front)
+    face(top,x,y,x+d,y-d*.5,x+w+d,y-d*.5,x+w,y)
+    face(side,x+w,y,x+w+d,y-d*.5,x+w+d,y+h-d*.5,x+w,y+h)
+  }
+  function gift(x,y,size,c,ribbon){
+    g.save();g.translate(x,y);g.scale(size,size)
+    block(-19,-29,38,29,c,c,'#45253d')
+    block(-21,-37,42,10,c,c,'#592b33')
+    box(-4,-37,8,37,ribbon);box(-16,-42,31,5,ribbon)
+    box(-10,-47,6,6,ribbon);box(5,-47,6,6,ribbon)
+    g.restore()
+  }
+  g.save();g.translate(x,y);g.scale(s,s)
+  g.fillStyle='#12204166';g.beginPath();g.ellipse(2,0,131,19,0,0,tau);g.fill()
+  block(-17,-72,34,72,'#af6740','#653820','#301e22')
+  for(let j=0;j<5;j++){
+    const radius=111-j*17,base=-34-j*54
+    for(let k=0;k<5;k++){
+      const r=radius*(1-k*.177),v=base-k*15
+      block(-r,v-17,r*2,18,'#488878',k===0?'#063e3b':k%2?'#106052':'#16705b','#092f35',13)
+      if(k===1||k===4){
+        block(-r,v-18,r*2,6,'#efffff','#bbdbef','#769dbf',13)
+        for(let l=-r;l<r-9;l+=24)box(l,v-14,10,5,'#bbdbef')
+      }
+    }
+    holidayLights(g,-radius*.91,base-22,radius*1.82,14,13-j*2,3.8)
+    for(let k=0;k<4;k++){
+      const a=radius*(k-1.5)*.37,b=base-36-6*Math.sin(k*3+j)
+      box(a-5,b-6,11,12,k%2?'#ffbf35':'#e52d46');box(a-3,b-4,4,4,'#fff6ce')
+    }
+  }
+  g.shadowColor='#ffad13';g.shadowBlur=24
+  const star=[]
+  for(let i=0;i<10;i++){
+    const a=i*Math.PI/5,r=i%2?11:25
+    star.push(r*Math.sin(a),-326-r*Math.cos(a))
+  }
+  face('#ffdb48',...star);g.shadowBlur=0
+  face('#fffad0',0,-351,4,-330,23,-334,0,-323,-15,-306,-8,-326)
+  gift(-88,3,1.1,'#ba2644','#ffd477');gift(-52,12,.73,'#26768b','#a1fff1')
+  gift(66,-3,1.2,'#763da7','#ffcf69');gift(29,12,.8,'#de3944','#fef1bc')
+  gift(104,9,.7,'#19815c','#ffdf77')
+  g.restore()
+  g.save();g.translate(w*(w<670?.75:.826),h*.69);g.scale(s*.92,s*.92)
+  g.fillStyle='#17254570';g.beginPath();g.ellipse(2,1,65,11,0,0,tau);g.fill()
+  for(const d of [-1,1])face('#572c1a',d*31,-35,d*75,-70,d*77,-64,d*31,-28)
+  block(-37,-64,74,64,'#fff','#e4f6ff','#90b3d5',16)
+  block(-31,-119,62,55,'#fff','#fff6e8','#9abde1',12)
+  block(-38,-128,77,11,'#28334b','#17192c','#0c1327')
+  block(-25,-166,50,38,'#38445e','#15192b','#090d1e')
+  box(-25,-140,50,10,'#c82240')
+  for(const a of [-17,10])box(a,-100,7,8,'#141b2a')
+  face('#ff761e',-4,-91,-35,-82,-4,-81)
+  for(let i=-2;i<=2;i++)box(i*6-2,-74-i*i,4,4,'#282338')
+  block(-38,-67,76,13,'#ff6162','#c81d32','#851325')
+  box(14,-60,14,34,'#ca2338');box(14,-35,14,6,'#fff4d3')
+  for(const a of [-43,-22])box(-4,a,8,8,'#233348')
+  g.restore()
+}
+function holidayWeather(g,t,sky=true){
+  const w=canvas.width,h=canvas.height
+  g.save()
+  if(sky){
+    const tree=holidayPosition(w,h)
+    g.save()
+    g.translate(tree.x,tree.y);g.scale(tree.s,tree.s)
+    g.globalCompositeOperation='lighter'
+    hearthLight(g,0,-326,45,'#ffb32c70')
+    for(let j=0;j<5;j++){
+      const r=(111-j*17)*.91
+      for(let i=0;i<13-j*2;i++){
+        const f=i/(12-j*2)
+        g.globalAlpha=.5+.45*Math.sin(t*2.7+i*2+j)
+        g.fillStyle=festiveColors[i%5]
+        g.fillRect(-r+2*r*f-3,-55-j*54+56*f*(1-f),6,7)
+      }
+    }
+    g.restore()
+  }
+  if(sky&&lighting==='NIGHTTIME'){
+    for(let j=0;j<2;j++){
+      const phase=t/5+j*.52,f=phase%1
+      if(f>.39)continue
+      const x=w*(.16+((Math.floor(phase)*.381+j*.48)%.68)),y=h*(.09+j*.043)
+      const r=Math.min(w,h)*.13*(1-Math.exp(-9*f))
+      g.fillStyle=festiveColors[(Math.floor(phase)+j*2)%5]
+      for(let i=0;i<25;i++){
+        const a=i*tau/25,dx=Math.sin(a)*r,dy=Math.cos(a)*r
+        for(let k=0;k<4;k++){
+          g.globalAlpha=(1-f/.39)*(1-k*.23)
+          g.fillRect(x+dx*(1-k*.055),y+dy*(1-k*.055)+f*f*h*.38,2.5,2.5)
+        }
+      }
+    }
+  }
+  g.fillStyle='#ffffff'
+  const count=Math.min(135,Math.ceil(w/10))
+  for(let i=0;i<count;i++){
+    const x=(i*.618034%1)*w+15*Math.sin(i+t*.72),y=(i*187.43+t*(23+i%39))%h
+    g.globalAlpha=.35+(i%6)*.1
+    const r=1+i%3
+    g.fillRect(x,y,r,r)
+    if(i%11===0){g.fillRect(x-3,y,8,1);g.fillRect(x,y-3,1,8)}
+  }
+  g.restore()
+}
 let islandPixels
 let lighting='NIGHTTIME',landscapeKey=''
 function updateDay(){
@@ -31,7 +163,7 @@ function drawLandscape(w,h,b){
 function paintIsland(g,b,day){
   let seed=7249
   function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
-  const snow=b.name==='Snowy'
+  const snow=day?'#e1f6ff':'#8faad4'
   const width=Math.max(canvas.width,canvas.height*1.35)
   g.translate((canvas.width-width)/2,0)
   g.scale(width/1600,canvas.height/900)
@@ -62,7 +194,8 @@ function paintIsland(g,b,day){
   }
   // Sky, horizon, canopy, foliage, shadow and three ground stops.
   const palettes={
-    Windy:'136583 b7fddd 7ed37b 2f906c 125449 27675b 409965 1c5551',
+    Normal:day?'325c9f f4d4bc bbdcee 32716b 17474c 779bc4 c3dbec 84aacf':'07102f 615587 869ec2 174651 0a2536 2d456c 506694 253a63',
+    Windy:'136583 b7fddd b5edeb 2f706c 125449 558790 a7d7dc 528397',
     Snowy:'41639f e9ffff edffff 80b0d1 415c8c 769fc0 cde9f5 789ece',
     Rainy:'101b36 758cac 306783 183d58 0d2038 203a52 30596c 102033',
     Starfall:'080421 803caa 7164bc 352c72 221953 20215a 323072 110e36',
@@ -105,7 +238,9 @@ function paintIsland(g,b,day){
     poly('#281c13',-3,-39,-39,-75,-34,-83,3,-57,41,-103,48,-97)
     for(const [xx,yy,ww,hh] of [[-60,-107,102,40],[-36,-139,71,35],[0,-110,53,28],[-64,-82,40,22]]){
       const color=rand()>.5?turf:under
-      cube(xx,yy,ww,hh,26,snow?'#b8d7f0':grass,color,under)
+      cube(xx,yy,ww,hh,26,snow,color,under)
+      box(xx,yy,ww,5,snow)
+      for(let j=0;j<ww-8;j+=21)box(xx+j,yy,8,7+j%6,snow)
       for(let j=0;j<20;j++)box(xx+Math.floor(rand()*ww/6)*6,yy+Math.floor(rand()*hh/5)*5,5,4,'#7bf54d0c')
     }
     g.restore()
@@ -116,7 +251,7 @@ function paintIsland(g,b,day){
     for(let k=0;k<height/12;k++)for(let j=0;j<w/17-1;j++){
       box(x+j*17,y+k*12,16,11,rand()<.4?'#06060625':'#fac7990a')
     }
-    cube(x,y-8,w,13,depth,snow?'#afcfea':grass,turf,under)
+    cube(x,y-8,w,13,depth,snow,'#89abcf','#6687ae')
   }
   for(const [x,y,w,height,depth] of [[-60,206,270,120,112],[476,168,254,85,80],[748,188,430,80,74],[1260,197,362,113,160],[426,228,374,130,86],[926,235,425,105,117],[1340,265,280,185,173],[-32,288,480,134,85]]){
     ledge(x,y,w,height,depth)
@@ -148,7 +283,14 @@ function paintIsland(g,b,day){
       poly('#873326',xx,-146+xx,74+xx,-174+xx,82+xx,-168+xx,8+xx,-140+xx)
     }
     poly('#b4482c',-70,-80,0,-152,70,-80,60,-78,0,-139,-60,-78)
+    poly(snow,0,-155,74,-181,140,-116,116,-107,89,-133,58,-120,38,-139,15,-130)
+    poly(snow,-72,-84,0,-157,72,-84,60,-85,0,-145,-60,-85)
+    for(let i=0;i<6;i++)box(68+i*12,-87-i*5,4,9+i%3*3,snow)
+    holidayLights(g,-57,-84,114,10,9,2.7)
     box(-16,-59,32,59,'#271a12')
+    box(9,-29,4,5,'#ffb955')
+    g.lineWidth=5;g.strokeStyle='#277147';g.beginPath();g.arc(0,-48,9,0,tau);g.stroke()
+    box(-6,-43,12,5,'#ed3846')
     for(const d of [-1,1]){
       const xx=d*36
       halo(xx,-44,55,'#ffb13955')
@@ -173,6 +315,7 @@ function paintIsland(g,b,day){
   g.save()
   g.resetTransform()
   for(const door of townDoors())cottage(door.x,door.y,door.s)
+  newYearSquare(g)
   g.restore()
   if(b.name==='Hell'||b.name==='Corruption'){
     const lava=b.name==='Hell'
@@ -239,7 +382,7 @@ function drawWeather(name,w,h,t){
     }else if(lighting==='NIGHTTIME'){
       for(let i=0;i<29;i++){
         const x=i*391%1600+Math.sin(t+i)*16,y=370+i*127%480+Math.sin(t*1.6+i)*16
-        bloom(x,y,14,'#dcff66',.21+.18*Math.sin(t*2+i))
+        bloom(x,y,14,'#bcfaff',.21+.18*Math.sin(t*2+i))
       }
     }
   }else if(name==='Rainy'){

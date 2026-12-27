@@ -123,6 +123,8 @@ const coveScene=(()=>{
         box('#673c39',a-7*u,v-38*u,14*u,41*u)
         box('#bd7447',a-6*u,v-38*u,5*u,41*u)
         oval('#f5b871',a,v-38*u,7*u,4*u)
+        box('#dffaff',a-8*u,v-43*u,16*u,5*u)
+        box(festiveColors[(i+(sign>0?1:0))%5],a-4*u,v-38*u,8*u,9*u)
         box('#ffce8b',a-8*u,v-29*u,16*u,5*u)
       }
     }
@@ -183,6 +185,7 @@ const coveScene=(()=>{
     }
     g.globalAlpha=1
     dock(t)
+    holidayWeather(g,t,false)
     label(w*.36,h*.52-109*u,'Finn','#ffdc90')
     label(w*.6,h*.43-36*u+sin(t*2)*2,'Fish here','#8dfdec')
     g.restore()

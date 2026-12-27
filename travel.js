@@ -148,6 +148,11 @@ function furnishCottage(g){
   box(468,211,264,151,'#2c1719')
   for(let j=0;j<5;j++)for(const x of [470,682])box(x,218+j*28,48,26,j%2?'#98634b':'#835643')
   box(443,198,314,22,'#974d26');box(446,353,308,22,'#94624d')
+  holidayLights(g,444,199,312,17,17,5)
+  for(const x of [459,704]){
+    rect(x,218,29,53,'#bf243b');rect(x,252,45,19,'#cf2d3e')
+    rect(x-3,217,35,12,'#fff4db');rect(x+33,252,12,19,'#fff4db')
+  }
   rect(522,244,154,107,'#190e15')
   for(let i=0;i<4;i++)box(536+i*31,332-i%2*6,39,16,'#9b3e1a')
   for(const x of [409,791]){

@@ -539,6 +539,8 @@
       ctx.fillStyle = '#78350f'; ctx.fillRect(sx - 75, sy + 6, 150, 42);
       ctx.fillStyle = '#92400e'; ctx.fillRect(sx - 79, sy + 2, 158, 8);
       for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 === 0 ? '#dc2626' : '#f8fafc'; ctx.fillRect(sx - 80 + i * (160 / 6), sy - 89, 160 / 6, 20); }
+      ctx.fillStyle='#e2f6ff';ctx.fillRect(sx-82,sy-94,164,7)
+      holidayLights(ctx,sx-76,sy-78,152,8,11,3)
       ctx.fillStyle = '#1e293b'; ctx.fillRect(sx - 44, sy + 16, 88, 20);
       ctx.fillStyle = '#facc15'; ctx.font = 'bold 12px Segoe UI'; ctx.textAlign = 'center'; ctx.fillText('JAKE', sx, sy + 30);
     }
@@ -1007,6 +1009,7 @@
       ctx.scale(stallScale,stallScale)
       drawJakeStall();
       ctx.restore()
+      if(biomes[world.index].name!=='Snowy')holidayWeather(ctx,now/1000)
       }
       let dx = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
       let dy = (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0);
