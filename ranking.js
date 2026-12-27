@@ -87,7 +87,7 @@ const updates=[{
 },{
   title:'Doomday Balance',
   changes:[
-    'Transcendent Potion now drops at 1 in 300,000. Wait 20,000 rolls between uses.',
+    'Transcendent Potion drops at 1 in 300,000. Its 20,000-roll cooldown starts when the effect ends or is removed.',
     'Stella now needs 2 Celestial, 1 Exotic and 10 Lucky Potions for a Heavenly Potion.',
     'Beach Shop stocks one Heavenly Potion per 3-hour rotation for 1,500 FP.',
     'Fixed duplicate leaderboard entries for a player with multiple profile IDs.'

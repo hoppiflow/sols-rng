@@ -24,10 +24,15 @@ potion(5,'Stardust',3200,'#fff484',600,100)
 potion(6,'Sands of Time',2750,'#79daff',300,0,50)
 const transcendCooldown=20000
 potion(7,'Transcendent Potion',300000,'#ffec96',0,0,0,'warp',{
-  fixedOdds:true,rolls:20000,desc:'No roll cooldown for 20,000 rolls. Use once every 20,000 rolls.'
+  fixedOdds:true,rolls:20000,desc:'No roll cooldown for 20,000 rolls. After the effect ends, roll 20,000 more times before using another.'
 })
 function transcendRemaining(){
+  const effect=inventoryData.effects.find(e=>e.id===7)
+  if(effect)return effect.left+transcendCooldown
   return Math.max(0,(inventoryData.transcendReadyAt||0)-state.rolls)
+}
+function endTranscendent(){
+  inventoryData.transcendReadyAt=state.rolls+transcendCooldown
 }
 special(8,'Godlike Potion',90000,'#24edff',400000)
 potion(9,'Godly Potion (Zeus)',15000,'#ffb745',14400,200,30,'godly')
@@ -172,7 +177,7 @@ function restorePotions(saved){
 function activatePotion(id,count){
   if(id===7){
     if(count!==1||transcendRemaining())return false
-    inventoryData.transcendReadyAt=state.rolls+transcendCooldown
+    inventoryData.transcendReadyAt=0
   }
   tickPotions()
   const p=bottles[id],list=inventoryData.effects
@@ -215,6 +220,7 @@ function spendPotionRoll(){
   for(const e of active){
     const p=bottles[e.id]
     if(!p.seconds&&(!override||e.id===4||p.rolls))e.left--
+    if(e.id===7&&e.left<=0)endTranscendent()
   }
   inventoryData.effects=inventoryData.effects.filter(e=>e.left>0)
 }
@@ -225,6 +231,7 @@ function savePotionTimers(){
     if(!lastProfile||lastProfile!==gameStorage.getItem('orbit.v1'))return
     const data=JSON.parse(lastProfile)
     data.inventoryData.effects=inventoryData.effects
+    data.inventoryData.transcendReadyAt=inventoryData.transcendReadyAt
     const next=JSON.stringify(data)
     gameStorage.setItem('orbit.v1',next)
     lastProfile=next
@@ -318,8 +325,12 @@ function renderBoosts(){
       event.preventDefault()
       tip.hidden=true
       if(!confirm('Remove '+item.name+' ('+item.count+')? All remaining uses or time will be lost.'))return
+      if(item.effect?.id===7&&inventoryData.effects.includes(item.effect)){
+        endTranscendent()
+      }
       if(item.effect)inventoryData.effects=inventoryData.effects.filter(e=>e!==item.effect)
       else wallet[item.key]=0
+      if(item.effect?.id===7)refreshTranscendentControls()
       updateRollStats()
       renderBoosts()
       saveGame()

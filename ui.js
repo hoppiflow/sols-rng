@@ -42,10 +42,8 @@ function restoreInventory(data){
   inventoryData.seen=Array.isArray(data.seen)?data.seen:AURAS.filter(a=>state.inventory[a.id]).map(a=>a.id)
   if(auraIndex.has(data.pending?.id))inventoryData.pending=data.pending
   restorePotions(data.effects)
-  const activeTranscendent=inventoryData.effects.find(e=>e.id===7)
-  inventoryData.transcendReadyAt=Number.isSafeInteger(data.transcendReadyAt)
-    ?data.transcendReadyAt
-    :state.rolls+Math.min(transcendCooldown,activeTranscendent?.left||0)
+  inventoryData.transcendReadyAt=!inventoryData.effects.some(e=>e.id===7)&&Number.isSafeInteger(data.transcendReadyAt)
+    ?data.transcendReadyAt:0
   inventoryData.potions=inventoryData.potions.map((_,i)=>Math.max(0,Number(data.potions?.[i])||0))
   for(const key of ['casinoTransWon','casinoTransLeft']){
     inventoryData[key]=Number.isSafeInteger(data[key])&&data[key]>0?data[key]:0
@@ -323,7 +321,9 @@ function openPotionMix(){
   list.scrollTop=0
 }
 function refreshTranscendentControls(){
-  const left=transcendRemaining(),label=left?' · '+format(left)+' rolls left':''
+  const left=transcendRemaining(),effect=inventoryData.effects.find(e=>e.id===7)
+  const status=effect?'Effect: '+format(effect.left)+' rolls, then '+format(transcendCooldown)+' cooldown rolls':left?'Cooldown: '+format(left)+' rolls':'Ready'
+  const label=left?' · '+status:''
   const mix=byId('mixTranscendent')
   if(mix&&byId('mix').classList.contains('open')){
     const name=mix.querySelector('span')
@@ -331,7 +331,7 @@ function refreshTranscendentControls(){
     for(const input of mix.querySelectorAll('input,button'))input.disabled=left>0
   }
   if(byId('transcendentWait')&&byId('bag').classList.contains('open')){
-    byId('transcendentWait').textContent=left?'Ready in '+format(left)+' rolls':'Ready'
+    byId('transcendentWait').textContent=status
     byId('use').disabled=byId('quantity').disabled=left>0||!inventoryData.potions[7]
   }
 }
