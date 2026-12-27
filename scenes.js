@@ -401,19 +401,42 @@ for(const id of ['oblivion','memory','neferkhaf','crimson_moon']){
     })
   })
   register('northern','NORTHERN','italic bold 23px Georgia','#eeffff','#449aff',-74,(t,remote,front)=>{
-    if(front)return
+    if(front){
+      at(6*sin(t),43+4*cos(t*2),0,1,1,()=>{
+        for(const d of both)at(0,0,0,d,1,()=>{
+          poly('#3462ba','#a8faff',9,7,54,-34,40,1,60,-6,32,21)
+          crystal(20,0,54,.43,'#67bfff')
+        })
+        poly('#16357b','#89eeff',-34,-6,0,-24,34,-6,23,22,14,39,-14,39,-23,22)
+        crystal(0,15,37,0,'#2cbcff')
+        for(const d of both){
+          poly('#cbffff','#48faff',d*6,14,d*25,2,d*18,16)
+          bloom(15*d,11,14,'#00ffff',.7)
+          disc(8*d,31,3,2,'#061545')
+        }
+        linePath('#9cffff',1.5,[-14,34,0,37,14,34])
+      })
+      return
+    }
     bloom(0,-195,114,'#38aaff',.8);disc(0,-195,43,43,'#a9ecff','#ffffff')
     for(let i=-16;i<=16;i++)box(i*10,-211+31*cos(i*.24+t),8,95+27*sin(i+t),'#12ffe52b')
-    for(let i=40;i>=0;i--)disc(sin(i*.17+t)*i*2,22-i*4,15-i*.28,12-i*.2,'#224baf','#54cfff')
+
+    // The rider sits behind the dragon's neck.
+    for(let i=51;i>=0;i--){
+      const x=sin(i*.125+t)*i*1.78,y=16-i*2.85,r=19-i*.32
+      disc(x,y,r,r*.79,'#123b95','#62dcff')
+      if(i%4===0)crystal(x,y,1.6*r,.4,'#4499ff')
+    }
     for(const d of both)at(0,0,0,d,1,()=>{
-      const y=-95+26*sin(t*2)
-      poly('#358dff','#bdefff',9,-7,84,-20,224,y,161,-3,93,13,51,2)
-      poly('#a3ffff','#468eff',57,-7,224,y,149,-21,92,3)
-      crystal(10,4,43,d*.46,'#55bcff')
-      flake(134,22+16*sin(t),12,t)
+      const y=-100+32*sin(t*2)
+      poly('#193ca0','#aefaff',9,0,73,-25,176,-37,231,y,200,-9,153,13,87,6,56,22)
+      for(const [x,h] of [[200,-9],[153,13],[87,6]]){
+        poly('#5aaaff','#cfffff',60,-12,231,y,x,h)
+        poly('#bafaff99',null,60,-12,231,y,x-9,h-7)
+      }
+      crystal(33,8,72,1.12,'#398bee')
+      flake(134,35+16*sin(t),12,t)
     })
-    poly('#153883','#91ecff',-22,2,0,-9,22,2,9,37,-9,37)
-    for(const d of both)flare(9*d,10,9,'#52ffff')
   })
   register('frostveil','Frostveil','italic bold 26px Georgia','#eaffff','#62deff',-59,(t,remote,front)=>{
     if(front)return
@@ -429,8 +452,24 @@ for(const id of ['oblivion','memory','neferkhaf','crimson_moon']){
         flare(0,0,23,'#54ffff')
       })
     }
-    for(const d of both)crystal(d*41,38,95,d*.29,'#341d67')
-    disc(0,43,50,12,'#150d3b','#81fdff',3)
+
+    for(const d of both)at(0,0,0,d,1,()=>{
+      poly('#100d29','#dcb375',110,-190,156,-228,143,-111,85,23,97,-113)
+      crystal(118,-96,77,.26,'#229ccc')
+    })
+    poly('#110f2b','#efc586',-51,34,-55,-64,-27,-91,0,-119,27,-91,55,-64,51,34)
+    poly('#2f2774','#6aeaff',-38,20,-42,-57,0,-96,42,-57,38,20)
+    for(let i=-3;i<=3;i++)linePath('#7464b6',2,[i*10,-81+Math.abs(i)*7,i*10,12])
+    disc(0,45,83,19,'#101531','#dba762',4)
+    disc(0,39,68,14,'#352f65','#6dfaff',2)
+    box(-48,11,96,19,'#151337')
+    box(-47,10,94,5,'#c68b51')
+    for(const d of both)at(0,0,0,d,1,()=>{
+      poly('#171334','#ebb578',32,35,32,-14,52,-24,57,34)
+      crystal(44,-19,31,0,'#2094df')
+      disc(44,-14,15,5,'#413971','#ffe097',2)
+      flare(44,-33,10,'#72ffff')
+    })
   })
   register('snow_spirit','Snow Spirit','italic bold 26px Georgia','#ffffff','#9fefff',-62,(t,remote,front)=>{
     if(!front){
@@ -451,23 +490,51 @@ for(const id of ['oblivion','memory','neferkhaf','crimson_moon']){
     }
     for(let i=-6;i<=6;i++)if((Math.abs(i)%2===1)===front)crystal(i*21,46+5*cos(i+t),37+Math.abs(i)*10,i*.21,'#89cdff88')
   })
-  register('krampus','Krampus','bold 25px Georgia','#e1eaff','#8872ff',-53,(t,remote,front)=>{
+
+  register('krampus','Krampus','italic bold 26px Georgia','#edefee','#7975df',-83,(t,remote,front)=>{
     if(front)return
-    for(let i=0;i<12;i++)haze(76*cos(t+i),22+18*sin(t+i),100,29,.1,'#130f29',.58)
-    at(0,-143+7*sin(t*1.6),0,1,1,()=>{
-      poly('#16132f','#736bad',-48,-15,48,-15,95,174,29,146,0,184,-101,168)
+    for(let i=0;i<15;i++)haze(95*cos(t+i),20+18*sin(t+i),99,30,.1,'#0c1026',.72)
+    at(0,-153+5*sin(t*1.6),-.06,1,1,()=>{
+      // Frostbitten coat, torn hems and reaching hands
       for(const d of both)at(0,0,0,d,1,()=>{
-        linePath('#38355b',18,[30,-19,62,-55,60,-82,38,-96])
-        for(let j=0;j<6;j++)disc(60-j*4,-48+j*5,10,3,'#71689a',null,1,.75)
-        for(let j=0;j<7;j++)disc(43+9*j,18+j*6,27-j,25-j,'#403964','#7475a3')
-        for(let j=0;j<4;j++)crystal(86+10*j,60,35-j*3,PI-.24,'#252440')
+        poly('#181832','#6c709a',-3,3,61,-4,84,66,72,126,104,181,54,164,45,189,12,168,-3,183)
+        for(let i=0;i<6;i++)linePath('#565e8977',2,[i*9,64,i*12+16,164+8*sin(i+t)])
+        linePath('#ae9ab0',3,[6,19,8,121,22,171])
+        at(56,15,.09*sin(t*2+d),1,1,()=>{
+          poly('#292b51','#8789ba',-12,-19,23,-12,70,30,40,59,-19,29)
+          for(let j=0;j<10;j++)disc(36+j*3,50-j*2,9,10,j%2?'#8681a0':'#b0a9c5')
+          disc(60,55,22,19,'#101125','#544c6d')
+          for(let j=0;j<4;j++){
+            const x=44+j*10
+            linePath('#151322',7,[x,57,x+5,73,x-2,84-j*2])
+            linePath('#c6bad7',1.6,[x+7,68,x+4,79,x-3,87-j*2])
+          }
+        })
+        for(let j=0;j<12;j++){
+          const x=8+j*5,y=41-j*4
+          poly(j%2?'#666688':'#9394b7',null,x-15,y-24,x+12,y-19,x+6,y+14+8*sin(j))
+        }
       })
-      poly('#211a42','#aaaaff',-46,-31,0,-52,46,-31,33,12,0,48,-33,12)
-      for(const d of both){
-        flare(d*19,-10,23,'#51beff')
-        crystal(d*12,13,19,PI,'#e6faff')
-      }
+      for(let j=0;j<4;j++)disc(0,57+j*20,3,3,'#cfb482')
+      at(10,-10,.20+.06*sin(t),1,1,()=>{
+        for(const d of both)at(0,0,0,d,1,()=>{
+          for(let j=0;j<24;j++){
+            const a=j*.182
+            disc(31+29*sin(a)+j*1.45,-13-35*(1-cos(a)),14-j*.55,14-j*.55,j%3?'#1a192f':'#585674')
+          }
+          poly('#4a4569','#aaa4bf',22,-7,63,-29,43,9,18,18)
+        })
+        poly('#22223e','#8f8fb3',-39,-28,-10,-47,30,-38,40,-9,24,29,0,46,-30,18)
+        for(const d of both){
+          poly('#bafaff','#48beff',6*d,0,28*d,-10,20*d,3,9*d,6)
+          bloom(17*d,0,22,'#448aff',.86)
+          crystal(15*d,17,14,PI,'#eee2cb')
+        }
+        poly('#4c5274',null,0,-12,8,12,-9,11)
+        poly('#bbbdd5',null,-14,29,0,36,16,27,6,56)
+      })
     })
+    for(let i=0;i<25;i++)disc(129*sin(i*7+t*.2),50-(i*47+t*31)%290,1.4,1.4,'#c7eaff')
   })
   function crown(x,y,s,color){
     at(x,y,0,s,s,()=>{
