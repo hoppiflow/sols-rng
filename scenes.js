@@ -50,7 +50,7 @@ function sceneCaption(style,a,remote,name,y,scale){
     for(const d of [-1,1])nova(d*len,4,3.8,style.color)
   }
   if(style.eyebrow)write(style.eyebrow,-19,'italic 13px Georgia',style.color,2)
-  write(challengeTier(a.id)||'1 in '+format(a.chance),style.below?18:-gap,'bold 12px Goldman',style.color,2.4)
+  write(a.id==='frozen'?a.source:challengeTier(a.id)||'1 in '+format(a.chance),style.below?18:-gap,'bold 12px Goldman',style.color,2.4)
   if(style.caption)style.caption()
   else if(a.id==='leviathan')drawLeviathanTitle()
   else write(style.title,0,style.font,style.color,style.inverse?2:3.4)
@@ -535,6 +535,22 @@ for(const id of ['oblivion','memory','neferkhaf','crimson_moon']){
       })
     })
     for(let i=0;i<25;i++)disc(129*sin(i*7+t*.2),50-(i*47+t*31)%290,1.4,1.4,'#c7eaff')
+  })
+  register('frozen','Frozen','italic bold 26px Georgia','#f3ffff','#70caff',-73,(t,remote,front)=>{
+    if(!front){
+      bloom(0,-153,103,'#60bdff',.85)
+      flake(0,-153,39+4*sin(2*t),t*.24)
+      flare(0,-153,35,'#cfffff')
+      for(const d of both){
+        haze(d*34,3,68,31,d*.25,'#78cfff',.88)
+        flare(d*49,5,21,'#bbffff')
+        for(let i=0;i<5;i++)crystal(d*(27+i*14),43,24+14*sin(i+t),d*(.4+i*.2),'#76ceff88')
+      }
+    }
+    for(let i=0;i<14;i++){
+      const a=i*2.4+t*.6
+      if((sin(a)>0)===front)flake(111*cos(a),48-(i*71+t*24)%232,3+i%5,a)
+    }
   })
   function crown(x,y,s,color){
     at(x,y,0,s,s,()=>{

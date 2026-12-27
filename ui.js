@@ -24,6 +24,8 @@ const format=n=>Number(n).toLocaleString('en-US')
 function restoreInventory(data){
   if(!data)return
   inventoryData.snowflakes=Number.isSafeInteger(data.snowflakes)&&data.snowflakes>0?data.snowflakes:0
+  const q=data.festival
+  inventoryData.festival=q&&Number.isInteger(q.stage)&&q.stage>=0&&q.stage<=4?q:null
   inventoryData.giftBoxes=potionGifts.map((_,i)=>{
     const n=data.giftBoxes?.[i]
     return Number.isSafeInteger(n)&&n>0?n:0
@@ -147,7 +149,7 @@ function renderInventory(){
     btn.className='frame tile'+(a===selected?' selected':'')
     const rank=styles.get(a).rank
     btn.style.setProperty('--c',['#9aa4aa','#7aff9e','#44cbff','#ab86ff','#ff3743','#fffffe'][rank])
-    btn.title=a.name+' · '+(challengeTier(a.id)||'1 in '+format(a.chance))
+    btn.title=a.name+' · '+(a.id==='frozen'?'Quest exclusive':challengeTier(a.id)||'1 in '+format(a.chance))
     if(challengeTier(a.id))btn.dataset.challenge=challengeTier(a.id)
     if(locked.includes(a.id))btn.innerHTML=icon('lock')
     const label=document.createElement('span')
@@ -175,7 +177,7 @@ function renderInventory(){
     auraWord(word,a)
     name.append(word)
     const fav=favorites.includes(a.id)
-    info.innerHTML='<p>'+(challengeTier(a.id)||'1 in '+format(a.chance))+'<br>Owned ×'+format(state.inventory[a.id])+(nativeBoost(a)>1?'<br>Biome boost ×'+nativeBoost(a):'')+'</p>'
+    info.innerHTML='<p>'+(a.id==='frozen'?'Quest exclusive':challengeTier(a.id)||'1 in '+format(a.chance))+'<br>Owned ×'+format(state.inventory[a.id])+(nativeBoost(a)>1?'<br>Biome boost ×'+nativeBoost(a):'')+'</p>'
     if(a.source)info.firstChild.append(' · '+a.source)
     if(exclusiveBiome.has(a.id))info.firstChild.append(' · '+exclusiveBiome.get(a.id)+' only')
     const mark=document.createElement('button')
@@ -466,7 +468,7 @@ function revealAura(a,rolling,skipped=false,deposited=false){
   title.removeAttribute('style')
   auraWord(title,a)
   title.style.fontSize='clamp(22px,3vw,49px)'
-  box.lastChild.textContent=challengeTier(a.id)||'1 in '+format(a.chance)
+  box.lastChild.textContent=a.id==='frozen'?'Quest exclusive':challengeTier(a.id)||'1 in '+format(a.chance)
   clearTimeout(revealTimer)
   revealTimer=setTimeout(()=>box.hidden=true,920)
 }

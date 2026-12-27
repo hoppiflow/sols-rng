@@ -1,3 +1,107 @@
+const festivalStages=[
+  {rolls:5000,ruby:10,sapphire:10,emerald:10},
+  {rolls:50000,solar:20,flushed:3,exotic:1},
+  {rolls:250000,bounded:3,star_rider:100,starlight:100},
+  {glacier:20000,permafrost:700}
+]
+const festivalRewards=['Winter Blessing · +0.5 Luck','Winter Blessing+ · +1 Luck total','1,000 Snowflakes','Frozen · Exclusive aura']
+function festivalPosition(){
+  const {x,y,s}=holidayPosition(canvas.width,canvas.height)
+  return {x:x+Math.max(94,117*s),y:y+65}
+}
+function drawFestivalGuide(){
+  const {x,y}=festivalPosition(),g=ctx
+  g.save();g.translate(x,y)
+  function rect(x,y,w,h,color,r=0){
+    g.fillStyle=color;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()
+  }
+  rect(-22,-5,44,8,'#00112388',5)
+  for(const d of [-1,1]){
+    const x=d*7-6
+    rect(x,-23,12,22,'#ffd174')
+    rect(x,-16,12,16,'#281e32')
+    rect(x,-14,12,2,'#bc7992')
+    rect(d*19-6,-50,12,29,'#382539',3)
+    rect(d*19-6,-50,12,14,'#ffe6ed',2)
+    rect(d*19-6,-37,12,3,'#ecacc3')
+  }
+  rect(-16,-67,32,31,'#2b1d21',7)
+  rect(-13,-50,26,30,'#ffeef4',2)
+  rect(-14,-32,28,12,'#231727',2)
+  for(const d of [-1,1]){
+    rect(9*d-3,-35,6,6,'#231727',2)
+    rect(6*d-1,-29,2,2,'#ffb1c8')
+  }
+  rect(-12,-69,24,21,'#ffd576',6)
+  for(const d of [-1,1]){
+    rect(6*d-1.5,-60,3,5,'#301b22',2)
+    rect(d*13-2,-66,4,24,'#312025',2)
+  }
+  rect(-2,-54,4,2,'#b5354a',2)
+  g.save();g.rotate(-.43);rect(14,-66,22,8,'#352126',4);g.restore()
+  g.fillStyle='#cc183a';g.beginPath();g.moveTo(-14,-67);g.quadraticCurveTo(-3,-102,21,-72);g.lineTo(12,-74);g.lineTo(13,-67);g.fill()
+  rect(-16,-71,32,7,'#fffafa',4);rect(16,-76,10,10,'white',5)
+  rect(-34,-105,68,17,'#08132ae6',2)
+  g.textAlign='center';g.fillStyle='#ffdf86';g.font='bold 12px Goldman'
+  g.fillText('Mira'+(!inventoryData.festival||festivalReady()?'  !':''),0,-92)
+  g.restore()
+}
+document.body.insertAdjacentHTML('beforeend',`<style>
+#festival{width:min(420px,93vw);max-height:88vh;overflow:auto;background:linear-gradient(145deg,#122a41,#060f20);color:#eafaff;border:1px solid #a6eaff;font:14px Goldman;padding:16px;box-shadow:0 0 0 100vmax #01071588}
+#festival article>div{display:flex;justify-content:space-between;margin:12px 0 5px}
+#festival progress{width:100%;height:7px;accent-color:#64ffce}
+#festival p{color:#ffe09b}#festival small{color:#9ed6ec}
+#festival footer button{width:100%;margin-top:14px;height:36px;color:#dcfffa;background:#144350}
+#festival footer button:disabled{opacity:.55}
+</style><section class="panel-modal" id="festival"><div class="panel-header">Mira · Winter Festival<button aria-label="Close">×</button></div><article></article><footer><button class="frame"></button></footer><output></output></section>`)
+const festivalPanel=byId('festival'),festivalBtn=festivalPanel.querySelector('footer button')
+festivalPanel.querySelector('.panel-header button').onclick=closeModals
+function festivalReady(){
+  const q=inventoryData.festival,tasks=festivalStages[q?.stage]
+  return !!tasks&&Object.entries(tasks).every(([k,n])=>q.counts[k]>=n)
+}
+function festivalRoll(id){
+  const q=inventoryData.festival,tasks=festivalStages[q?.stage]
+  if(!tasks)return
+  let changed=false
+  for(const k of ['rolls',id])if(tasks[k]&&(q.counts[k]||0)<tasks[k]){
+    q.counts[k]=(q.counts[k]||0)+1
+    changed=true
+  }
+  if(changed&&festivalPanel.classList.contains('open'))festivalRender()
+}
+function festivalRender(){
+  const q=inventoryData.festival,i=q?.stage||0,article=festivalPanel.querySelector('article')
+  festivalPanel.querySelector('output').textContent=''
+  festivalBtn.hidden=i===4
+  if(i===4){article.innerHTML='<h3>Festival complete!</h3><p>Frozen unlocked · Winter Blessing+ active (+1 Luck)</p>';return}
+  article.innerHTML='<h3>Festival Preparation '+['I','II','III','IV'][i]+' · '+(i+1)+'/4</h3><small>Roll these auras. Skipped and crafted rolls count too.</small>'+Object.entries(festivalStages[i]).map(([k,n])=>{
+    const a=auraIndex.get(k),v=q?.counts[k]||0
+    return '<div><span style="color:'+(a?.color||'white')+'">'+(a?.name||'Total rolls')+'</span><span>'+format(v)+' / '+format(n)+'</span></div><progress value="'+v+'" max="'+n+'"></progress>'
+  }).join('')+'<p>Reward · '+festivalRewards[i]+'</p>'+(i?'<small>Active blessing · +'+Math.min(i*.5,1)+' Luck</small>':'')
+  festivalBtn.disabled=!!q&&!festivalReady()
+  festivalBtn.textContent=!q?'Start quest':festivalReady()?(i===3?'Claim Frozen':'Claim & start next quest'):'In progress'
+}
+festivalBtn.onclick=()=>{
+  const b=inventoryData,q=b.festival,i=q?.stage,out=festivalPanel.querySelector('output')
+  if(q&&!festivalReady())return
+  const old=state.inventory.frozen||0,fresh=!b.seen.includes('frozen'),balance=b.snowflakes||0
+  if(i===3){
+    if(!old&&usedSlots()>=b.limit){out.textContent='Free one aura slot to claim Frozen.';return}
+    state.inventory.frozen=old+1
+    if(fresh)b.seen.push('frozen')
+  }
+  if(i===2)b.snowflakes=balance+1000
+  b.festival={stage:q?i+1:0,counts:{}}
+  if(!saveGame()){
+    b.festival=q;b.snowflakes=balance
+    if(i===3){if(old)state.inventory.frozen=old;else delete state.inventory.frozen;if(fresh)b.seen.pop()}
+    out.textContent='Could not save. Please try again.'
+    return
+  }
+  festivalRender();updateHUD()
+  if(q)out.textContent='Received · '+festivalRewards[i]
+}
 // The ticket weights are in basis points. The wheel is a prize selector, with odds listed separately.
 const winterPrizes=[
   {box:0,n:1,w:3125},{aura:'skyforge'},{box:1,n:1,w:1500},{aura:'express'},
@@ -16,6 +120,12 @@ function winterDraw(ticket){
   throw Error('Invalid winter prize table')
 }
 function winterClick(x,y){
+  const npc=festivalPosition()
+  if(Math.abs(x-npc.x)<31&&y>npc.y-101&&y<npc.y+8){
+    togglePanel('festival')
+    festivalRender()
+    return true
+  }
   const tree=holidayPosition(canvas.width,canvas.height)
   if(Math.abs(x-tree.x)>Math.max(58,111*tree.s)||y<tree.y-347*tree.s||y>tree.y+39)return false
   togglePanel('winterWheel')
@@ -23,6 +133,7 @@ function winterClick(x,y){
   return true
 }
 function drawWheelSign(){
+  drawFestivalGuide()
   const {x,y}=holidayPosition(canvas.width,canvas.height)
   ctx.save()
   ctx.fillStyle='#061627ee';ctx.fillRect(x-58,y+10,116,24)

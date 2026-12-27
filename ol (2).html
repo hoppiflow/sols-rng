@@ -399,6 +399,7 @@
       { id:'memory', name:'MEMORY', chance:100, source:'Oblivion Potion', color:'#c3aeff', sec:'#fffaff', type:'star', pose:'float' },
       { id:'neferkhaf', name:'Neferkhaf', chance:1000, source:'Potion of the Dune', color:'#ffd763', sec:'#ae7338', type:'pentagram', pose:'float' },
       { id:'crimson_moon', name:'Fragments of the Crimson Moon', chance:1000, source:'Red Moon Potion I · 1 in 100 with II', color:'#ff3a63', sec:'#4b1229', type:'eclipse', pose:'float' },
+      { id:'frozen', name:'Frozen', chance:1, source:'Festival Preparation IV', color:'#ddfaff', sec:'#72bfff', type:'star', pose:'float' },
       { id:'christmastide', name:'Christmastide', chance:1000, source:'Christmas Roulette', color:'#ffced4', sec:'#ff4255', type:'star', pose:'float' },
       { id:'skyforge', name:'Skyforge', chance:500, source:'Christmas Roulette', color:'#9affd9', sec:'#4160ff', type:'rays', pose:'float' },
       { id:'express', name:'Express', chance:200, source:'Christmas Roulette', color:'#ffcf73', sec:'#6f92ff', type:'rays', pose:'float' },
@@ -430,7 +431,7 @@
 
     function closeModals() { document.querySelectorAll('.panel-modal').forEach(el=>el.classList.remove('open')) }
 
-    function getCurrentLuck() { return potionLuck((1+(bonus('luck')+awardLuck)/100)*rollMultiplier()) }
+    function getCurrentLuck() { return potionLuck((1+Math.min(2,inventoryData.festival?.stage||0)*.5+(bonus('luck')+awardLuck)/100)*rollMultiplier()) }
     function pickAura() {
       const fixed=auraIndex.get('luminosity')
       if(Math.random()<1/fixed.chance)return fixed
@@ -467,6 +468,7 @@
       const result=pickAura()
       trackRoll(result)
       state.rolls++
+      festivalRoll(result.id)
       recordProfileRoll(result)
       gearReward(result)
       rewardRoll(result)
