@@ -1,4 +1,5 @@
 const icons={
+  snowflake:'M12 1V23M9 4L12 7L15 4M9 20L12 17L15 20M2 6L22 18M2 18L22 6M3 10L7 9L6 5M18 19L17 15L21 14M3 14L7 15L6 19M18 5L17 9L21 10',
   chat:'M3 4H21V17H13L8 21V17H3ZM7 9H17M7 12H14',
   menu:'M4 5L19 2L22 18L6 22Z M9 10L15 9L16 15L10 16Z',
   people:'M7 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8M1 21v-2a6 6 0 0 1 12 0v2M14 5a4 4 0 1 1 0 7m2 2q6 0 6 7',
@@ -21,6 +22,7 @@ const inventoryData={locked:[],favorites:[],limit:8,seen:[],pending:null,effects
 const format=n=>Number(n).toLocaleString('en-US')
 function restoreInventory(data){
   if(!data)return
+  inventoryData.snowflakes=Number.isSafeInteger(data.snowflakes)&&data.snowflakes>0?data.snowflakes:0
   if(data.freeOblivion===true)inventoryData.freeOblivion=true
   inventoryData.casinoPass=data.casinoPass===true
   inventoryData.potionActivity={}
@@ -326,6 +328,12 @@ function refreshTranscendentControls(){
     byId('use').disabled=byId('quantity').disabled=left>0||!inventoryData.potions[7]
   }
 }
+function rollSnowflake(){
+  if(Math.random()>=.01)return
+  inventoryData.snowflakes=(inventoryData.snowflakes||0)+1
+  notifyPlayer('Winter Event','❄ Snowflake ×1')
+  if(byId('bag').classList.contains('open')&&bagTab==='items')renderBag()
+}
 function renderBag(){
   const list=byId('bagList'),q=byId('bagQuery').value.toLowerCase()
   list.replaceChildren()
@@ -336,7 +344,8 @@ function renderBag(){
     for(const [id,g] of Object.entries(recipes))if(g.hand)entries.push({id,name:g.name,color:g.color,type:hands[g.hand]+' Hand',count:gear.owned[id]||0,symbol:'glove',info:(g.tier?'Tier '+g.tier+' · ':'')+gearInfo(g)})
   }else{
     for(const i of usablePotions)entries.push({id:'p'+i,type:runeIds.includes(i)?'Rune':'Potion',name:bottles[i].name,color:bottles[i].color||tones[i],count:inventoryData.potions[i],info:bottles[i].desc+(bottles[i].odds?"<br>Drop odds · 1 in "+format(bottles[i].odds)+" per roll":"<br>Exclusive"),symbol:'potion',i})
-    entries.push({id:'catalyst',type:'Material',name:'Singularity Catalyst',color:'#ffbb58',count:gear.owned.catalyst||0,info:'Used to craft the Singularity Device.',symbol:'crystal'},
+    entries.push({id:'snowflake',type:'Material',name:'Snowflake',color:'#94eeff',count:inventoryData.snowflakes||0,info:'Winter event collectible.<br>1% chance per roll. No current use.',symbol:'snowflake'},
+      {id:'catalyst',type:'Material',name:'Singularity Catalyst',color:'#ffbb58',count:gear.owned.catalyst||0,info:'Used to craft the Singularity Device.',symbol:'crystal'},
       {id:'base',type:'Material',name:'Gear Basing',color:tones[1],count:gear.base,info:'Used for crafting gloves at Jake’s Workshop.',symbol:'crystal'},
       {id:'voids',type:'Currency',name:'Void Coin',color:tones[3],count:wallet.voids,info:'Trade with Jester.',symbol:'coin'},
       {id:'gold',type:'Currency',name:'Gold',color:tones[2],count:wallet.gold,info:'Trade with Mari or upgrade Regular Storage.',symbol:'coin'})
@@ -359,6 +368,10 @@ function renderBag(){
         btn.style.color=item.color
       }
       btn.innerHTML='<span>'+item.name+'</span><small>x'+format(item.count)+'</small>'
+      if(item.id==='snowflake'){
+        btn.style.color=item.color
+        btn.firstChild.innerHTML='❄<br>Snowflake'
+      }
       if(item.name.split(' ').some(word=>word.length>10))btn.firstChild.style.fontSize='11.4cqw'
       btn.onclick=()=>{chosen=item.id;byId('quantity').value=1;renderBag()}
       grid.append(btn)
@@ -366,13 +379,17 @@ function renderBag(){
   }
   const item=visible.find(e=>e.id===chosen),label=byId('itemName'),info=byId('itemInfo'),qty=byId('quantity'),use=byId('use')
   label.replaceChildren()
+  use.hidden=qty.hidden=item?.id==='snowflake'
   use.textContent='Use'
   info.textContent='Empty.'
   if(!item){use.disabled=qty.disabled=true;qty.value=1;use.onclick=null;return}
   label.style.color=item.color
   label.innerHTML=icon(item.symbol)+'<span>'+item.name+'</span>'
   info.innerHTML='<b>'+item.type+'</b><p>'+item.info+'</p><p>Owned ×'+format(item.count)+'</p>'
-  if(item.type==='Potion'||item.type==='Rune'){
+  if(item.id==='snowflake'){
+    use.disabled=qty.disabled=true
+    use.onclick=null
+  }else if(item.type==='Potion'||item.type==='Rune'){
     use.disabled=qty.disabled=!item.count||(item.i===7&&transcendRemaining()>0)
     qty.max=item.i===7?1:item.count
     if(item.i===7){
