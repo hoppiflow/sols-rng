@@ -5,7 +5,7 @@ let rankData,rankTab=0,rankLoading=false,rankOffline=false
 const updates=[{
   title:'New Year Festival',
   changes:[
-    'Snow has covered the town! Each roll has a 1% chance to give you a Snowflake.',
+    'Snow has covered the town! Each roll has a 5% chance to give you a Snowflake during Aurora or Snowy and a 1% chance elsewhere.',
     'Spend 50 Snowflakes at the Christmas tree for a chance at Christmastide, Skyforge, Express, Atlas Yuletide or Krampus. Other spins award Normal, Rare or Mega Potion Gift Boxes.',
     'Aurora has a 5% chance to appear at dawn for four minutes. Northern, Parol, Frostveil and Snow Spirit are twice as likely during Aurora.',
     'Meet Lime beside the tree for four Festival Preparation quests. Upgrade Winter Blessing to +1 Luck, earn 1,000 Snowflakes and unlock the exclusive Frozen aura.',
