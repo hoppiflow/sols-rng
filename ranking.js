@@ -3,6 +3,15 @@ const rankTitles=['Playtime','Best Aura','Rolls','Fish Caught','Challenge','Chal
 const rankColors=['#78e9ff','#ffdb81','#bc9aff','#85ffcb','#ffb573','#ff7397']
 let rankData,rankTab=0,rankLoading=false,rankOffline=false
 const updates=[{
+  title:'New Year Festival',
+  changes:[
+    'Snow has covered the town! Each roll has a 1% chance to give you a Snowflake.',
+    'Spend 50 Snowflakes at the Christmas tree for a chance at Christmastide, Skyforge, Express, Atlas Yuletide or Krampus. Other spins award Normal, Rare or Mega Potion Gift Boxes.',
+    'Aurora has a 5% chance to appear at dawn for four minutes. Northern, Parol, Frostveil and Snow Spirit are twice as likely during Aurora.',
+    'Meet Lime beside the tree for four Festival Preparation quests. Upgrade Winter Blessing to +1 Luck, earn 1,000 Snowflakes and unlock the exclusive Frozen aura.',
+    'Updated the Krampus, Northern and Frostveil effects and fixed duplicate leaderboard entries.'
+  ]
+},{
   title:'Aura Soundtracks',
   changes:[
     'Equip an aura to hear its looping soundtrack in the game. No external player is needed.',

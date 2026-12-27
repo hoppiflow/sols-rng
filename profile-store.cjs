@@ -65,7 +65,20 @@ module.exports=function profileStore(rarity){
       const [current]=copies.sort((a,b)=>b.rolls-a.rolls||b.seconds-a.seconds)
       for(const row of copies)if(row!==current)merged.delete(row.id)
     }
-    const top=score=>Array.from(merged.values()).sort((a,b)=>(score(b)||0)-(score(a)||0)||a.id.localeCompare(b.id))
+    // A browser session and its cloud account can publish the same nickname under different IDs.
+    // Keep the cloud ID for inventory links and the latest roll snapshot for display.
+    const cloudIds=new Set(cloud.map(row=>row.id))
+    const unique=new Map()
+    for(const row of merged.values()){
+      const name=row.name.trim().toLowerCase()
+      const key=name&&name!=='player'?name:row.id
+      const prev=unique.get(key)
+      if(!prev){unique.set(key,row);continue}
+      const newer=row.rolls>prev.rolls||row.rolls===prev.rolls&&row.seconds>=prev.seconds?row:prev
+      const account=cloudIds.has(prev.id)===cloudIds.has(row.id)?newer:cloudIds.has(row.id)?row:prev
+      unique.set(key,{...newer,id:account.id,name:account.name,seconds:Math.max(prev.seconds,row.seconds)})
+    }
+    const top=score=>Array.from(unique.values()).sort((a,b)=>(score(b)||0)-(score(a)||0)||a.id.localeCompare(b.id))
     const owners=ids=>top(p=>p.owned.filter(id=>ids.includes(id)).length).filter(p=>p.owned.some(id=>ids.includes(id)))
     return cached=JSON.stringify({time:top(p=>p.seconds),best:top(p=>rarity.get(p.best)),rolls:top(p=>p.rolls),
       fish:top(p=>p.caught),challenge:owners(challenge),challengePlus:owners(challengePlus)})

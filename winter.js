@@ -7,11 +7,11 @@ const festivalStages=[
 const festivalRewards=['Winter Blessing · +0.5 Luck','Winter Blessing+ · +1 Luck total','1,000 Snowflakes','Frozen · Exclusive aura']
 function festivalPosition(){
   const {x,y,s}=holidayPosition(canvas.width,canvas.height)
-  return {x:x+Math.max(94,117*s),y:y+65}
+  return {x:x+Math.max(94,117*s),y:y+86,scale:canvas.width<670?1.18:1.45}
 }
 function drawFestivalGuide(){
-  const {x,y}=festivalPosition(),g=ctx
-  g.save();g.translate(x,y)
+  const {x,y,scale}=festivalPosition(),g=ctx
+  g.save();g.translate(x,y);g.scale(scale,scale)
   function rect(x,y,w,h,color,r=0){
     g.fillStyle=color;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()
   }
@@ -43,7 +43,7 @@ function drawFestivalGuide(){
   rect(-16,-71,32,7,'#fffafa',4);rect(16,-76,10,10,'white',5)
   rect(-34,-105,68,17,'#08132ae6',2)
   g.textAlign='center';g.fillStyle='#ffdf86';g.font='bold 12px Goldman'
-  g.fillText('Mira'+(!inventoryData.festival||festivalReady()?'  !':''),0,-92)
+  g.fillText('Lime'+(!inventoryData.festival||festivalReady()?'  !':''),0,-92)
   g.restore()
 }
 document.body.insertAdjacentHTML('beforeend',`<style>
@@ -53,7 +53,7 @@ document.body.insertAdjacentHTML('beforeend',`<style>
 #festival p{color:#ffe09b}#festival small{color:#9ed6ec}
 #festival footer button{width:100%;margin-top:14px;height:36px;color:#dcfffa;background:#144350}
 #festival footer button:disabled{opacity:.55}
-</style><section class="panel-modal" id="festival"><div class="panel-header">Mira · Winter Festival<button aria-label="Close">×</button></div><article></article><footer><button class="frame"></button></footer><output></output></section>`)
+</style><section class="panel-modal" id="festival"><div class="panel-header">Lime · Winter Festival<button aria-label="Close">×</button></div><article></article><footer><button class="frame"></button></footer><output></output></section>`)
 const festivalPanel=byId('festival'),festivalBtn=festivalPanel.querySelector('footer button')
 festivalPanel.querySelector('.panel-header button').onclick=closeModals
 function festivalReady(){
@@ -121,7 +121,7 @@ function winterDraw(ticket){
 }
 function winterClick(x,y){
   const npc=festivalPosition()
-  if(Math.abs(x-npc.x)<31&&y>npc.y-101&&y<npc.y+8){
+  if(Math.abs(x-npc.x)<31*npc.scale&&y>npc.y-105*npc.scale&&y<npc.y+8){
     togglePanel('festival')
     festivalRender()
     return true
