@@ -430,10 +430,11 @@ function openChess(match=null){
   let game,selected='',last,ready=false,winner=false,generation=0,controller
   function frame(ms){
     if(!room.open)return
-    art.setTransform(2,0,0,2,420,506)
-    art.clearRect(-210,-253,420,340)
-    paintDream(art,ms/1000,false)
-    paintDream(art,ms/1000,true)
+    art.resetTransform()
+    art.clearRect(0,0,art.canvas.width,art.canvas.height)
+    art.setTransform(1.82,0,0,1.82,420,487)
+    paintDream(art,ms/1000,false,false,true)
+    paintDream(art,ms/1000,true,false,true)
     requestAnimationFrame(frame)
   }
   if(!match)requestAnimationFrame(frame)
