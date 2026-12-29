@@ -3,7 +3,7 @@ const auraScenes=Object.create(null)
 const sceneStyles={
   oblivion:{title:'O B L I V I O N',color:'#f5ddff',glow:'#992aff',font:'italic bold 26px Goldman',line:true,y:-68},
   memory:{title:'M E M O R Y',color:'#fffaff',glow:'#a28dff',font:'italic bold 26px Georgia',line:true,y:-68},
-  neferkhaf:{title:'N E F E R K H A F',color:'#fff2b7',glow:'#ff961a',font:'bold 21px Georgia',line:true,y:-65},
+  neferkhaf:{title:'N e f e r k h a f',subtitle:'[ The Crawler ]',color:'#ffe5ac',glow:'#94531b',font:'italic bold 24px Georgia',y:-272},
   crimson_moon:{title:'Fragments of the Crimson Moon',color:'#ffb6c1',glow:'#ff1338',font:'italic bold 21px Georgia',y:-65},
   luminosity:{title:'[ L U M I N O S I T Y ]',color:'#e4faff',glow:'#79abff',font:'italic bold 22px Georgia',subtitle:'The Absolute',y:-64},
   chromatic_genesis:{title:'CHROMATIC : GENESIS',color:'#e7ffff',glow:'#42cfff',font:'italic bold 20px Goldman',tilt:.09},
@@ -153,7 +153,7 @@ function drawFeaturedAura(x,y,a,actor,equipment,name){
 }
 
 const featuredIds=Object.keys(sceneStyles)
-for(const id of ['oblivion','memory','neferkhaf','crimson_moon']){
+for(const id of ['oblivion','memory','crimson_moon']){
   const aura=auraIndex.get(id)
   auraScenes[id]=(_,remote,front)=>{
     if(id==='memory'||id==='oblivion')drawVoidArt(aura,0,0,1,front,remote)
@@ -552,6 +552,65 @@ for(const id of ['oblivion','memory','neferkhaf','crimson_moon']){
       if((sin(a)>0)===front)flake(111*cos(a),48-(i*71+t*24)%232,3+i%5,a)
     }
   })
+  auraScenes.neferkhaf=(t,remote,front)=>{
+    const gold='#ffd991',ivory='#fff4d5',sway=12*sin(t*1.35)
+    if(!front){
+      haze(0,-65,210,171,0,'#885538',.78)
+      for(let j=0;j<12;j++){
+        const angle=t*.84+j*2.4
+        haze(124*cos(angle),31+25*sin(angle),93,16,.22*sin(angle),'#eab772',.52)
+      }
+      for(let j=0;j<11;j++)at(0,40-j,0,1,.21,()=>{
+        orbit(57+j*12,t+j,t+j+4.1,j%3?'#ffc67799':ivory,j%3?2:4)
+      })
+      // Overlapping armoured segments along the arch, from the sand to the jaws.
+      for(let j=0;j<25;j++){
+        const u=j/24,a=u*2.98
+        const x=18+70*cos(a)+sway*u,y=29-188*sin(a)-83*u
+        const r=31+9*cos(a*2)+4*sin(t*3-a)
+        const rot=Math.atan2(70*sin(a)-sway/2.98,-188*cos(a)-83/2.98)
+        at(x,y,rot,1,1,()=>{
+          const g=c.createLinearGradient(-r,0,r,0)
+          ;['#332017','#986439','#deb476','#735031','#39281f'].forEach((col,k)=>g.addColorStop(k/4,col))
+          disc(0,0,r,23,g,j%3?'#bf905a':ivory,j%3?1:3)
+          if(j%3===0){
+            linePath(gold,2,[-r,0,-r*.6,10,0,13,r*.6,10,r,0])
+            for(const d of both)poly('#674025',gold,d*r,0,d*(r+13),-14,d*(r-5),-11)
+          }
+        })
+      }
+      for(const d of both){
+        let px=17,py=-200
+        for(let i=1;i<=27;i++){
+          const u=i/27,x=17+d*(130*u+16*sin(PI*u+t)*u),y=-200+244*u*u
+          at(x,y,Math.atan2(y-py,x-px),1,1,()=>{
+            disc(0,0,9,i%2?4:2,'#241c18',gold,1.3)
+            box(-5,-1,10,2,'#b29a76')
+          })
+          px=x;py=y
+        }
+      }
+      at(-52+sway,-79+4*sin(3*t),.26,1,1,()=>{
+        disc(0,-13,41,44,'#be9052',gold,3)
+        bloom(0,-24,67,ivory,.98)
+        disc(0,0,42,30,'#452917',ivory,3)
+        for(let i=0;i<24;i++){
+          const a=i*PI/12
+          poly(ivory,gold,42*cos(a-.1),30*sin(a-.1),42*cos(a+.1),30*sin(a+.1),26*cos(a),15*sin(a))
+        }
+        disc(0,0,23,13,'#fff9ce')
+        bloom(0,2,50,'#ffffff',.98)
+        flare(0,0,16,ivory)
+      })
+    }
+    for(let i=0;i<(remote?55:155);i++){
+      if((i%5===0)!==front)continue
+      const u=(i*.618+t*.29)%1,a=i*17+t*1.5
+      const x=(90+80*sin(i))*cos(a),y=56-u*(front?55:245)+17*sin(a)
+      box(x,y,1+i%3,1.5,i%3?gold:ivory)
+      if(i%19===0)flare(x,y,6,ivory)
+    }
+  }
   function crown(x,y,s,color){
     at(x,y,0,s,s,()=>{
       poly('#190b37',color,-26,9,-33,-18,-15,-5,-9,-24,0,-10,11,-24,16,-5,33,-18,26,9)

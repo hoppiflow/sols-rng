@@ -1,8 +1,8 @@
 sceneStyles.illusionary={title:'i l l u s i o n a r y',color:'#f5fbff',glow:'#344eff',font:'bold 23px Georgia',y:-286,below:true}
 featuredIds.push('illusionary')
-auraScenes.illusionary=(t,remote,front)=>paintDream(ctx,t,front,remote)
+auraScenes.illusionary=(t,remote,front)=>paintDream(ctx,t,front,remote,true)
 
-function paintDream(c,t,front,remote=false){
+function paintDream(c,t,front,remote=false,equipped=false){
   c.save()
   const blue='#2840ff',ice='#cedcff',white='#ffffff',night='#050935'
   const pulse=1+.06*Math.sin(t*3)
@@ -22,6 +22,70 @@ function paintDream(c,t,front,remote=false){
   function glyph(text,x,y,size,color){
     c.font='bold '+size+'px "Segoe UI Symbol",Georgia,serif';c.textAlign='center'
     c.fillStyle=color;c.fillText(text,x,y)
+  }
+  if(equipped){
+    const cy=-141+6*Math.sin(t*1.6)
+    if(!front){
+      glow(0,-89,268,'#000017ff')
+      glow(0,-45,208,'#010359ef')
+      glow(0,40,142,'#142dff')
+      c.save();c.translate(0,48);c.transform(1,.08*Math.sin(t),-.42,.39,0,0)
+      for(let j=0;j<8;j++){
+        c.fillStyle=j%2?'#07177a':'#779eff';c.fillRect(j*21-84,84,21,33)
+        for(let i=0;i<8;i++){
+          c.fillStyle=(j+i)%2?'#1937d9':white;c.fillRect(j*21-84,i*21-84,21,21)
+        }
+      }
+      c.strokeStyle=white;c.strokeRect(-84,-84,168,168);c.restore()
+      c.save();c.translate(0,cy)
+      for(let k=0;k<4;k++){
+        c.save();c.rotate(.65*Math.sin(t*.7+k*2));c.scale(1,.28+k*.05)
+        ring(193+k*9,'#98aeff99',1,t+k,3.8);c.restore()
+      }
+      for(let j=0;j<3;j++){
+        c.save();c.translate(0,14-j*11);c.rotate(.15*Math.sin(t+j*2))
+        c.scale(1,.33+.07*Math.sin(t+j));c.rotate((j%2?-1:1)*t*.36)
+        const r=125-18*j
+        ring(r,night,27);ring(r+14,ice,2);ring(r-14,white,2)
+        for(let i=0;i<24;i++){
+          c.rotate(tau/24)
+          if(j===0&&i%2===0)glyph(['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'][i/2],0,6-r,21,white)
+          else path(i%2?blue:white,5,0,-r+8,0,-r-9)
+        }
+        c.restore()
+      }
+      c.save();c.rotate(.18*Math.sin(t*.83));c.scale(1,.27)
+      ring(172,'#000643',23);ring(174,'#0813ef',15,t,5.9)
+      ring(188,blue,3,-t,5);ring(160,blue,4,t*2,4);c.restore()
+      glow(0,-23,108,'#7396ff')
+      for(let i=0;i<(remote?26:64);i++){
+        const a=i*2.4+t*.13,r=38+135*Math.cos(i*31+t*.57)**6
+        path(i%3?'#dceaffb0':white,i%4?.9:2.6,0,-22,r*Math.cos(a),-22+r*Math.sin(a)*.69)
+      }
+      c.save();c.translate(0,-20);c.rotate(-.27+.11*Math.cos(t))
+      glyph('♜',0,5,100,white);c.restore()
+      glow(0,-22,57*pulse,white)
+      for(let i=0;i<4;i++){
+        const a=i*tau/4+t*.67,x=69*Math.cos(a),y=-22+25*Math.sin(a)
+        glow(x,y,21,blue);glyph('✷',x,y+11,34,blue);glyph('✧',x,y+6,18,white)
+      }
+      for(const [x,y,msg] of [[-164,-45,'00 : 00  /  ∞'],[158,83,'ドリームステート'],[0,-79,'will you be my puppet?'],[161,-67,'choose your move']]){
+        path(ice,.7,0,-16,x*.63,y,x,y)
+        c.fillStyle='#02062ce6';c.fillRect(x-61,y-8,122,16)
+        glyph(msg,x,y+4,11,ice)
+      }
+      c.restore()
+    }
+    for(let i=0;i<6;i++){
+      const a=i*tau/6+t*.43
+      if((Math.sin(a)>0)!==front)continue
+      const x=88*Math.cos(a),y=33+26*Math.sin(a)+5*Math.sin(t*2+i)
+      path('#98afff99',1,0,cy,x,y-19)
+      glow(x,y-20,34,blue);glyph('♜♞♝♟♛♟'[i],x,y,37,i%2?white:ice)
+      glow(x,y-26,15,white)
+    }
+    c.restore()
+    return
   }
   if(!front){
     glow(0,-95,210,'#0e26ffc4')
