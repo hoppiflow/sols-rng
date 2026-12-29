@@ -141,7 +141,8 @@ function renderInventory(){
     selected=shown.includes(state.currentAura)?state.currentAura:shown[0]
     confirmRemoval=false
   }
-  list.replaceChildren()
+  const scroller=list.parentElement,top=scroller.scrollTop
+  const tiles=document.createDocumentFragment()
   for(const a of shown){
     const btn=document.createElement('button')
     btn.className='frame tile'+(a===selected?' selected':'')
@@ -165,8 +166,10 @@ function renderInventory(){
       btn.append(count)
     }
     btn.onclick=()=>{selected=a;confirmRemoval=false;renderInventory()}
-    list.append(btn)
+    tiles.append(btn)
   }
+  list.replaceChildren(tiles)
+  if(scroller.scrollTop!==top)scroller.scrollTop=top
   if(!shown.length)list.innerHTML='<div class="empty">'+(q?'No matching auras.':favoritesOnly?'Star an aura in Regular to add it here.':'No auras yet. Press Roll to get one.')+'</div>'
   const name=byId('auraName'),info=byId('auraInfo'),a=selected
   name.replaceChildren()
@@ -346,7 +349,6 @@ function rollSnowflake(){
 }
 function renderBag(){
   const list=byId('bagList'),q=byId('bagQuery').value.toLowerCase()
-  list.replaceChildren()
   byId('gears').classList.toggle('active',bagTab==='gears')
   byId('items').classList.toggle('active',bagTab==='items')
   const entries=[]
@@ -367,12 +369,13 @@ function renderBag(){
       gift.rewards.map(([id,n])=>bottles[id].name+' · '+n/100+'%').join('<br>')
   })))
   const visible=entries.filter(e=>e.count>0&&(!category||category===e.type)&&matchesGear(recipes[e.id]||e,q))
+  const top=list.scrollTop,sections=document.createDocumentFragment()
   if(!visible.length)list.innerHTML='<p class="empty">'+(q?'No matches found.':category?'No items in this category.':bagTab==='gears'?'Craft gear at Jake’s Workshop.':'No items yet.')+'</p>'
   for(const type of new Set(visible.map(e=>e.type))){
     const heading=document.createElement('h3'),grid=document.createElement('div')
     heading.textContent=type
     grid.className='grid'
-    list.append(heading,grid)
+    sections.append(heading,grid)
     for(const item of visible.filter(e=>e.type===type)){
       const btn=document.createElement('button')
       btn.className='frame tile'+(chosen===item.id?' selected':'')
@@ -399,6 +402,8 @@ function renderBag(){
       grid.append(btn)
     }
   }
+  if(visible.length)list.replaceChildren(sections)
+  if(list.scrollTop!==top)list.scrollTop=top
   const item=visible.find(e=>e.id===chosen),label=byId('itemName'),info=byId('itemInfo'),qty=byId('quantity'),use=byId('use')
   label.replaceChildren()
   use.hidden=qty.hidden=item?.id==='snowflake'

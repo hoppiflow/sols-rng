@@ -104,6 +104,7 @@ body:has(.open) #hud{visibility:hidden}
 #star{color:#57bdfb}
 #star.active{color:#ffe069}
 .scroll,.detail{overflow:auto;min-height:0}
+#bagList,#invModal .scroll{overflow-anchor:none;overscroll-behavior:contain}
 .grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:clamp(6px,1.45vw,22px);padding:clamp(7px,1.65vw,23px)}
 .tile{aspect-ratio:1;min-width:0;display:grid;place-items:center;line-height:1.05;font-size:clamp(11px,1.32vw,21px);background-color:color-mix(in srgb,var(--c) 9%,#000a);overflow:visible}
 .tile.selected{outline:2px solid white;box-shadow:0 0 16px var(--c)}
