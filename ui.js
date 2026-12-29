@@ -59,12 +59,16 @@ function notifyPlayer(title,text){
   clearTimeout(noticeTimer)
   noticeTimer=setTimeout(()=>box.hidden=true,3200)
 }
-let selected,favoritesOnly=false,sortName=false,reverseOrder=false,confirmRemoval=false
+let specialOpen=false,selected,favoritesOnly=false,sortName=false,reverseOrder=false,confirmRemoval=false
 function auraFont(a){
   if(a.type==='techring'||a.type==='glitch'||a.type==='pixel'||a.type==='cubes')return 'bold 1em Goldman'
   if(['hearts','petals','blackhole','spiral','wave','star'].includes(a.type))return 'bold italic 1.15em "Segoe Script",Georgia,serif'
   if(['fire','dark','bleed','spikes','lightning'].includes(a.type))return 'italic 1.1em Impact,Arial'
   return 'bold 1.12em Georgia,serif'
+}
+function auraRarityLabel(a){
+  const odds=a.id==='frozen'?'Quest exclusive':'1 in '+format(a.chance)
+  return a.event?'Event · '+odds:challengeTier(a.id)||odds
 }
 function challengeTier(id){
   if(['memory','neferkhaf','crimson_moon','leviathan'].includes(id))return 'Challenge'
@@ -126,9 +130,13 @@ function refreshRollPanels(){
 function renderInventory(){
   const q=byId('auraQuery').value.toLowerCase(),list=byId('invList')
   const {favorites,locked,limit}=inventoryData
-  const owned=AURAS.filter(a=>state.inventory[a.id])
-  byId('regular').textContent='Regular ['+owned.length+' / '+limit+']'
-  byId('regular').classList.toggle('active',!favoritesOnly)
+  const regular=usedSlots()
+  const owned=AURAS.filter(a=>state.inventory[a.id]&&!!a.event===specialOpen)
+  byId('specialTab').textContent='Special ['+(specialOpen?owned.length:AURAS.filter(a=>a.event&&state.inventory[a.id]).length)+']'
+  byId('specialTab').classList.toggle('active',specialOpen)
+  byId('upgrade').hidden=byId('upgrade').previousElementSibling.hidden=specialOpen
+  byId('regular').textContent='Regular ['+regular+' / '+limit+']'
+  byId('regular').classList.toggle('active',!specialOpen)
   byId('star').classList.toggle('active',favoritesOnly)
   byId('alpha').classList.toggle('active',sortName)
   byId('sort').classList.toggle('active',reverseOrder)
@@ -148,13 +156,14 @@ function renderInventory(){
     btn.className='frame tile'+(a===selected?' selected':'')
     const rank=styles.get(a).rank
     btn.style.setProperty('--c',['#9aa4aa','#7aff9e','#44cbff','#ab86ff','#ff3743','#fffffe'][rank])
-    btn.title=a.name+' · '+(a.id==='frozen'?'Quest exclusive':challengeTier(a.id)||'1 in '+format(a.chance))
+    btn.title=a.name+' · '+(auraRarityLabel(a))
+    if(a.event){btn.dataset.event='';btn.style.setProperty('--c','#83edff')}
     if(challengeTier(a.id))btn.dataset.challenge=challengeTier(a.id)
     if(locked.includes(a.id))btn.innerHTML=icon('lock')
     const label=document.createElement('span')
     auraWord(label,a)
     const longest=Math.max(...a.name.split(/\s+/).map(w=>w.length))
-    const size=Math.min(23,152/longest,a.name.length>17?15:23)
+    const size=Math.min(23,(a.event?128:152)/longest,a.name.length>17?15:23)
     label.style.fontSize=size+'cqw'
     btn.append(label)
     const badge=document.createElement('em')
@@ -170,7 +179,7 @@ function renderInventory(){
   }
   list.replaceChildren(tiles)
   if(scroller.scrollTop!==top)scroller.scrollTop=top
-  if(!shown.length)list.innerHTML='<div class="empty">'+(q?'No matching auras.':favoritesOnly?'Star an aura in Regular to add it here.':'No auras yet. Press Roll to get one.')+'</div>'
+  if(!shown.length)list.innerHTML='<div class="empty">'+(q?'No matching auras.':favoritesOnly?'Star an aura to add it here.':specialOpen?'Event auras appear here. Visit the Christmas tree or Lime.':'No auras yet. Press Roll to get one.')+'</div>'
   const name=byId('auraName'),info=byId('auraInfo'),a=selected
   name.replaceChildren()
   if(a){
@@ -178,7 +187,7 @@ function renderInventory(){
     auraWord(word,a)
     name.append(word)
     const fav=favorites.includes(a.id)
-    info.innerHTML='<p>'+(a.id==='frozen'?'Quest exclusive':challengeTier(a.id)||'1 in '+format(a.chance))+'<br>Owned ×'+format(state.inventory[a.id])+(nativeBoost(a)>1?'<br>Biome boost ×'+nativeBoost(a):'')+'</p>'
+    info.innerHTML='<p>'+(auraRarityLabel(a))+'<br>Owned ×'+format(state.inventory[a.id])+(nativeBoost(a)>1?'<br>Biome boost ×'+nativeBoost(a):'')+'</p>'
     if(a.source)info.firstChild.append(' · '+a.source)
     if(exclusiveBiome.has(a.id))info.firstChild.append(' · '+exclusiveBiome.get(a.id)+' only')
     const mark=document.createElement('button')
@@ -195,8 +204,8 @@ function renderInventory(){
   const pending=byId('pending')
   pending.hidden=!inventoryData.pending
   if(!pending.hidden)pending.textContent='Waiting: '+auraIndex.get(inventoryData.pending.id).name+' · Discard'
-  byId('upgrade').disabled=limit>=AURAS.length||wallet.gold<limit*10
-  byId('upgrade').textContent=limit>=AURAS.length?'Max':'Ⓒ '+format(limit*10)+'   +'+Math.min(8,AURAS.length-limit)
+  byId('upgrade').disabled=limit>=regularAuras.length||wallet.gold<limit*10
+  byId('upgrade').textContent=limit>=regularAuras.length?'Max':'Ⓒ '+format(limit*10)+'   +'+Math.min(8,regularAuras.length-limit)
 }
 function pruneStorage(){
   claimPending()
@@ -210,10 +219,16 @@ function initStorage(){
   }
   byId('toggleInvBtn').onclick=()=>{
     togglePanel('invModal')
-    selected=state.currentAura;confirmRemoval=false
+    selected=state.currentAura;specialOpen=!!selected?.event;confirmRemoval=false
     renderInventory()
   }
-  byId('regular').onclick=()=>{favoritesOnly=false;renderInventory()}
+  for(const tab of ['regular','specialTab'])byId(tab).onclick=()=>{
+    specialOpen=tab==='specialTab'
+    favoritesOnly=confirmRemoval=false
+    byId('auraQuery').value=''
+    byId('invList').parentElement.scrollTop=0
+    renderInventory()
+  }
   byId('star').onclick=()=>{favoritesOnly=!favoritesOnly;renderInventory()}
   byId('alpha').onclick=()=>{sortName=!sortName;renderInventory()}
   byId('sort').onclick=()=>{reverseOrder=!reverseOrder;renderInventory()}
@@ -234,9 +249,9 @@ function initStorage(){
   }
   byId('upgrade').onclick=()=>{
     const cost=inventoryData.limit*10
-    if(wallet.gold<cost||inventoryData.limit>=AURAS.length)return
+    if(wallet.gold<cost||inventoryData.limit>=regularAuras.length)return
     wallet.gold-=cost
-    inventoryData.limit=Math.min(AURAS.length,inventoryData.limit+8)
+    inventoryData.limit=Math.min(regularAuras.length,inventoryData.limit+8)
     claimPending()
     saveGame();refreshWorld();renderInventory()
   }
@@ -475,7 +490,7 @@ function revealAura(a,rolling,skipped=false,deposited=false){
   title.removeAttribute('style')
   auraWord(title,a)
   title.style.fontSize='clamp(22px,3vw,49px)'
-  box.lastChild.textContent=a.id==='frozen'?'Quest exclusive':challengeTier(a.id)||'1 in '+format(a.chance)
+  box.lastChild.textContent=auraRarityLabel(a)
   clearTimeout(revealTimer)
   revealTimer=setTimeout(()=>box.hidden=true,920)
 }

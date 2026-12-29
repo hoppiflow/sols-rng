@@ -80,7 +80,7 @@
         </div>
       </div>
       <div class="catalog">
-        <div class="tabs"><button class="frame" id="regular"></button></div>
+        <div class="tabs"><button class="frame" id="regular"></button><button class="frame" id="specialTab"></button></div>
         <div class="search frame"><i data-icon="search"></i><input id="auraQuery" placeholder="Search..." aria-label="Search auras"><button id="alpha" title="Alphabetical">A</button><button id="star" title="Show favorites">★</button><button id="sort" title="Reverse order">⇄</button></div>
         <div class="frame scroll"><div id="invList" class="grid"></div></div>
       </div>
@@ -399,16 +399,16 @@
       { id:'memory', name:'MEMORY', chance:100, source:'Oblivion Potion', color:'#c3aeff', sec:'#fffaff', type:'star', pose:'float' },
       { id:'neferkhaf', name:'Neferkhaf', chance:1000, source:'Potion of the Dune', color:'#ffd763', sec:'#ae7338', type:'pentagram', pose:'float' },
       { id:'crimson_moon', name:'Fragments of the Crimson Moon', chance:1000, source:'Red Moon Potion I · 1 in 100 with II', color:'#ff3a63', sec:'#4b1229', type:'eclipse', pose:'float' },
-      { id:'frozen', name:'Frozen', chance:1, source:'Festival Preparation IV', color:'#ddfaff', sec:'#72bfff', type:'star', pose:'float' },
-      { id:'christmastide', name:'Christmastide', chance:1000, source:'Christmas Roulette', color:'#ffced4', sec:'#ff4255', type:'star', pose:'float' },
-      { id:'skyforge', name:'Skyforge', chance:500, source:'Christmas Roulette', color:'#9affd9', sec:'#4160ff', type:'rays', pose:'float' },
-      { id:'express', name:'Express', chance:200, source:'Christmas Roulette', color:'#ffcf73', sec:'#6f92ff', type:'rays', pose:'float' },
-      { id:'atlas_yuletide', name:'Atlas : Yuletide', chance:2000, source:'Christmas Roulette', color:'#baf9ff', sec:'#ff4850', type:'orb_top', pose:'float' },
-      { id:'krampus', name:'Krampus', chance:250, source:'Christmas Roulette', color:'#b3d6ff', sec:'#573592', type:'rays', pose:'float' },
-      { id:'parol', name:'Parol', chance:760000000, color:'#ff89ee', sec:'#6214ea', type:'star', pose:'float' },
-      { id:'northern', name:'Northern', chance:405000000, color:'#83ffec', sec:'#3955ff', type:'rays', pose:'float' },
-      { id:'frostveil', name:'Sovereign : Frostveil', chance:1000000000, color:'#89f7ff', sec:'#9c72ff', type:'rays', pose:'float' },
-      { id:'snow_spirit', name:'Snow Spirit', chance:1427001703, color:'#e0faff', sec:'#549fff', type:'rays', pose:'float' }
+      { id:'frozen', name:'Frozen', chance:1, source:'Festival Preparation IV', color:'#ddfaff', sec:'#72bfff', type:'star', pose:'float', event:true },
+      { id:'christmastide', name:'Christmastide', chance:1000, source:'Christmas Roulette', color:'#ffced4', sec:'#ff4255', type:'star', pose:'float', event:true },
+      { id:'skyforge', name:'Skyforge', chance:500, source:'Christmas Roulette', color:'#9affd9', sec:'#4160ff', type:'rays', pose:'float', event:true },
+      { id:'express', name:'Express', chance:200, source:'Christmas Roulette', color:'#ffcf73', sec:'#6f92ff', type:'rays', pose:'float', event:true },
+      { id:'atlas_yuletide', name:'Atlas : Yuletide', chance:2000, source:'Christmas Roulette', color:'#baf9ff', sec:'#ff4850', type:'orb_top', pose:'float', event:true },
+      { id:'krampus', name:'Krampus', chance:250, source:'Christmas Roulette', color:'#b3d6ff', sec:'#573592', type:'rays', pose:'float', event:true },
+      { id:'parol', name:'Parol', chance:760000000, color:'#ff89ee', sec:'#6214ea', type:'star', pose:'float', event:true },
+      { id:'northern', name:'Northern', chance:405000000, color:'#83ffec', sec:'#3955ff', type:'rays', pose:'float', event:true },
+      { id:'frostveil', name:'Sovereign : Frostveil', chance:1000000000, color:'#89f7ff', sec:'#9c72ff', type:'rays', pose:'float', event:true },
+      { id:'snow_spirit', name:'Snow Spirit', chance:1427001703, color:'#e0faff', sec:'#549fff', type:'rays', pose:'float', event:true }
     ];
     let state = { rolls: 0, currentAura: null, previewAura: null, inventory: {}, history: [], isCoolingDown: false, cooldownEnd: 0, cooldownDuration: 1500, autoRoll: false, shockwaves: [] };
     const player = { x: window.innerWidth / 2, y: window.innerHeight * .55, speed: 4.5, walkTime: 0, moving: false };
@@ -489,7 +489,7 @@
     }
     function grantAura(aura,addHist,wear=true,skip=false) {
       if(!skip){
-        if(!state.inventory[aura.id]&&usedSlots()>=inventoryData.limit){
+        if(!aura.event&&!state.inventory[aura.id]&&usedSlots()>=inventoryData.limit){
           if(!inventoryData.pending)inventoryData.pending={id:aura.id,wear}
           showPending()
         }else{
@@ -1110,6 +1110,7 @@
     initSettings()
     initCutscenes()
     restoreGame()
+    if(inventoryData.pending){claimPending();if(!inventoryData.pending)saveGame()}
     updateRollLabel()
     initWorld()
     initUI()

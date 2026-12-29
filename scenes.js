@@ -50,7 +50,7 @@ function sceneCaption(style,a,remote,name,y,scale){
     for(const d of [-1,1])nova(d*len,4,3.8,style.color)
   }
   if(style.eyebrow)write(style.eyebrow,-19,'italic 13px Georgia',style.color,2)
-  write(a.id==='frozen'?a.source:challengeTier(a.id)||'1 in '+format(a.chance),style.below?18:-gap,'bold 12px Goldman',style.color,2.4)
+  write(auraRarityLabel(a),style.below?18:-gap,'bold 12px Goldman',style.color,2.4)
   if(style.caption)style.caption()
   else if(a.id==='leviathan')drawLeviathanTitle()
   else write(style.title,0,style.font,style.color,style.inverse?2:3.4)

@@ -60,7 +60,7 @@ function renderFilters(){
     const row=document.createElement('label'),name=document.createElement('span'),choice=document.createElement('select')
     row.className='inv-row'
     name.style.color=a.color
-    name.textContent=a.name+' · 1 in '+format(a.chance)
+    name.textContent=a.name+' · '+auraRarityLabel(a)
     for(const action of ['Default','Keep','Equip','Skip'])choice.add(new Option(action,action))
     choice.value=prefs.filter[a.id]||'Default'
     choice.onchange=()=>{prefs.filter[a.id]=choice.value;savePreferences()}
@@ -69,7 +69,8 @@ function renderFilters(){
   }
   if(!list.children.length)list.textContent='No matching auras.'
 }
-function usedSlots(){return AURAS.filter(a=>state.inventory[a.id]>0).length}
+const regularAuras=AURAS.filter(a=>!a.event)
+function usedSlots(){return regularAuras.filter(a=>state.inventory[a.id]>0).length}
 function updateRollLabel(){
   rollBtn.classList.toggle('full',!!inventoryData.pending)
   if(!state.isCoolingDown)rollLabel.textContent=inventoryData.pending?'Storage full':'Roll'
@@ -83,7 +84,7 @@ function showPending(){
 }
 function claimPending(){
   const p=inventoryData.pending
-  if(!p||usedSlots()>=inventoryData.limit)return
+  if(!p||(!auraIndex.get(p.id).event&&usedSlots()>=inventoryData.limit))return
   inventoryData.pending=null
   updateRollLabel()
   state.inventory[p.id]=(state.inventory[p.id]||0)+1

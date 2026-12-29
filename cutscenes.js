@@ -185,7 +185,7 @@ function drawCutscene(now){
     const captionSize=Math.min(18,Math.max(12,R*.021))
     ctx.font=captionSize+'px Goldman'
     ctx.fillStyle='#ffffff'
-    ctx.fillText((preview?'PREVIEW':'YOU FOUND')+'   /   '+openingTiers[tier].toUpperCase(),0,-titleSize*1.08,w*.86)
+    ctx.fillText((preview?'PREVIEW':'YOU FOUND')+'   /   '+(a.event?'EVENT':openingTiers[tier].toUpperCase()),0,-titleSize*1.08,w*.86)
     ctx.font='bold '+titleSize+'px Goldman'
     ctx.shadowColor=primary;ctx.shadowBlur=22
     const title=ctx.createLinearGradient(0,-titleSize,0,5)

@@ -5,6 +5,7 @@ let rankData,rankTab=0,rankLoading=false,rankOffline=false
 const updates=[{
   title:'New Year Festival',
   changes:[
+    'All ten New Year auras now have Event rarity and their own unlimited Special tab in Aura Storage.',
     'Snow has covered the town! Each roll has a 5% chance to give you a Snowflake during Aurora or Snowy and a 1% chance elsewhere.',
     'Spend 50 Snowflakes at the Christmas tree for a chance at Christmastide, Skyforge, Express, Atlas Yuletide or Krampus. Other spins award Normal, Rare or Mega Potion Gift Boxes.',
     'Aurora has a 5% chance to appear at dawn for four minutes. Northern, Parol, Frostveil and Snow Spirit are twice as likely during Aurora.',

@@ -183,7 +183,7 @@ function showMessage({name,text,global,title}){
   label.textContent=name
   displayTitle(label,title,name)
   const verb=global==='gasharpoon'?' defeated the Captain for ':['megalodon','leviathan'].includes(global)?' caught ':' rolled '
-  row.append(label,document.createTextNode(aura?verb+aura.name+' · '+(challengeTier(global)||'1 in '+format(aura.chance)):"  "+text))
+  row.append(label,document.createTextNode(aura?verb+aura.name+' · '+auraRarityLabel(aura):"  "+text))
   if(aura){
     row.className='global'
     if(byId('chat').hidden)notifyPlayer('Global',row.textContent.slice(9))

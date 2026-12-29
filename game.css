@@ -108,6 +108,9 @@ body:has(.open) #hud{visibility:hidden}
 .grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:clamp(6px,1.45vw,22px);padding:clamp(7px,1.65vw,23px)}
 .tile{aspect-ratio:1;min-width:0;display:grid;place-items:center;line-height:1.05;font-size:clamp(11px,1.32vw,21px);background-color:color-mix(in srgb,var(--c) 9%,#000a);overflow:visible}
 .tile.selected{outline:2px solid white;box-shadow:0 0 16px var(--c)}
+#specialTab.active{color:#97fbff;background:#133859}
+#invList [data-event]{background:radial-gradient(ellipse at top,#135877aa,#030920dd);border:1px solid #9defff}
+#invList [data-event]::after{content:'EVENT';position:absolute;top:5%;left:0;width:100%;font:bold 10cqw Goldman;color:#9efcff;pointer-events:none}
 #invList [data-challenge]{border:3px solid black;box-shadow:0 0 0 1px #9998,inset 0 0 0 2px #000;background-color:#131322}
 #invList [data-challenge] span{paint-order:stroke fill;-webkit-text-stroke:2px black}
 .tile{container-type:inline-size}

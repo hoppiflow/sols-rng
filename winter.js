@@ -87,7 +87,6 @@ festivalBtn.onclick=()=>{
   if(q&&!festivalReady())return
   const old=state.inventory.frozen||0,fresh=!b.seen.includes('frozen'),balance=b.snowflakes||0
   if(i===3){
-    if(!old&&usedSlots()>=b.limit){out.textContent='Free one aura slot to claim Frozen.';return}
     state.inventory.frozen=old+1
     if(fresh)b.seen.push('frozen')
   }
@@ -199,10 +198,6 @@ function updateWinterWheel(){
 winterSpin.onclick=()=>{
   const bag=inventoryData
   if(winterBusy||!(bag.snowflakes>=50)||area!=='town')return
-  if(usedSlots()>=bag.limit&&winterPrizes.some(p=>p.aura&&!state.inventory[p.aura])){
-    winterOutput.textContent='Free one aura slot before spinning.'
-    return
-  }
   const prize=winterDraw(Math.floor(Math.random()*10000)),id=prize.aura
   const fresh=id&&!bag.seen.includes(id)
   bag.snowflakes-=50
