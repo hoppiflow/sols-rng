@@ -26,17 +26,15 @@ function paintDream(c,t,front,remote=false,equipped=false){
   if(equipped){
     const cy=-141+6*Math.sin(t*1.6)
     if(!front){
-      glow(0,-89,268,'#000017ff')
-      glow(0,-45,208,'#010359ef')
-      glow(0,40,142,'#142dff')
-      c.save();c.translate(0,48);c.transform(1,.08*Math.sin(t),-.42,.39,0,0)
-      for(let j=0;j<8;j++){
-        c.fillStyle=j%2?'#07177a':'#779eff';c.fillRect(j*21-84,84,21,33)
-        for(let i=0;i<8;i++){
-          c.fillStyle=(j+i)%2?'#1937d9':white;c.fillRect(j*21-84,i*21-84,21,21)
-        }
-      }
-      c.strokeStyle=white;c.strokeRect(-84,-84,168,168);c.restore()
+    glow(0,-95,210,'#0e26ffc4')
+    glow(0,42,104,'#6589ffbd')
+    c.save();c.translate(0,48);c.transform(1,.05,-.38,.42,0,0)
+    for(let i=-4;i<4;i++)for(let j=-4;j<4;j++){
+      c.fillStyle=(i+j)%2?'#101b73':'#e5edff'
+      c.fillRect(i*20,j*20,20.4,20.4)
+    }
+    c.strokeStyle='#89baff';c.lineWidth=3;c.strokeRect(-80,-80,160,160)
+    c.restore()
       c.save();c.translate(0,cy)
       for(let k=0;k<4;k++){
         c.save();c.rotate(.65*Math.sin(t*.7+k*2));c.scale(1,.28+k*.05)
@@ -58,32 +56,37 @@ function paintDream(c,t,front,remote=false,equipped=false){
       ring(172,'#000643',23);ring(174,'#0813ef',15,t,5.9)
       ring(188,blue,3,-t,5);ring(160,blue,4,t*2,4);c.restore()
       glow(0,-23,108,'#7396ff')
-      for(let i=0;i<(remote?26:64);i++){
-        const a=i*2.4+t*.13,r=38+135*Math.cos(i*31+t*.57)**6
-        path(i%3?'#dceaffb0':white,i%4?.9:2.6,0,-22,r*Math.cos(a),-22+r*Math.sin(a)*.69)
-      }
+    for(let i=0;i<(remote?14:38);i++){
+      const a=i*2.4+t*.075,r=60+130*Math.sin(i*18+t*.5)**2
+      path(i%4?'#aabaff52':ice,i%3?.7:2,0,0,r*Math.cos(a),r*Math.sin(a)*.74)
+    }
       c.save();c.translate(0,-20);c.rotate(-.27+.11*Math.cos(t))
-      glyph('♜',0,5,100,white);c.restore()
-      glow(0,-22,57*pulse,white)
+      c.shadowBlur=remote?0:12;c.shadowColor=ice;glyph('♜',0,5,88,white);c.restore()
+      glow(0,-22,35*pulse,white)
       for(let i=0;i<4;i++){
         const a=i*tau/4+t*.67,x=69*Math.cos(a),y=-22+25*Math.sin(a)
         glow(x,y,21,blue);glyph('✷',x,y+11,34,blue);glyph('✧',x,y+6,18,white)
       }
-      for(const [x,y,msg] of [[-164,-45,'00 : 00  /  ∞'],[158,83,'ドリームステート'],[0,-79,'will you be my puppet?'],[161,-67,'choose your move']]){
+      for(const [x,y,msg] of [[-164,-45,'00 : 00  /  ∞'],[158,83,'ドリームステート'],[161,-67,'choose your move']]){
         path(ice,.7,0,-16,x*.63,y,x,y)
         c.fillStyle='#02062ce6';c.fillRect(x-61,y-8,122,16)
         glyph(msg,x,y+4,11,ice)
       }
       c.restore()
     }
-    for(let i=0;i<6;i++){
-      const a=i*tau/6+t*.43
-      if((Math.sin(a)>0)!==front)continue
-      const x=88*Math.cos(a),y=33+26*Math.sin(a)+5*Math.sin(t*2+i)
-      path('#98afff99',1,0,cy,x,y-19)
-      glow(x,y-20,34,blue);glyph('♜♞♝♟♛♟'[i],x,y,37,i%2?white:ice)
-      glow(x,y-26,15,white)
-    }
+  for(let i=0;i<6;i++){
+    const a=t*.49+i*tau/6,y=Math.sin(a)
+    if((y>0)!==front)continue
+    const x=89*Math.cos(a),h=28+y*29+6*Math.cos(t*2+i)
+    glow(x,h-12,31,i%2?'#547fff':'#ffffff')
+    glyph('♜♞♝♟♛♟'[i],x,h,28,i%2?white:night)
+  }
+  for(let i=0;i<(remote?12:36);i++){
+    if(Boolean(i%2)!==front)continue
+    const a=i*2.4+t*.27,x=(90+i%11*8)*Math.cos(a),y=75-((i*37+t*31)%321)
+    const s=1+2*Math.cos(t*3+i)**4
+    path(ice,1,x-s,y,x+s,y);path(white,1,x,y-s*2,x,y+s*2)
+  }
     c.restore()
     return
   }
