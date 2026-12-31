@@ -380,7 +380,7 @@ function renderBag(){
   if(bagTab==='items')entries.unshift(...potionGifts.map((gift,i)=>({
     id:'gift'+i,i,type:'Gift Box',symbol:'gift',name:gift.tier+' Potion Gift Box',color:gift.color,
     count:inventoryData.giftBoxes[i],
-    info:(gift.multiple?'Each reward rolls separately.':'One potion per box.')+' Open up to 10 at once.<br>'+
+    info:(gift.multiple?'Each reward rolls separately.':'One potion per box.')+' Choose how many to open.<br>'+
       gift.rewards.map(([id,n])=>bottles[id].name+' · '+n/100+'%').join('<br>')
   })))
   const visible=entries.filter(e=>e.count>0&&(!category||category===e.type)&&matchesGear(recipes[e.id]||e,q))
@@ -430,7 +430,7 @@ function renderBag(){
   info.innerHTML='<b>'+item.type+'</b><p>'+item.info+'</p><p>Owned ×'+format(item.count)+'</p>'
   if(item.type==='Gift Box'){
     qty.disabled=use.disabled=false
-    qty.max=Math.min(10,item.count)
+    qty.max=item.count
     use.textContent='Open'
     use.onclick=()=>{
       if(!qty.value||!qty.reportValidity())return

@@ -158,10 +158,13 @@ document.body.insertAdjacentHTML('beforeend',`<style>
 <section class="panel-modal" id="winterWheel">
 <div class="panel-header">Christmas Roulette<button aria-label="Close">×</button></div>
 <div class="wheelBody"><canvas width="720" height="720"></canvas><div class="odds"></div></div>
-<small>Box rewards contain Potion Gift Boxes. Each spin uses the listed odds.</small>
+<label>Spins <input type="number" min="1" value="1" step="1" required style="width:7em;padding:6px;color:white;background:#091c31;border:1px solid #80cedd"></label> <button class="frame" id="winterMax" style="padding:6px 12px">Max</button> <small>50 ❄ each</small>
 <output aria-live="polite"></output>
 <footer><span></span><button class="frame">Spin · 50 ❄</button></footer></section>`)
 const winterPanel=byId('winterWheel'),winterSpin=winterPanel.querySelector('footer button')
+const spinCount=winterPanel.querySelector('input')
+spinCount.oninput=updateWinterWheel
+byId('winterMax').onclick=()=>{spinCount.value=spinCount.max;updateWinterWheel()}
 const winterOutput=winterPanel.querySelector('output')
 winterPanel.querySelector('.panel-header button').onclick=closeModals
 for(const p of winterPrizes){
@@ -192,24 +195,50 @@ function paintWheel(angle){
 function updateWinterWheel(){
   const balance=inventoryData.snowflakes||0
   winterPanel.querySelector('footer span').textContent='❄ '+format(balance)+' Snowflakes'
-  winterSpin.disabled=winterBusy||balance<50
+  spinCount.max=Math.floor(balance/50)
+  spinCount.disabled=winterBusy
+  byId('winterMax').disabled=winterBusy||balance<50
+  winterSpin.disabled=winterBusy||!spinCount.validity.valid||balance<50
+  winterSpin.textContent=spinCount.validity.valid?'Spin · '+format(spinCount.valueAsNumber*50)+' ❄':'Spin'
   if(!winterBusy)paintWheel(winterAngle)
 }
 winterSpin.onclick=()=>{
   const bag=inventoryData
   if(winterBusy||!(bag.snowflakes>=50)||area!=='town')return
-  const prize=winterDraw(Math.floor(Math.random()*10000)),id=prize.aura
-  const fresh=id&&!bag.seen.includes(id)
-  bag.snowflakes-=50
-  if(id){
-    state.inventory[id]=(state.inventory[id]||0)+1
-    if(fresh)bag.seen.push(id)
-  }else bag.giftBoxes[prize.box]+=prize.n
+  const count=spinCount.valueAsNumber
+  if(!Number.isSafeInteger(count)||count<1||count>Math.floor(bag.snowflakes/50))return
+  const boxes=[0,0,0],auras=new Map(),seen=bag.seen.length
+  let prize
+  for(let i=0;i<count;i++){
+    prize=winterDraw(Math.floor(Math.random()*10000))
+    if(prize.aura)auras.set(prize.aura,(auras.get(prize.aura)||0)+1)
+    else boxes[prize.box]+=prize.n
+  }
+  bag.snowflakes-=50*count
+  const results=[]
+  for(const [id,n] of auras){
+    state.inventory[id]=(state.inventory[id]||0)+n
+    if(!bag.seen.includes(id))bag.seen.push(id)
+    results.push(auraIndex.get(id).name+' ×'+format(n))
+  }
+  boxes.forEach((n,i)=>{
+    bag.giftBoxes[i]+=n
+    if(n)results.push(potionGifts[i].tier+' Gift Box ×'+format(n))
+  })
   if(!saveGame()){
-    bag.snowflakes+=50
-    if(id){state.inventory[id]--;if(fresh)bag.seen.pop()}
-    else bag.giftBoxes[prize.box]-=prize.n
+    bag.snowflakes+=50*count
+    bag.seen.length=seen
+    for(const [id,n] of auras)state.inventory[id]-=n
+    boxes.forEach((n,i)=>bag.giftBoxes[i]-=n)
     winterOutput.textContent='Could not save. No Snowflakes spent.'
+    return
+  }
+  if(count>1){
+    winterOutput.textContent=format(count)+' spins · '+results.join(' · ')
+    spinCount.value=1
+    updateWinterWheel()
+    if(auras.size)renderWorkshop()
+    refreshRollPanels()
     return
   }
   winterBusy=true
@@ -225,7 +254,7 @@ winterSpin.onclick=()=>{
     winterOutput.textContent='You won '+prize.name
     updateWinterWheel()
     if(!winterPanel.classList.contains('open'))notifyPlayer('Christmas Roulette',prize.name)
-    if(id)renderWorkshop()
+    if(auras.size)renderWorkshop()
     refreshRollPanels()
   }
   requestAnimationFrame(frame)

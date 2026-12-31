@@ -104,7 +104,7 @@ const potionGifts=[
 ]
 function openPotionGifts(index,count){
   const gift=potionGifts[index],bag=inventoryData
-  if(!gift||!Number.isSafeInteger(count)||count<1||count>10||count>bag.giftBoxes[index])return
+  if(!gift||!Number.isSafeInteger(count)||count<1||count>bag.giftBoxes[index])return
   const rewards=new Map()
   for(let n=0;n<count;n++){
     let roll=gift.multiple?0:Math.floor(Math.random()*10000)
