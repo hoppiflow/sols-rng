@@ -23,6 +23,7 @@ const inventoryData={locked:[],favorites:[],limit:8,seen:[],pending:null,effects
 const format=n=>Number(n).toLocaleString('en-US')
 function restoreInventory(data){
   if(!data)return
+  restoreSeason(data)
   inventoryData.snowflakes=Number.isSafeInteger(data.snowflakes)&&data.snowflakes>0?data.snowflakes:0
   const q=data.festival
   inventoryData.festival=q&&Number.isInteger(q.stage)&&q.stage>=0&&q.stage<=4?q:null
@@ -67,7 +68,7 @@ function auraFont(a){
   return 'bold 1.12em Georgia,serif'
 }
 function auraRarityLabel(a){
-  const odds=a.id==='frozen'?'Quest exclusive':'1 in '+format(a.chance)
+  const odds=a.id==='santa_clause'?'Pass exclusive':a.id==='frozen'?'Quest exclusive':'1 in '+format(a.chance)
   return a.event?'Event · '+odds:challengeTier(a.id)||odds
 }
 function challengeTier(id){

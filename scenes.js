@@ -611,6 +611,50 @@ for(const id of ['oblivion','memory','crimson_moon']){
       if(i%19===0)flare(x,y,6,ivory)
     }
   }
+  register('santa_clause','Santa Clause','italic bold 27px Georgia','#ffedb9','#d02949',-76,(t,remote,front)=>{
+    if(!front){
+      haze(0,-153,236,163,0,'#102345',.95)
+      bloom(0,-177,155,'#9bdeff',.85)
+      disc(0,-177,91,91,'#ebf8ff','#ffffff',3)
+      for(let j=0;j<20;j++)disc(58*cos(j*2.41),-177+62*sin(j*4),4+j%11,3+j%9,'#94c9e329')
+      for(const d of both)for(let i=0;i<4;i++){
+        const x=d*(88+i*28),y=-40+sin(i*7)*17
+        for(let j=0;j<4;j++)poly('#093443','#9ae7ff',x-31+j*4,y-j*20,x,y-54-j*20,x+31-j*4,y-j*20)
+      }
+      at(6*sin(t),-160+7*sin(2*t),-.14,1,1,()=>{
+        for(let i=0;i<4;i++)parcel(-138+i*15,-8-i%2*13,.76,i,t)
+        disc(-70,-18,22,25,'#c31935','#ffdb87')
+        disc(-69,-44,17,17,'#ffd2a1')
+        disc(-63,-35,16,13,'#fffdf2')
+        disc(-58,-43,5,4,'#e6563f')
+        disc(-63,-49,2,2,'#262038')
+        poly('#cf1b34','#ffd38d',-89,-53,-96,-77,-69,-69,-50,-53)
+        disc(-69,-54,22,5,'#fffafa');disc(-96,-76,6,6,'#ffffff')
+        poly('#97142a','#ffc858',-159,-10,-89,1,-35,-5,-22,-20,-12,-15,-31,22,-132,22)
+        linePath('#ffdc81',4,[-153,30,-32,30,-9,21,-8,14])
+        for(let i=0;i<5;i++)nova(-125+i*20,11,5,'#ffec9f')
+        linePath('#ffc959',2,[-39,-13,36,-4,69,-32,111,-17,147,-49])
+        for(let j=0;j<2;j++)at(39+j*81,-16-j*21+6*sin(3*t+j),0,.87,.87,()=>{
+          for(const d of both){
+            const step=d*14*sin(t*4+j)
+            linePath('#5b3023',6,[d*18,5,d*24+step,23,d*39+step,28])
+            linePath('#78412c',3,[29,-31,15+d*10,-55,12+d*15,-68])
+            linePath('#78412c',3,[15+d*10,-55,1+d*10,-56,2+d*10,-63])
+          }
+          disc(0,0,31,14,'#713727','#ffcd83')
+          linePath('#713727',14,[18,0,30,-26])
+          disc(36,-27,15,10,'#82432a');disc(38,-30,2,2,'white')
+          disc(51,-25,5,5,'#ff3035');bloom(51,-25,16,'#ff3426',.81)
+          disc(26,-15,6,4,'#ffb927')
+        })
+      })
+    }
+    for(let i=0;i<10;i++){
+      const a=i*PI/5+t*.73
+      if((sin(a)>0)===front)parcel(145*cos(a),22+sin(a)*32+4*sin(t*3+i),.63,i,t)
+    }
+    if(front)for(let j=0;j<8;j++)flake(175*cos(j*2.4+t*.12),58-(j*41+t*27)%310,5+j%4,t+j)
+  })
   function crown(x,y,s,color){
     at(x,y,0,s,s,()=>{
       poly('#190b37',color,-26,9,-33,-18,-15,-5,-9,-24,0,-10,11,-24,16,-5,33,-18,26,9)

@@ -399,6 +399,7 @@
       { id:'memory', name:'MEMORY', chance:100, source:'Oblivion Potion', color:'#c3aeff', sec:'#fffaff', type:'star', pose:'float' },
       { id:'neferkhaf', name:'Neferkhaf', chance:1000, source:'Potion of the Dune', color:'#ffd763', sec:'#ae7338', type:'pentagram', pose:'float' },
       { id:'crimson_moon', name:'Fragments of the Crimson Moon', chance:1000, source:'Red Moon Potion I · 1 in 100 with II', color:'#ff3a63', sec:'#4b1229', type:'eclipse', pose:'float' },
+      { id:'santa_clause', name:'Santa Clause', chance:1, source:'Winter Pass · Level 100', event:true, color:'#fff3ae', sec:'#ef2947', type:'star', pose:'float' },
       { id:'frozen', name:'Frozen', chance:1, source:'Festival Preparation IV', color:'#ddfaff', sec:'#72bfff', type:'star', pose:'float', event:true },
       { id:'christmastide', name:'Christmastide', chance:1000, source:'Christmas Roulette', color:'#ffced4', sec:'#ff4255', type:'star', pose:'float', event:true },
       { id:'skyforge', name:'Skyforge', chance:500, source:'Christmas Roulette', color:'#9affd9', sec:'#4160ff', type:'rays', pose:'float', event:true },
@@ -431,7 +432,7 @@
 
     function closeModals() { document.querySelectorAll('.panel-modal').forEach(el=>el.classList.remove('open')) }
 
-    function getCurrentLuck() { return potionLuck((1+Math.min(2,inventoryData.festival?.stage||0)*.5+(bonus('luck')+awardLuck)/100)*rollMultiplier()) }
+    function getCurrentLuck() { return potionLuck((1+Math.min(2,inventoryData.festival?.stage||0)*.5+(bonus('luck')+awardLuck+skillBonus(0))/100)*rollMultiplier()) }
     function pickAura() {
       const fixed=auraIndex.get('luminosity')
       if(Math.random()<1/fixed.chance)return fixed
@@ -468,6 +469,7 @@
       const result=pickAura()
       trackRoll(result)
       state.rolls++
+      seasonRoll()
       festivalRoll(result.id)
       recordProfileRoll(result)
       gearReward(result)
@@ -1100,6 +1102,7 @@
   <script src="ocean-art.js"></script>
   <script src="ocean.js"></script>
   <script src="winter.js"></script>
+  <script src="season.js"></script>
   <script src="view3d.js"></script>
   <script>
     canvas.onclick=e=>{

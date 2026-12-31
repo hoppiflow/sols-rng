@@ -153,7 +153,8 @@ function drawPotion(sample){
 function rollDrop(){
   const id=drawPotion(Math.random())
   if(id<0)return
-  collectPotion(id,gear.right==='holo'&&Math.random()<.15?2:1)
+  const extra=skillBonus(3)
+  collectPotion(id,1+Number(gear.right==='holo'&&Math.random()<.15)+Number(extra>0&&Math.random()*100<extra))
 }
 // Cumulative totals survive retries and capture gains and uses between two cloud saves.
 function potionActivity(id,source,count){
@@ -258,7 +259,7 @@ function potionLuck(base){
   return Math.max(.01,base*(wallet.lucky?2:1)*(wallet.oblivion?1000:1)+normal/100*rollMultiplier())+special
 }
 function speedBonus(){
-  let speed=bonus('speed')+(prefs.buffs&&wallet.fast?50:0)
+  let speed=bonus('speed')+skillBonus(1)+(prefs.buffs&&wallet.fast?50:0)
   for(const e of activeEffects()){
     const p=bottles[e.id]
     speed+=p.random?p.random[e.variant][1]:p.speed
