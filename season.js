@@ -1,5 +1,5 @@
 // The winter track resets independently of permanent roll talents.
-const winterPassStep=5000,rollPointStep=25000
+const winterPassStep=5000,rollPointStep=25000,skillGoal=1500000
 const rollBranches=[
   ['Fortune','✦','#87f7ca','Luck',[5,5,10,10,20]],
   ['Momentum','»','#80d7ff','Roll speed',[2,3,4,5,6]],
@@ -10,6 +10,9 @@ function restoreSeason(data){
   const w=data.polarPass||{}
   const rolls=Math.min(500000,Number.isSafeInteger(w.rolls)?Math.max(0,w.rolls):0)
   inventoryData.polarPass={rolls,claimed:Math.min(Math.floor(rolls/winterPassStep),Number.isSafeInteger(w.claimed)?Math.max(0,w.claimed):0)}
+  // Old North Star profiles only recorded rolls on the pass, up to 500k.
+  inventoryData.skillRolls=Number.isSafeInteger(data.skillRolls)
+    ?Math.min(skillGoal,Math.max(0,data.skillRolls)):rolls
   inventoryData.rollSkills=rollBranches.map((_,i)=>{
     const n=data.rollSkills?.[i]
     return Number.isInteger(n)&&n>=0&&n<=5?n:0
@@ -18,10 +21,14 @@ function restoreSeason(data){
 }
 restoreSeason({})
 function skillPoints(){
-  return Math.floor(state.rolls/rollPointStep)-inventoryData.rollSkills.reduce((s,n)=>s+n*(n+1)/2,0)
+  return Math.floor(inventoryData.skillRolls/rollPointStep)-inventoryData.rollSkills.reduce((s,n)=>s+n*(n+1)/2,0)
 }
 function skillBonus(i){
   return rollBranches[i][4].slice(0,inventoryData.rollSkills[i]).reduce((a,b)=>a+b,0)
+}
+function skillProgressText(){
+  const n=inventoryData.skillRolls
+  return format(n)+' / 1,500,000 rolls · '+(n===skillGoal?'All points earned':format(rollPointStep-n%rollPointStep)+' to next SP')
 }
 function seasonRoll(){
   const p=inventoryData.polarPass
@@ -29,7 +36,10 @@ function seasonRoll(){
     p.rolls++
     if(p.rolls%winterPassStep===0)notifyPlayer('Winter Pass','Level '+p.rolls/winterPassStep+' · Reward ready')
   }
-  if(state.rolls%rollPointStep===0)notifyPlayer('Roll skills','+1 skill point')
+  if(inventoryData.skillRolls<skillGoal){
+    inventoryData.skillRolls++
+    if(inventoryData.skillRolls%rollPointStep===0)notifyPlayer('Roll skills','+1 skill point')
+  }
   if(seasonPanel.classList.contains('open'))seasonProgress()
 }
 const seasonRewards=Array.from({length:100},(_,i)=>{
@@ -116,8 +126,8 @@ function seasonProgress(){
   const p=inventoryData.polarPass,n=Math.floor(p.rolls/winterPassStep)
   const btn=byId('passClaim')
   if(skillPage){
-    if(state.rolls%rollPointStep===0)renderSeason()
-    else byId('nextSP').textContent=format(rollPointStep-state.rolls%rollPointStep)+' rolls to next point'
+    if(inventoryData.skillRolls%rollPointStep===0&&byId('nextSP').textContent!==skillProgressText())renderSeason()
+    else byId('nextSP').textContent=skillProgressText()
   }else if(btn){
     if(p.rolls%winterPassStep===0&&btn.dataset.level!==String(n))return renderSeason()
     byId('passCount').textContent='Level '+n+' / 100   ·   '+format(p.rolls)+' / 500,000 rolls'
@@ -142,12 +152,12 @@ function renderSeason(){
     seasonProgress();return
   }
   const points=skillPoints()
-  seasonMain.innerHTML=`<footer><b>${format(points)} SP available</b><small id="nextSP">${format(rollPointStep-state.rolls%rollPointStep)} rolls to next point</small><button id="resetSP">Reset · Free</button></footer>
+  seasonMain.innerHTML=`<footer><b>${format(points)} SP available</b><small id="nextSP">${skillProgressText()}</small><button id="resetSP">Reset · Free</button></footer>
   <div class="branches" style="margin:12px 0">${rollBranches.map(([name,icon,color,stat,values],i)=>{
     const rank=inventoryData.rollSkills[i],unit=i===2?'':'%'
     return '<div class="branch" style="--tone:'+color+'"><b>'+icon+' '+name+'</b><small>'+stat+' +'+skillBonus(i)+unit+'</small>'+values.map((v,j)=>
       '<button data-branch="'+i+'" data-tier="'+j+'" class="'+(j<rank?'learned':j===rank?'next':'')+'" '+(rank!==j||points<j+1?'disabled':'')+'>+'+v+unit+'<small>'+(j<rank?'✓ Learned':(j+1)+' SP'+(j>rank?' · Locked':''))+'</small></button>').join('')+'</div>'
-  }).join('')}</div><small>1 SP per 25,000 lifetime rolls. Learn each branch from top to bottom. Alchemy can duplicate a potion dropped by rolling.</small>`
+  }).join('')}</div><small>1 SP per 25,000 rolls since North Star launched. Learn each branch from top to bottom. Alchemy can duplicate a potion dropped by rolling.</small>`
   function apply(next){
     const old=inventoryData.rollSkills
     inventoryData.rollSkills=next
