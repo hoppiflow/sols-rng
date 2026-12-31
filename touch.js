@@ -40,6 +40,7 @@ const touchMovement=(()=>{
     if(e.pointerType==='mouse'||ignored?.id===e.pointerId)ignored=null
     if(e.pointerType!=='touch'&&e.pointerType!=='pen')return
     if(blocked())return
+    if(e.target===field&&e.pointerType==='touch'&&window.orbitTouch?.(e.clientX))return
     if(e.target===field&&!drag){
       drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}
       field.setPointerCapture(e.pointerId)

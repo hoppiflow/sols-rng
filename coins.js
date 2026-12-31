@@ -11,7 +11,7 @@ function addCoin(coin){
   if(invModal.classList.contains('open'))renderInventory()
 }
 
-function drawCoins(now){
+function drawCoins(now,project){
   const w=canvas.width,h=canvas.height
   const p={x:player.x/w,y:player.y/h}
   if(!stream){
@@ -24,7 +24,8 @@ function drawCoins(now){
   for(const coin of stream?roomCoins:localField.coins){
     const x=coin.x*w,y=coin.y*h,phase=t*2.7+coin.id*3
     ctx.save()
-    ctx.translate(x,y)
+    if(project)project(x,y)
+    else ctx.translate(x,y)
     ctx.fillStyle='#06120673'
     ctx.beginPath();ctx.ellipse(0,20,13,4,0,0,tau);ctx.fill()
     ctx.translate(0,3*Math.sin(phase))
@@ -52,7 +53,7 @@ function drawCoins(now){
   ctx.restore()
 }
 
-function drawPickups(now){
+function drawPickups(now,project){
   if(!pickupLabels.length)return
   ctx.save()
   ctx.font='bold 18px Goldman';ctx.textAlign='center';ctx.lineWidth=4
@@ -60,7 +61,8 @@ function drawPickups(now){
   pickupLabels=pickupLabels.filter(c=>now-c.at<1000)
   for(const coin of pickupLabels){
     const f=Math.max(0,(now-coin.at)/1000)
-    const x=coin.x*canvas.width,y=coin.y*canvas.height-28-58*f
+    const point=project?project(coin.x*canvas.width,coin.y*canvas.height):{x:coin.x*canvas.width,y:coin.y*canvas.height}
+    const x=point.x,y=point.y-28-58*f
     ctx.globalAlpha=Math.min(1,2*(1-f))
     ctx.strokeText('+1 Gold',x,y)
     ctx.fillText('+1 Gold',x,y)

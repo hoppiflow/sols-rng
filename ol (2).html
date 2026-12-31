@@ -1005,30 +1005,33 @@
       updateCooldown()
       if(cutscene){drawCutscene(now);return}
       if(ocean.active){ocean.frame(now);return}
-      if(area==='cove'){drawCove();drawWhirlpools();drawFishBoard()}
-      else if(area==='cave')drawCave()
-      else if(area==='casino')drawCasino(now/1000)
-      else if(insideCottage()){
-        drawInterior(now/1000)
-        if(area==='library')drawDealer()
-      }
-      else {
-      drawWorld()
-      drawRankings()
-      ctx.save()
-      const stallScale=Math.min(1,canvas.width/950,canvas.height/650)
-      ctx.translate(canvas.width*.245*(1-stallScale),canvas.height*.35*(1-stallScale))
-      ctx.scale(stallScale,stallScale)
-      drawJakeStall();
-      ctx.restore()
-      if(biomes[world.index].name!=='Snowy')holidayWeather(ctx,now/1000)
-      drawWheelSign()
+      if(!view3d.active()){
+        if(area==='cove'){drawCove();drawWhirlpools();drawFishBoard()}
+        else if(area==='cave')drawCave()
+        else if(area==='casino')drawCasino(now/1000)
+        else if(insideCottage()){
+          drawInterior(now/1000)
+          if(area==='library')drawDealer()
+        }
+        else {
+        drawWorld()
+        drawRankings()
+        ctx.save()
+        const stallScale=Math.min(1,canvas.width/950,canvas.height/650)
+        ctx.translate(canvas.width*.245*(1-stallScale),canvas.height*.35*(1-stallScale))
+        ctx.scale(stallScale,stallScale)
+        drawJakeStall();
+        ctx.restore()
+        if(biomes[world.index].name!=='Snowy')holidayWeather(ctx,now/1000)
+        drawWheelSign()
+        }
       }
       let dx = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
       let dy = (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0);
       const stick=touchMovement()
       dx+=stick.x
       dy+=stick.y
+      if(view3d.active()) [dx,dy]=view3d.direction(dx,dy)
       player.moving = (dx !== 0 || dy !== 0)&&!document.querySelector('.panel-modal.open');
       if (player.moving) {
         const len = Math.max(1,Math.hypot(dx,dy));
@@ -1037,6 +1040,11 @@
         player.facing=Math.sign(dx)
         player.walkTime += 0.03*step;
         crossBoundary(dx)
+      }
+      if(view3d.active()){
+        state.shockwaves.length=0
+        view3d.frame(now)
+        return
       }
       state.shockwaves.forEach((sw, idx) => {
         sw.r += 7; sw.alpha -= 0.035;
@@ -1092,10 +1100,12 @@
   <script src="ocean-art.js"></script>
   <script src="ocean.js"></script>
   <script src="winter.js"></script>
+  <script src="view3d.js"></script>
   <script>
     canvas.onclick=e=>{
       if(ocean.active)return
       if(cutscene)return
+      if(view3d.active())return view3d.click(e.clientX,e.clientY)
       if(area==='cove')return ocean.board(e.clientX,e.clientY)||handleWhirlpoolClick(e.clientX,e.clientY)||handleFishBoardClick(e.clientX,e.clientY)||handleCoveClick(e.clientX,e.clientY)
       if(area==='cave')return handleCaveClick(e.clientX,e.clientY)
       if(area==='casino'||area==='library')return casinoClick(e.clientX,e.clientY)

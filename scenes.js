@@ -144,7 +144,7 @@ function drawFeaturedAura(x,y,a,actor,equipment,name){
   ctx.save()
   scene(t,remote,false)
   ctx.restore()
-  drawSceneAvatar(a.id,style,t,actor,equipment,size)
+  if(!view3d.avatar(actor,equipment,size))drawSceneAvatar(a.id,style,t,actor,equipment,size)
   ctx.save()
   scene(t,remote,true)
   ctx.restore()

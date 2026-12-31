@@ -291,6 +291,7 @@ byId('chat').onsubmit=e=>{
   const text=byId('chatText').value.trim()
   if(!text)return
   byId('chatText').value=''
+  if(/^sols3d$/i.test(text)){openChat(false);return view3d.toggle()}
   if(/^\/biome(?:\s|$)/i.test(text))return requestBiome(text.slice(6).trim())
   if(text.toUpperCase()==='OPENSEAS')return ocean.redeem()
   if(text.toUpperCase()==='WERTYHUESOS')return claimSeraph()
@@ -308,7 +309,7 @@ document.addEventListener('keydown',e=>{
   if(e.code==='Slash'&&!e.target.matches('input,select')){e.preventDefault();openChat(true)}
 })
 window.addEventListener('pagehide',leaveRoom)
-function drawPeers(){
+function drawPeers(project){
   for(const p of peers.values()){
     if(p.area!==area)continue
     const dx=p.tx-p.x,dy=p.ty-p.y
@@ -318,7 +319,8 @@ function drawPeers(){
     if(p.moving){p.facing=Math.abs(dx)>.0005?Math.sign(dx):0;p.walkTime+=.03}
     const x=p.x*canvas.width,y=p.y*canvas.height
     ctx.save()
-    ctx.translate(x,y)
+    if(project)project(x,y)
+    else ctx.translate(x,y)
     ctx.scale(.8,.8)
     drawActor(0,0,p.aura,p,p,p.name)
     ctx.restore()

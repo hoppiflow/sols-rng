@@ -149,7 +149,7 @@ function drawActor(x,y,a,actor,equipment,name){
   const bodySize=(aegis ? .61 : 1)*(size||1)
   ctx.translate(0,(aegis?26:45)-45*bodySize)
   ctx.scale(bodySize,bodySize)
-  drawNoob(0,0,a,actor,equipment)
+  if(!view3d.avatar(actor,equipment))drawNoob(0,0,a,actor,equipment)
   ctx.restore()
   if(aegis){
     bloom(0,12,95,'#003bff',.64)
